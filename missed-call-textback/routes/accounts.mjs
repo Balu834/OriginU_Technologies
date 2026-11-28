@@ -241,6 +241,7 @@ const TEST_MESSAGE_OUTCOMES = {
   payment: { ok: false, message: "Meta needs a payment method on your WhatsApp account before it sends this message. Add one in WhatsApp Manager under Payment settings, then try again." },
   unregistered: { ok: false, message: "Your WhatsApp number isn't fully registered with Meta yet. Press Test Connection, or connect WhatsApp again." },
   token: { ok: false, message: "Your WhatsApp connection has expired. Connect WhatsApp again to renew it." },
+  access: { ok: false, message: "MissedCall has lost permission to send from your WhatsApp number, so missed callers are not getting messages. Press Test Connection, then Connect WhatsApp and log in with the Facebook account that owns your WhatsApp Business account. Choose your existing number from the list. Your leads and settings are kept." },
   busy: { ok: false, message: "Too many messages went to that number in a short time. Wait a few minutes and try again." },
   qroffline: { ok: false, message: "MissedCall isn't connected to your WhatsApp right now, so nothing was sent. Press Reconnect, then try again." },
 };

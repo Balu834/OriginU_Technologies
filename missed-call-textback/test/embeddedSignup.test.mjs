@@ -989,6 +989,8 @@ test("the settings page says what the test send did, and only for markers it kno
 
   assert.match(await page("sent"), /Test message sent\./);
   assert.match(await page("wait"), /in the last 10 minutes/);
+  assert.match(await page("access"), /lost permission to send from your WhatsApp number/);
+  assert.doesNotMatch(await page("access"), /Check that the number is on WhatsApp/);
   assert.match(await page("sent"), /action="\/settings\/whatsapp\/send-test"/);
   for (const m of ["constructor", "__proto__", "<script>", "SENT"]) {
     assert.doesNotMatch(await page(m), /Test message sent|was not sent|did not accept/, `?m=${m} produced a notice`);

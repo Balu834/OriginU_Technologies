@@ -58,8 +58,10 @@ export const VERIFIED_MESSAGE =
 
 const MESSAGES = {
   [FAILURE_REASONS.MISSING_CREDENTIALS]: "A phone number ID and access token are both required.",
-  [FAILURE_REASONS.INVALID_CREDENTIALS]: "Meta rejected that access token.",
-  [FAILURE_REASONS.NUMBER_NOT_ACCESSIBLE]: "That token cannot reach that phone number ID.",
+  [FAILURE_REASONS.INVALID_CREDENTIALS]:
+    "Meta rejected the access token, so MissedCall cannot send from this number. Connect WhatsApp again below, logging in with the Facebook account that owns your WhatsApp Business account.",
+  [FAILURE_REASONS.NUMBER_NOT_ACCESSIBLE]:
+    "MissedCall can't reach this WhatsApp number with its current permission, so no messages can be sent. Connect WhatsApp again below, logging in with the Facebook account that owns your WhatsApp Business account, and choose your existing number from the list.",
   [FAILURE_REASONS.IDENTITY_MISMATCH]: "Meta returned a different phone number ID than the one submitted.",
   [FAILURE_REASONS.WABA_NOT_CONFIGURED]: "A WhatsApp Business Account ID is required before the connection can be verified.",
   [FAILURE_REASONS.WABA_CHECK_FAILED]: "Meta would not confirm which WhatsApp Business Account owns that number.",

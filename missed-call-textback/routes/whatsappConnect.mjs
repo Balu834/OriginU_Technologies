@@ -598,13 +598,27 @@ const META_SEND_ERRORS = {
   131042: "payment", // no valid payment method on the WhatsApp account
   133010: "unregistered", // the business number is not registered with Cloud API
   190: "token", // access token expired or revoked
+  10: "access", // the app no longer has permission for this action
+  200: "access", // permission error: the token lost access to this asset
   131056: "busy", // too many messages to this pair in a short time
   130429: "busy", // throughput limit
 };
 
-export function testFailureMarker(metaCode) {
+/**
+ * Code 100 is Meta's catch-all "invalid parameter". Only subcode 33 —
+ * "object does not exist, cannot be loaded due to missing permissions" on
+ * the business's own phone number ID — means the connection lost access;
+ * any other 100 stays generic rather than sending the owner to reconnect
+ * for what may be a bad request.
+ */
+const META_SEND_SUBCODE_ERRORS = {
+  "100:33": "access",
+};
+
+export function testFailureMarker(metaCode, metaSubcode) {
   if (metaCode === "qr_not_connected") return "qroffline";
-  return META_SEND_ERRORS[Number(metaCode)] ?? "failed";
+  const bySubcode = META_SEND_SUBCODE_ERRORS[`${Number(metaCode)}:${Number(metaSubcode)}`];
+  return bySubcode ?? META_SEND_ERRORS[Number(metaCode)] ?? "failed";
 }
 
 export async function handleWhatsappSendTest(ctx, deps) {
@@ -630,9 +644,12 @@ export async function handleWhatsappSendTest(ctx, deps) {
     : result.status === 400 ? "number"
     : result.status === 402 ? "limit"
     : result.status === 503 ? "unconnected"
-    : testFailureMarker(body.metaError?.code);
+    : testFailureMarker(body.metaError?.code, body.metaError?.subcode);
 
-  log("whatsapp_test_message", { businessId: actor.businessId, outcome, metaCode: body.metaError?.code ?? null });
+  log("whatsapp_test_message", {
+    businessId: actor.businessId, outcome,
+    metaCode: body.metaError?.code ?? null, metaSubcode: body.metaError?.subcode ?? null,
+  });
   return redirect(`/settings/whatsapp?m=${outcome}`);
 }
 

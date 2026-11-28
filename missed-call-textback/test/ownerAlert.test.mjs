@@ -141,3 +141,15 @@ test("a refused test message says Meta's actual reason, not a generic failure", 
   assert.equal(testFailureMarker(999999), "failed");
   assert.equal(testFailureMarker(undefined), "failed");
 });
+
+test("a connection that lost access to its number says reconnect, not 'check the number'", async () => {
+  const { testFailureMarker } = await import("../routes/whatsappConnect.mjs");
+  // Swachh Bharat, 28 Nov 2026: Meta 100/33 on the business's own phone number ID.
+  assert.equal(testFailureMarker(100, 33), "access");
+  assert.equal(testFailureMarker("100", "33"), "access", "codes may arrive as strings");
+  assert.equal(testFailureMarker(10), "access");
+  assert.equal(testFailureMarker(200), "access");
+  // Any other code 100 is a bad request, not lost access: stays generic.
+  assert.equal(testFailureMarker(100, 2494010), "failed");
+  assert.equal(testFailureMarker(100), "failed");
+});
