@@ -35,6 +35,9 @@ export function businessRecord({
   timezone = "Asia/Kolkata",
   ownerName = "",
   ownerWhatsApp = "",
+  // The WhatsApp number customers know, when MissedCall sends from a
+  // different one (lib/mainNumber.mjs). "" for almost every business.
+  mainWhatsApp = "",
   services = [],
   areas = [],
   greeting = "",
@@ -61,6 +64,7 @@ export function businessRecord({
     timezone,
     ownerName,
     ownerWhatsApp,
+    mainWhatsApp,
     services: [...services],
     areas: [...areas],
     greeting,
@@ -118,6 +122,14 @@ export function applyBusinessProfile(existing, input = {}, { isValidPhone, norma
   const ownerName = text(input.ownerName) || existing?.ownerName || "";
   if (!ownerName) errors.ownerName = "Owner name is required. Customers are told this person will call back.";
 
+  // Optional. Customers are told to call or WhatsApp this number, so a typo
+  // sends them to a stranger: held to the same rule as the alert number.
+  const mainRaw = text(input.mainWhatsApp);
+  const mainWhatsApp = mainRaw ? (normalizePhone ? normalizePhone(mainRaw) : mainRaw) : "";
+  if (mainWhatsApp && isValidPhone && !isValidPhone(mainWhatsApp)) {
+    errors.mainWhatsApp = "Enter the number in international format, e.g. +919876543210, or leave it empty.";
+  }
+
   const timezone = text(input.timezone) || existing?.timezone || "Asia/Kolkata";
   if (timezone.length > 64) errors.timezone = "That timezone does not look right.";
 
@@ -130,6 +142,7 @@ export function applyBusinessProfile(existing, input = {}, { isValidPhone, norma
     name,
     ownerName,
     ownerWhatsApp,
+    mainWhatsApp,
     industry: text(input.industry),
     businessPhone: text(input.businessPhone),
     timezone,
@@ -161,6 +174,7 @@ export function publicBusiness(business) {
     timezone: business.timezone ?? "",
     ownerName: business.ownerName ?? "",
     ownerWhatsApp: business.ownerWhatsApp ?? "",
+    mainWhatsApp: business.mainWhatsApp ?? "",
     services: [...(business.services ?? [])],
     areas: [...(business.areas ?? [])],
     greeting: business.greeting ?? "",

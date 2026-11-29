@@ -64,6 +64,10 @@ export function createFakeWa({ ownerAlertApproved = false } = {}) {
       sent.push({ kind: "text", to, body });
       return Promise.resolve(accepted());
     },
+    sendContact(to, contact) {
+      sent.push({ kind: "contact", to, ...contact });
+      return Promise.resolve(accepted());
+    },
   };
 }
 

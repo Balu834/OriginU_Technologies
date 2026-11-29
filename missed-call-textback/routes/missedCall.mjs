@@ -3,6 +3,7 @@ import { isValidE164, normalizePhone, toE164 } from "../lib/phone.mjs";
 import { scopedToBusiness } from "../lib/store.redis.mjs";
 import { clientForBusiness } from "../lib/outbound.mjs";
 import { log, maskPhone } from "../lib/logger.mjs";
+import { MAIN_NUMBER_TEMPLATE, displayPhone, mainNumberFor, templateUnusable } from "../lib/mainNumber.mjs";
 
 const DEDUPE_WINDOW_MS = 10 * 60 * 1000; // resending the template within 10 min of a missed call is treated as a duplicate/retry
 
@@ -397,17 +398,39 @@ export async function reportMissedCall(business, input, deps) {
     return { status: 503, body: { sent: false, error: "this business has no WhatsApp integration configured" } };
   }
 
-  const sent = await client.sendTemplate(caller, config.WHATSAPP_MISSED_CALL_TEMPLATE, config.WHATSAPP_TEMPLATE_LANGUAGE, {
-    business_name: config.BUSINESS_NAME,
-    owner_name: config.OWNER_NAME,
-  });
+  const params = { business_name: config.BUSINESS_NAME, owner_name: config.OWNER_NAME };
+
+  // Sending from a second number: the customer's reply comes back to it,
+  // so the first message names the number they know (lib/mainNumber.mjs).
+  // Until Meta approves that template, the usual one goes out instead.
+  const integration = business?.mainWhatsApp && deps.integrations?.forBusiness
+    ? await deps.integrations.forBusiness(business.id)
+    : null;
+  const mainNumber = business?.mainWhatsApp ? mainNumberFor(business, integration) : null;
+
+  let template = config.WHATSAPP_MISSED_CALL_TEMPLATE;
+  let sent;
+  if (mainNumber) {
+    template = MAIN_NUMBER_TEMPLATE;
+    sent = await client.sendTemplate(caller, template, config.WHATSAPP_TEMPLATE_LANGUAGE, {
+      ...params,
+      main_number: displayPhone(mainNumber),
+    });
+    if (!sent.ok && templateUnusable(sent)) {
+      log("main_number_template_fallback", { businessId: business?.id, metaCode: sent.body?.error?.code ?? null });
+      template = config.WHATSAPP_MISSED_CALL_TEMPLATE;
+      sent = await client.sendTemplate(caller, template, config.WHATSAPP_TEMPLATE_LANGUAGE, params);
+    }
+  } else {
+    sent = await client.sendTemplate(caller, template, config.WHATSAPP_TEMPLATE_LANGUAGE, params);
+  }
 
   if (!sent.ok) {
     // Meta's error envelope (code + message) carries no credentials, and
     // without it a failed send is undiagnosable from the logs.
     log("whatsapp_template_failed", {
       callerNumber: caller,
-      template: config.WHATSAPP_MISSED_CALL_TEMPLATE,
+      template,
       status: sent.status ?? null,
       metaError: sent.body?.error
         ? { code: sent.body.error.code ?? null, subcode: sent.body.error.error_subcode ?? null, message: sent.body.error.message ?? null }
@@ -438,6 +461,6 @@ export async function reportMissedCall(business, input, deps) {
     await deps.usage.record(business.id, "messages", 1);
   }
 
-  log("whatsapp_template_sent", { callerNumber: caller, template: config.WHATSAPP_MISSED_CALL_TEMPLATE });
-  return { status: 200, body: { sent: true, template: config.WHATSAPP_MISSED_CALL_TEMPLATE } };
+  log("whatsapp_template_sent", { callerNumber: caller, template });
+  return { status: 200, body: { sent: true, template } };
 }

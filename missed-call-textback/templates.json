@@ -17,6 +17,14 @@
     "_why": "Same message, honest about timing. Promising an immediate callback at 11pm and not delivering is worse than saying 'first thing'."
   },
 
+  "missed_call_main_number": {
+    "category": "UTILITY",
+    "language": "en",
+    "body": "Sorry we missed your call — this is {{business_name}}. Reply here with what you need and your area, and {{owner_name}} will call you straight back. You can also call or WhatsApp us on {{main_number}}.",
+    "example": { "business_name": "City Electricals", "owner_name": "Ravi", "main_number": "+91 98765 43210" },
+    "_why": "For a business that sends from a second number because its usual one couldn't be connected (Main WhatsApp number in Business settings). A reply always goes back to the sender, so the number customers know is named in the text. No wa.me button: Meta rejects templates that link back into WhatsApp. Falls back to missed_call_immediate until approved (lib/mainNumber.mjs)."
+  },
+
   "new_lead_alert": {
     "category": "UTILITY",
     "language": "en",
@@ -35,6 +43,8 @@
 
     "lead_confirmation": "Thanks {{1}}! Got it — {{2}} will be in touch shortly.",
 
+    "main_number_card": "You can also chat with us on our main WhatsApp number, {{1}}. Tap Message on the contact below.",
+
     "emergency_safety": "Thanks — that sounds urgent, {{1}} is being alerted now. If you can smell burning or see sparking, switch off at the mains if it's safe to reach, and don't touch anything else."
   },
 
@@ -47,6 +57,8 @@
     "ask_name": "Thanks. May I have your name?",
 
     "lead_confirmation": "Thanks {{1}}! Got it, {{2}} will call you shortly to talk it through.",
+
+    "main_number_card": "You can also chat with us on our main WhatsApp number, {{1}}. Tap Message on the contact below.",
 
     "emergency_safety": ""
   }

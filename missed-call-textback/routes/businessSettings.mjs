@@ -74,7 +74,7 @@ export async function handleBusinessSettingsPost(ctx, deps) {
 
   const form = new URLSearchParams(ctx.rawBody?.toString("utf8") ?? "");
   const input = Object.fromEntries(
-    ["name", "ownerName", "ownerWhatsApp", "industry", "businessPhone", "timezone", "greeting", "services", "areas"]
+    ["name", "ownerName", "ownerWhatsApp", "mainWhatsApp", "industry", "businessPhone", "timezone", "greeting", "services", "areas"]
       .map((k) => [k, form.get(k) ?? ""])
   );
 
