@@ -88,6 +88,22 @@ export function createWhatsAppClient(config, { fetchImpl = fetch } = {}) {
     sendText(to, body) {
       return send({ to, type: "text", text: { body, preview_url: false } });
     },
+    /**
+     * A contact card for `phone` (E.164). With `wa_id` set, WhatsApp shows
+     * "Message" on the card, which opens a chat with that number.
+     */
+    sendContact(to, { name, phone }) {
+      return send({
+        to,
+        type: "contacts",
+        contacts: [
+          {
+            name: { formatted_name: name, first_name: name },
+            phones: [{ phone, type: "WORK", wa_id: String(phone).replace(/\D/g, "") }],
+          },
+        ],
+      });
+    },
   };
 }
 

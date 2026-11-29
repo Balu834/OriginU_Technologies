@@ -866,20 +866,23 @@ test("Create message templates asks Meta for the ones the WABA lacks and reports
 
   assert.equal(res.status, 302);
   assert.equal(
-    res.headers.Location, "/settings/whatsapp?t=1.2.0",
-    "after-hours created; missed-call and the owner alert (asked for on connect) already there"
+    res.headers.Location, "/settings/whatsapp?t=1.3.0",
+    "after-hours created; missed-call, main-number and owner alert (asked for on connect) already there"
   );
   const posts = templatePosts(w).slice(before);
-  assert.deepEqual(posts.map((c) => c.body.name).sort(), ["missed_call_after_hours", "missed_call_immediate", "new_lead_alert"]);
+  assert.deepEqual(
+    posts.map((c) => c.body.name).sort(),
+    ["missed_call_after_hours", "missed_call_immediate", "missed_call_main_number", "new_lead_alert"]
+  );
   for (const c of posts) {
     assert.ok(c.url.includes(`/${WABA_A}/message_templates`), "created in the business's own WABA");
     assert.equal(c.token, TOKEN_A, "with the business's own token");
     assert.equal(c.body.category, "UTILITY");
   }
 
-  const page = (await handleWhatsappSettingsGet(pageCtx({ session, query: { t: "1.2.0" } }), w)).html;
+  const page = (await handleWhatsappSettingsGet(pageCtx({ session, query: { t: "1.3.0" } }), w)).html;
   assert.match(page, /1 message template created and sent to Meta for approval\./);
-  assert.match(page, /2 message templates already in your WhatsApp account\./);
+  assert.match(page, /3 message templates already in your WhatsApp account\./);
   assert.match(page, /action="\/settings\/whatsapp\/templates"/, "the connected page offers the button");
 });
 
@@ -888,9 +891,9 @@ test("a second press creates nothing new, and a failure is said plainly", async 
   const session = await sessionFor(w, w.userA);
   await connect(w, session, GOOD_A);
 
-  // Connecting already asked for the missed-call and owner-alert templates.
-  assert.equal((await createTemplates(w, session)).headers.Location, "/settings/whatsapp?t=1.2.0");
-  assert.equal((await createTemplates(w, session)).headers.Location, "/settings/whatsapp?t=0.3.0");
+  // Connecting already asked for the missed-call, main-number and owner-alert templates.
+  assert.equal((await createTemplates(w, session)).headers.Location, "/settings/whatsapp?t=1.3.0");
+  assert.equal((await createTemplates(w, session)).headers.Location, "/settings/whatsapp?t=0.4.0");
 
   const page = (await handleWhatsappSettingsGet(pageCtx({ session, query: { t: "0.0.2" } }), w)).html;
   assert.match(page, /2 message templates could not be created/);

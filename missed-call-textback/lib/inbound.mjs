@@ -11,6 +11,7 @@ import { handleInboundMessage } from "./conversation.mjs";
 import { businessContext } from "./businesses.mjs";
 import { log } from "./logger.mjs";
 import { toE164 } from "./phone.mjs";
+import { mainNumberFor } from "./mainNumber.mjs";
 
 /**
  * `msg` is { id, type, from, text, timestamp }, `from` in E.164.
@@ -51,13 +52,19 @@ export async function processInboundMessage(msg, { business, tenantStore, tenant
 
   log("customer_reply_received", { from, businessId: business?.id });
 
+  // Only a business that saved a main number pays for the integration read.
+  const integration = business?.mainWhatsApp && deps.integrations?.forBusiness
+    ? await deps.integrations.forBusiness(business.id)
+    : null;
+  const mainWhatsApp = business?.mainWhatsApp ? mainNumberFor(business, integration) : null;
+
   const result = await handleInboundMessage(
     { from, text: msg.text, messageId: msg.id, messageType: msg.type, timestamp: msg.timestamp },
     // The routed business's own configuration. Built from the business
     // resolved server-side, so one tenant's services, areas or greeting
     // can never reach another's reply.
     { store: tenantStore, wa: tenantWa, alertWa, config: tenantConfig, templates: deps.templates,
-      context: business ? businessContext(business) : null }
+      context: business ? { ...businessContext(business), mainWhatsApp } : null }
   );
   if (result.emergency) log("emergency_detected", { from });
   if (result.leadCompleted) {

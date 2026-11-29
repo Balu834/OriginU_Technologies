@@ -31,6 +31,7 @@
  */
 import { log, logError } from "./logger.mjs";
 import { OWNER_ALERT_TEMPLATE } from "./ownerAlert.mjs";
+import { MAIN_NUMBER_TEMPLATE } from "./mainNumber.mjs";
 import { signupRedirectUri } from "./embeddedSignupRedirect.mjs";
 
 /**
@@ -136,6 +137,16 @@ export const TEMPLATE_DEFINITIONS = {
     body:
       "Sorry we missed your call — this is {{business_name}}. We're closed right now but reply with what you need and your area, and {{owner_name}} will call you first thing.",
     example: { business_name: "City Electricals", owner_name: "Ravi" },
+  },
+  // For a business sending from a second number (lib/mainNumber.mjs): the
+  // customer's reply comes here, so the number they know is named in the
+  // text. A wa.me button would get the template rejected; WhatsApp makes
+  // a number in the text tappable anyway.
+  [MAIN_NUMBER_TEMPLATE]: {
+    category: "UTILITY",
+    body:
+      "Sorry we missed your call — this is {{business_name}}. Reply here with what you need and your area, and {{owner_name}} will call you straight back. You can also call or WhatsApp us on {{main_number}}.",
+    example: { business_name: "City Electricals", owner_name: "Ravi", main_number: "+91 98765 43210" },
   },
   // The lead alert to the OWNER. Plain text only reaches the owner within
   // 24 hours of the owner messaging the business number, which a new owner

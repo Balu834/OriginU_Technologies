@@ -14,6 +14,7 @@ import { createMessage, providerMessageId } from "./messages.mjs";
 import { greetingLine, servicesLine, compose, ownerNameFor } from "./voice.mjs";
 import { verticalConfig } from "./verticals.mjs";
 import { sendOwnerAlert } from "./ownerAlert.mjs";
+import { displayPhone } from "./mainNumber.mjs";
 
 // A short thank-you after the lead is done is politeness, not a new job.
 const COURTESY_RE = /^\s*(?:ok(?:ay)?|k|thanks?|thank you|thanku|thx|ty|sure|great|cool|done|fine|got it|noted|👍|🙏|🙂|😊)(?:[\s!.,]+(?:ok(?:ay)?|thanks?|thank you|sir|madam|ji|bro|so much|a lot|👍|🙏|🙂|😊))*[\s!.]*$/iu;
@@ -265,15 +266,45 @@ export async function handleInboundMessage(
 
   // Everything below is best-effort delivery. State is already durable.
   if (lead) {
+    // A business sending from a second number (lib/mainNumber.mjs): this
+    // chat is on a number the customer doesn't know, so the confirmation
+    // names the one they do and a contact card for it follows.
+    const mainNumber = context?.mainWhatsApp || null;
+    const mainLine = mainNumber
+      ? fillTemplate(lines.main_number_card ?? templates._conversation?.main_number_card ?? "", [displayPhone(mainNumber)])
+      : "";
     await sendAndRecord(
       from,
       compose(
         greeting,
-        fillTemplate(lines.lead_confirmation, [conversation.fields.name || "there", ownerName])
+        fillTemplate(lines.lead_confirmation, [conversation.fields.name || "there", ownerName]),
+        mainLine
       ),
       "assistant",
       lead.id
     );
+
+    if (mainNumber && typeof wa.sendContact === "function") {
+      const cardName = context?.name || config.BUSINESS_NAME || "Us";
+      const card = await wa.sendContact(from, { name: cardName, phone: mainNumber });
+      if (store.saveMessage) {
+        await store.saveMessage(
+          createMessage({
+            conversationId: from,
+            conversationRunId: runId,
+            leadId: lead.id,
+            direction: "outbound",
+            senderType: "assistant",
+            customerPhone: from,
+            messageId: providerMessageId(card),
+            messageType: "contacts",
+            text: `Contact card: ${cardName}, ${displayPhone(mainNumber)}`,
+            deliveryStatus: null,
+            metadata: { accepted: card?.ok !== false, to: from },
+          })
+        );
+      }
+    }
 
     // Always notify on completion, even after an earlier emergency alert —
     // that alert carried none of the name/area/problem detail this one does.

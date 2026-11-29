@@ -128,5 +128,5 @@ export function refusingClient(businessId, logFn) {
     logFn?.("outbound_refused_no_integration", { businessId });
     return Promise.resolve({ ok: false, status: 0, body: null });
   };
-  return { sendText: refuse, sendTemplate: refuse };
+  return { sendText: refuse, sendTemplate: refuse, sendContact: refuse };
 }

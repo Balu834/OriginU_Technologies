@@ -42,6 +42,7 @@ import { expiryFromSeconds } from "../lib/integrations.mjs";
 import { reportMissedCall } from "./missedCall.mjs";
 import { log, logError } from "../lib/logger.mjs";
 import { OWNER_ALERT_TEMPLATE } from "../lib/ownerAlert.mjs";
+import { MAIN_NUMBER_TEMPLATE } from "../lib/mainNumber.mjs";
 import { QR_PROVIDER } from "../lib/qrGateway.mjs";
 
 const redirect = (to) => ({ status: 302, headers: { Location: to }, body: {} });
@@ -430,6 +431,14 @@ async function completeSignup(deps, actor, {
       language: deps.config?.WHATSAPP_TEMPLATE_LANGUAGE || "en",
     });
     if (!alert.ok && !alert.skipped) log("owner_alert_template_failed", { businessId: actor.businessId });
+    // Requested for everyone, used only by a business that saves a main
+    // number (lib/mainNumber.mjs). Asking now means it is usually approved
+    // by the time a second number is connected and the main one saved.
+    const main = await deps.embeddedSignup.ensureTemplate(wabaId, accessToken, {
+      name: MAIN_NUMBER_TEMPLATE,
+      language: deps.config?.WHATSAPP_TEMPLATE_LANGUAGE || "en",
+    });
+    if (!main.ok && !main.skipped) log("main_number_template_failed", { businessId: actor.businessId });
   }
 
   const result = await verifyStored(deps, integration, {

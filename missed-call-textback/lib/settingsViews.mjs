@@ -1416,6 +1416,11 @@ export function businessSettingsPage({
       <label for="businessPhone">Business phone</label>
       <input id="businessPhone" name="businessPhone" value="${v("businessPhone")}" placeholder="+91…"${ro}>
 
+      <label for="mainWhatsApp">Main WhatsApp number (optional)</label>
+      <input id="mainWhatsApp" name="mainWhatsApp" value="${v("mainWhatsApp")}" placeholder="+919876543210"${ro}>
+      <p class="hint">Fill this only if MissedCall sends from a different number than the one your customers know. Replies always go to the number that sent the message, so your first message will also say "call or WhatsApp us on" this number, and after a customer answers they get it as a contact they can tap to message you.</p>
+      ${err("mainWhatsApp")}
+
       <label for="ownerName">Owner name</label>
       <input id="ownerName" name="ownerName" value="${v("ownerName")}"${ro}>
 
