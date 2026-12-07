@@ -155,3 +155,93 @@ test("a request with no readable caller logs the field names that arrived, never
   assert.ok(!all.includes(KEY), "the key reached the log");
   assert.ok(!all.includes("[call_number]"), "a value reached the log");
 });
+
+// ------------------------------------------- a body that is only the number
+//
+// 7 Dec 2026: an owner's MacroDroid sent the body "+919…" (just
+// [call_number]) with a non-JSON content type. Form decoding turned the "+"
+// into a space, the number became the field NAME " 919…", and MissedCall
+// answered 400 (missed_call_bad_number, phoneShapedValues 0): a lost lead.
+
+test("a raw text body that is only +91… is taken as the caller", async () => {
+  const deps = createTestDeps();
+  const res = await handleMissedCall(phoneCtx({ body: "+919876543210", contentType: "text/plain" }), deps);
+  assert.equal(res.status, 200);
+  assert.equal(deps.wa.sent.length, 1);
+  assert.equal(deps.wa.sent[0].to, "+919876543210");
+});
+
+test("a form body whose only key is ' 91…' (the + decoded to a space) gets its + back", async () => {
+  // What the server sees once the form is decoded: the 7 Dec shape.
+  assert.deepEqual([...new URLSearchParams("+919876543210").keys()], [" 919876543210"]);
+  const deps = createTestDeps();
+  const res = await handleMissedCall(
+    phoneCtx({ body: "+919876543210", contentType: "application/x-www-form-urlencoded" }), deps
+  );
+  assert.equal(res.status, 200);
+  assert.equal(deps.wa.sent[0].to, "+919876543210");
+});
+
+test("a bare 10-digit body is read as an Indian number, whatever the content type", async () => {
+  for (const contentType of ["", "text/plain", "application/x-www-form-urlencoded", "application/json"]) {
+    const deps = createTestDeps();
+    const res = await handleMissedCall(phoneCtx({ body: "9876543210\n", contentType }), deps);
+    assert.equal(res.status, 200, contentType);
+    assert.equal(deps.wa.sent[0].to, "+919876543210", contentType);
+  }
+});
+
+test("a percent-encoded +91 body is read once decoded", async () => {
+  const deps = createTestDeps();
+  const res = await handleMissedCall(
+    phoneCtx({ body: "%2B919876543210", contentType: "application/x-www-form-urlencoded" }), deps
+  );
+  assert.equal(res.status, 200);
+  assert.equal(deps.wa.sent[0].to, "+919876543210");
+});
+
+test("a body that is not only a phone number still gets the 400 and the same log event", async () => {
+  for (const body of ["hello", "[call_number]", "98765", "+919876543210=yes", "9876543210&9123456780", '"+919876543210"']) {
+    const deps = createTestDeps();
+    const logs = captureLogs();
+    let res;
+    try {
+      res = await handleMissedCall(phoneCtx({ body, contentType: "text/plain" }), deps);
+    } finally {
+      logs.restore();
+    }
+    assert.equal(res.status, 400, body);
+    assert.equal(deps.wa.sent.length, 0, body);
+    const line = logs.lines.map((l) => { try { return JSON.parse(l); } catch { return null; } })
+      .find((e) => e?.event === "missed_call_bad_number");
+    assert.ok(line, `the failure was logged for ${body}`);
+    assert.equal(line.route, "/missed-call");
+    assert.equal(line.bodyWasJson, false);
+  }
+});
+
+test("the IVR route reads a body that is only the number, with the key in the URL", async () => {
+  const deps = createTestDeps();
+  const res = await handleIvrMissedCall(ivrCtx({ query: { key: KEY }, body: "+919876543210", contentType: "text/plain" }), deps);
+  assert.equal(res.status, 200);
+  assert.equal(deps.wa.sent[0].to, "+919876543210");
+});
+
+test("a number-only body keeps the rules: key first, own number ignored, 10-minute dedupe", async () => {
+  const unauthorised = createTestDeps();
+  const denied = await handleMissedCall(phoneCtx({ body: "+919876543210", contentType: "text/plain", auth: "" }), unauthorised);
+  assert.equal(denied.status, 401);
+  assert.equal(unauthorised.wa.sent.length, 0);
+
+  const deps = createTestDeps();
+  const own = await handleMissedCall(phoneCtx({ body: "9110819125", contentType: "text/plain" }), deps);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.reason, "ignored own number");
+  assert.equal(deps.wa.sent.length, 0);
+
+  const first = await handleMissedCall(phoneCtx({ body: "+919876543210", contentType: "text/plain" }), deps);
+  const again = await handleMissedCall(phoneCtx({ body: "9876543210", contentType: "text/plain" }), deps);
+  assert.equal(first.body.sent, true);
+  assert.equal(again.body.deduped, true);
+  assert.equal(deps.wa.sent.length, 1);
+});

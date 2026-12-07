@@ -28,7 +28,8 @@ function extractBearerToken(authHeader) {
  * typed by a business owner on a phone keyboard, which swaps in curly
  * quotes, adds spaces after words and changes capitals. A body that is not
  * JSON is therefore read the way the IVR route reads one (form fields, the
- * query string, smart quotes fixed) rather than refused unread.
+ * query string, smart quotes fixed) rather than refused unread, and a body
+ * that is only the caller's number is taken as that number (bodyOnlyNumber).
  */
 export async function handleMissedCall(ctx, deps) {
   const { config, businesses } = deps;
@@ -53,7 +54,7 @@ export async function handleMissedCall(ctx, deps) {
   const fields = input
     ? new Map(Object.entries(input).filter(([, v]) => v !== null && typeof v !== "object").map(([k, v]) => [k, String(v)]))
     : requestFields(ctx);
-  const callerNumber = findCallerNumber(fields);
+  const callerNumber = findCallerNumber(fields) ?? (input ? null : bodyOnlyNumber(ctx));
   if (!callerNumber) {
     log("missed_call_bad_number", { route: "/missed-call", ...describeFields(fields, { bodyWasJson: Boolean(input) }) });
     return { status: 400, body: { error: "callerNumber must be a phone number, e.g. +919876543210 or 9876543210" } };
@@ -132,6 +133,33 @@ export function findCallerNumber(fields) {
     if (e164) candidates.add(e164);
   }
   return candidates.size === 1 ? [...candidates][0] : null;
+}
+
+/**
+ * The caller's number when the whole request body is that number and
+ * nothing else, or null.
+ *
+ * An owner setting up MacroDroid by hand often types only `[call_number]`
+ * as the body and leaves the content type alone, so the body arrives as
+ * "+919505141818" rather than {"callerNumber":"…"}. Read as a form, that
+ * body is one field NAME with no value, and form decoding has turned its
+ * "+" into a space (" 919505141818"), so neither findCallerNumber nor the
+ * fallback above sees a number in it (7 Dec 2026: 400, a lost lead).
+ *
+ * Only a body that is phone-shaped as a whole counts: as sent, or as the
+ * single valueless form field it decodes to, with a leading space put back
+ * to the "+" it was. Then the same toE164 as a named callerNumber field.
+ */
+export function bodyOnlyNumber(ctx) {
+  const raw = ctx.rawBody?.length ? ctx.rawBody.toString("utf8").trim() : "";
+  if (!raw) return null;
+  if (PHONE_SHAPED.test(raw)) return toE164(raw);
+  // Percent-encoded ("%2B919876543210") reads right only once decoded.
+  const form = [...new URLSearchParams(raw)];
+  if (form.length !== 1 || form[0][1] !== "") return null;
+  const name = form[0][0];
+  const number = /^ \d/.test(name) ? `+${name.slice(1).trim()}` : name.trim();
+  return PHONE_SHAPED.test(number) ? toE164(number) : null;
 }
 
 /** A field's value by folded name, so "Key" and "key " find the key. */
@@ -237,7 +265,7 @@ export async function handleIvrMissedCall(ctx, deps) {
     return { status: 200, body: { sent: false, reason: "call was answered" } };
   }
 
-  const callerNumber = findCallerNumber(fields);
+  const callerNumber = findCallerNumber(fields) ?? bodyOnlyNumber(ctx);
   if (!callerNumber) {
     log("missed_call_bad_number", { route: "/ivr/missed-call", ...describeFields(fields) });
     return {
