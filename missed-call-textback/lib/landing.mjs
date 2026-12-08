@@ -324,6 +324,18 @@ const STYLES = `
   .foot a { color:var(--muted); text-decoration:none; font-size:14px; }
   .foot a:hover { color:var(--accent); }
   .fine { color:var(--muted); font-size:13px; margin-top:28px; }
+
+  .chat-line { margin-top:14px; color:var(--muted); font-size:15px; }
+  .chat-line a { color:var(--accent); font-weight:650; }
+  .wa-float {
+    position:fixed; right:18px; bottom:18px; z-index:60;
+    display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:999px;
+    background:var(--accent); color:var(--accent-ink); text-decoration:none; font-weight:650; font-size:15px;
+    box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .wa-float:hover { background:var(--accent-deep); }
+  body.has-chat footer { padding-bottom:110px; }
+  @media print { .wa-float { display:none; } }
 `;
 
 /** A tiny inline icon set, so the page needs no image requests or icon font. */
@@ -363,8 +375,10 @@ const faq = (q, a) => `
 /**
  * @param plans  Real plan data, so prices and limits cannot drift from
  *               lib/billing.mjs by being retyped here.
+ * @param chat   True when a support WhatsApp number is configured: the page
+ *               then offers "Chat with us on WhatsApp" (GET /chat).
  */
-export function landingPage({ businessName = "", plans = null } = {}) {
+export function landingPage({ businessName = "", plans = null, chat = false } = {}) {
   const free = plans?.FREE ?? { price: "Free", leads: 25, messages: 250, trialDays: 30 };
   // "your first month" when the trial is the usual 30 days, the exact days otherwise.
   const firstPeriod = !free.trialDays || free.trialDays === 30 ? "your first month" : `your first ${free.trialDays} days`;
@@ -372,6 +386,9 @@ export function landingPage({ businessName = "", plans = null } = {}) {
   // The card is already headed "Free"; repeating it as the amount reads like a typo.
   const freeAmount = /^free$/i.test(String(free.price).trim()) ? "₹0" : free.price;
   const count = (n) => Number(n).toLocaleString("en-IN");
+
+  // Visitors start the chat themselves, which WhatsApp's rules allow.
+  const chatUrl = "/chat?from=site";
 
   const navLinks = [
     ["#how", "How It Works"],
@@ -392,7 +409,7 @@ export function landingPage({ businessName = "", plans = null } = {}) {
 <meta property="og:type" content="website">
 <style>${STYLES}</style>
 </head>
-<body>
+<body${chat ? ' class="has-chat"' : ""}>
 <a class="skip" href="#main">Skip to content</a>
 
 <header>
@@ -437,6 +454,7 @@ export function landingPage({ businessName = "", plans = null } = {}) {
           <span>${tick} No credit card required</span>
           <span>${tick} Free for ${escapeHtml(firstPeriod)}, up to ${escapeHtml(String(free.leads))} leads</span>
         </p>
+        ${chat ? `<p class="chat-line">Questions first? <a href="${chatUrl}">Chat with us on WhatsApp</a></p>` : ""}
       </div>
 
       <div class="mock" role="img"
@@ -631,6 +649,8 @@ export function landingPage({ businessName = "", plans = null } = {}) {
         "Yes. The dashboard works on a phone, and each lead has call and WhatsApp buttons so you can reach the customer in one tap.")}
       ${faq("How much does it cost?",
         `It's free for ${firstPeriod}, for up to ${free.leads} leads. After that, Pro is ${pro.price} and covers up to ${pro.leads} leads a month. If you don't upgrade, new missed calls simply stop getting a WhatsApp reply; your leads and dashboard stay.`)}
+      ${chat ? faq("Can I ask questions before signing up?",
+        "Yes. Tap “Chat with us on WhatsApp” and send your question. Someone from our team replies in that chat.") : ""}
     </div>
   </section>
 
@@ -641,6 +661,7 @@ export function landingPage({ businessName = "", plans = null } = {}) {
          conversations — and your conversations become leads.</p>
       <div class="cta-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">Get Started Free</a>
+        ${chat ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat on WhatsApp</a>` : ""}
         <a class="btn btn-ghost btn-lg" href="${LOGIN_URL}">Login</a>
       </div>
     </div>
@@ -660,6 +681,7 @@ export function landingPage({ businessName = "", plans = null } = {}) {
       <a href="#faq">FAQ</a>
       <a href="${LOGIN_URL}">Login</a>
       <a href="${SIGNUP_URL}">Get Started</a>
+      ${chat ? `<a href="${chatUrl}">WhatsApp us</a>` : ""}
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/data-deletion">Data deletion</a>
@@ -667,5 +689,6 @@ export function landingPage({ businessName = "", plans = null } = {}) {
   </div>
   <div class="wrap"><p class="fine">${escapeHtml(businessName ? `Run by ${businessName}.` : "")} WhatsApp is a trademark of Meta Platforms, Inc.</p></div>
 </footer>
+${chat ? `<a class="wa-float" href="${chatUrl}">${icon.chat}<span>Chat with us</span></a>` : ""}
 </body></html>`;
 }

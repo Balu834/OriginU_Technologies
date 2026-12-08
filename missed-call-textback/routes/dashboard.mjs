@@ -13,6 +13,7 @@ import { deleteLead } from "../lib/deleteLead.mjs";
 import { landingPage } from "../lib/landing.mjs";
 import { PLAN_ENTITLEMENTS, formatPrice, FREE_TRIAL } from "../lib/billing.mjs";
 import { log } from "../lib/logger.mjs";
+import { chatLink } from "./chat.mjs";
 
 /**
  * GET / — the public pitch. No auth, no customer data on it.
@@ -21,7 +22,7 @@ import { log } from "../lib/logger.mjs";
  * than written into the page, so the pitch cannot end up advertising a
  * price or an allowance the product no longer offers.
  */
-export function handleLanding(ctx) {
+export function handleLanding(ctx, deps) {
   const plans = Object.fromEntries(
     ["FREE", "PRO"].map((name) => [name, {
       price: formatPrice(name),
@@ -36,7 +37,9 @@ export function handleLanding(ctx) {
   // legacy single-tenant config — passing it here printed one customer's
   // name in the footer of the public homepage.
   // A marketer's ?ref= link remembers their code until onboarding.
-  return withCookie({ status: 200, html: landingPage({ plans }) }, referralCookieFor(ctx));
+  // The WhatsApp chat buttons show only when a support number is configured.
+  const chat = Boolean(chatLink(deps?.config));
+  return withCookie({ status: 200, html: landingPage({ plans, chat }) }, referralCookieFor(ctx));
 }
 
 /** GET /leads — the leads dashboard, or the login form when there's no valid session. */
