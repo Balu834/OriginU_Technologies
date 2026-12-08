@@ -37,6 +37,7 @@ import { handleForgotGet, handleForgotPost, handleResetGet, handleResetPost } fr
 import { handleGoogleStart, handleGoogleCallback } from "./googleAuth.mjs";
 import { handleQrStart, handleQrStatus, handleQrLogout } from "./qrConnect.mjs";
 import { handleWhatsappAssistPost } from "./whatsappAssist.mjs";
+import { handleChat } from "./chat.mjs";
 
 /** Paths whose bodies are form-encoded or signature-verified, never JSON. */
 export const NON_JSON_POSTS = new Set([
@@ -50,6 +51,7 @@ export const NON_JSON_POSTS = new Set([
 const ROUTES = [
   ["GET", "/health", handleHealth],
   ["GET", "/", handleLanding],
+  ["GET", "/chat", handleChat],
   ["GET", "/privacy", handlePrivacy],
   ["GET", "/terms", handleTerms],
   ["GET", "/data-deletion", handleDataDeletion],

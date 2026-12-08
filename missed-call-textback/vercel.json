@@ -146,6 +146,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/chat",
+      "destination": "/api/app"
+    },
+    {
       "source": "/privacy",
       "destination": "/api/app"
     },
