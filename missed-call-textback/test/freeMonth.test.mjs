@@ -188,7 +188,7 @@ test("the website says free for the first month, never free every month", () => 
     FREE: { price: "Free", leads: 25, messages: 250, trialDays: 30 },
     PRO: { price: "₹299 / month", leads: 500, messages: 5000 },
   } });
-  assert.match(html, /Free for your first month, up to 25 leads/);
+  assert.match(html, /Free for your first month/);
   assert.match(html, /Up to 25 leads in your first month/);
   assert.match(html, /It&#39;s free for your first month|It's free for your first month/);
   assert.doesNotMatch(html, /Free plan, 25 leads a month/);

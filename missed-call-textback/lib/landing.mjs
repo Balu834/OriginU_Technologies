@@ -8,7 +8,7 @@
  * `/login` is POST-only (see routes/router.mjs), and the sign-in FORM is
  * what `GET /leads` renders when there is no session. So every "Login"
  * on this page points at /leads. Pointing it at /login would 404 for
- * every visitor. "Get Started" points at /signup, which does have a GET.
+ * every visitor. The free-month buttons point at /signup, which does have a GET.
  *
  * SECOND, THE CLAIMS. Every number and capability here is checked against
  * what the code actually does:
@@ -21,7 +21,8 @@
  *   - lead extraction is rule-based (lib/extract.mjs), not a model, so
  *     nothing here calls it AI
  *   - no testimonials, no invented statistics, no logos of customers who
- *     do not exist
+ *     do not exist; the proof slot under the demo stays empty until a real
+ *     customer quote or screenshot is passed in
  * A page that oversells is worse than no page, because the product has
  * to live up to it on the first call.
  *
@@ -33,6 +34,10 @@ import { escapeHtml } from "./views.mjs";
 /** Where the existing auth routes actually live. */
 const LOGIN_URL = "/leads"; // GET /login does not exist; this renders the sign-in form
 const SIGNUP_URL = "/signup";
+
+/** The short public demo (about 49 seconds) and the full walkthrough, both on the OriginU YouTube channel. */
+const DEMO_EMBED_URL = "https://www.youtube-nocookie.com/embed/VM2UVuFrCTw?rel=0";
+const FULL_DEMO_URL = "https://youtu.be/NzNNUUhT8ls";
 
 const STYLES = `
   :root {
@@ -75,7 +80,7 @@ const STYLES = `
   a { color:inherit; }
   img, svg { max-width:100%; }
   .wrap { max-width:var(--wrap); margin:0 auto; padding:0 22px; }
-  section { padding:80px 0; }
+  section { padding:80px 0; scroll-margin-top:66px; }
   h1,h2,h3 { line-height:1.12; letter-spacing:-.025em; margin:0; font-weight:700; }
   h1 { font-size:clamp(34px,5.6vw,56px); letter-spacing:-.035em; }
   h2 { font-size:clamp(26px,3.5vw,38px); }
@@ -153,7 +158,8 @@ const STYLES = `
       radial-gradient(ellipse 80% 60% at 70% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
       radial-gradient(ellipse 50% 40% at 10% 20%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%);
   }
-  .hero-grid { display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center; }
+  .hero-grid { display:grid; grid-template-columns:1.2fr .8fr; gap:56px; align-items:center; }
+  .hero h1 { font-size:clamp(32px,4.4vw,50px); }
   @media (max-width: 980px) { .hero-grid { grid-template-columns:1fr; gap:44px; } }
   .badge {
     display:inline-flex; align-items:center; gap:8px; background:var(--accent-soft); color:var(--accent);
@@ -219,8 +225,10 @@ const STYLES = `
   .grid { display:grid; gap:16px; }
   .g3 { grid-template-columns:repeat(3,1fr); }
   .g4 { grid-template-columns:repeat(4,1fr); }
-  @media (max-width: 900px) { .g3, .g4 { grid-template-columns:1fr 1fr; } }
-  @media (max-width: 560px) { .g3, .g4 { grid-template-columns:1fr; } }
+  .g5 { grid-template-columns:repeat(5,1fr); }
+  @media (max-width: 1080px) { .g5 { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width: 900px) { .g3, .g4, .g5 { grid-template-columns:1fr 1fr; } }
+  @media (max-width: 560px) { .g3, .g4, .g5 { grid-template-columns:1fr; } }
 
   .card {
     background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
@@ -232,6 +240,7 @@ const STYLES = `
     box-shadow:var(--shadow);
     transform:translateY(-2px);
   }
+  .card.wide { grid-column:1 / -1; }
   .card .ico {
     width:40px; height:40px; border-radius:11px; background:var(--accent-soft); color:var(--accent);
     display:grid; place-items:center; margin-bottom:14px;
@@ -291,6 +300,20 @@ const STYLES = `
   .plan li { display:flex; align-items:flex-start; gap:10px; padding:8px 0; font-size:14.5px; }
   .plan .btn { width:100%; }
   .note { text-align:center; color:var(--muted); font-size:14px; margin-top:22px; }
+  .note a { color:var(--accent); font-weight:650; }
+  .final .plan { text-align:left; }
+  .final .plan ul { margin-bottom:0; }
+
+  .video {
+    position:relative; max-width:860px; margin:0 auto; aspect-ratio:16/9;
+    border-radius:20px; overflow:hidden; background:#000;
+    border:1px solid var(--line); box-shadow:var(--shadow-lg);
+  }
+  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .proof { max-width:720px; margin:40px auto 0; text-align:center; }
+  .proof blockquote { margin:0; font-size:clamp(18px,2vw,22px); line-height:1.45; font-weight:550; }
+  .proof figcaption { margin-top:12px; color:var(--muted); font-size:14px; }
+  .proof img { display:block; margin:0 auto 18px; border-radius:var(--radius); border:1px solid var(--line); box-shadow:var(--shadow); }
 
   details.faq {
     background:var(--card); border:1px solid var(--line); border-radius:var(--radius-sm);
@@ -313,11 +336,6 @@ const STYLES = `
     text-align:center;
   }
   .final .cta-row { justify-content:center; margin-top:28px; }
-  .login-strip {
-    display:flex; align-items:center; justify-content:space-between; gap:22px;
-    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
-    padding:28px 30px; flex-wrap:wrap; box-shadow:var(--shadow-sm);
-  }
   footer { padding:48px 0 60px; border-top:1px solid var(--line); }
   .foot { display:flex; justify-content:space-between; gap:32px; flex-wrap:wrap; }
   .foot nav { display:flex; gap:22px; flex-wrap:wrap; }
@@ -325,8 +343,6 @@ const STYLES = `
   .foot a:hover { color:var(--accent); }
   .fine { color:var(--muted); font-size:13px; margin-top:28px; }
 
-  .chat-line { margin-top:14px; color:var(--muted); font-size:15px; }
-  .chat-line a { color:var(--accent); font-weight:650; }
   .wa-float {
     position:fixed; right:18px; bottom:18px; z-index:60;
     display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:999px;
@@ -351,8 +367,8 @@ const icon = {
 
 const tick = `<span class="tick" aria-hidden="true">✓</span>`;
 
-const card = (ic, title, body) => `
-  <article class="card">
+const card = (ic, title, body, cls = "") => `
+  <article class="card${cls ? ` ${cls}` : ""}">
     <div class="ico">${ic}</div>
     <h3>${escapeHtml(title)}</h3>
     <p>${escapeHtml(body)}</p>
@@ -373,17 +389,37 @@ const faq = (q, a) => `
   </details>`;
 
 /**
+ * A real customer's words or screenshot, shown under the demo. Renders
+ * nothing until one is supplied: no placeholder quote ever goes live.
+ * @param proof  { quote?, name?, business?, image?, imageAlt? }
+ */
+function proofBlock(proof) {
+  if (!proof || !(proof.quote || proof.image)) return "";
+  const who = [proof.name, proof.business].filter(Boolean).join(", ");
+  return `
+      <figure class="proof">
+        ${proof.image ? `<img src="${escapeHtml(proof.image)}" alt="${escapeHtml(proof.imageAlt || "Screenshot from a MissedCall customer")}" loading="lazy">` : ""}
+        ${proof.quote ? `<blockquote>“${escapeHtml(proof.quote)}”</blockquote>` : ""}
+        ${who ? `<figcaption>${escapeHtml(who)}</figcaption>` : ""}
+      </figure>`;
+}
+
+/**
  * @param plans  Real plan data, so prices and limits cannot drift from
  *               lib/billing.mjs by being retyped here.
  * @param chat   True when a support WhatsApp number is configured: the page
  *               then offers "Chat with us on WhatsApp" (GET /chat).
+ * @param proof  A real customer quote or screenshot; see proofBlock. None by default.
  */
-export function landingPage({ businessName = "", plans = null, chat = false } = {}) {
+export function landingPage({ businessName = "", plans = null, chat = false, proof = null } = {}) {
   const free = plans?.FREE ?? { price: "Free", leads: 25, messages: 250, trialDays: 30 };
   // "your first month" when the trial is the usual 30 days, the exact days otherwise.
   const firstPeriod = !free.trialDays || free.trialDays === 30 ? "your first month" : `your first ${free.trialDays} days`;
   const pro = plans?.PRO ?? { price: "₹299 / month", leads: 500, messages: 5000 };
   // The card is already headed "Free"; repeating it as the amount reads like a typo.
+  const freeDays = free.trialDays || 30;
+  const freeSpan = freeDays === 30 ? "1 month" : `${freeDays} days`;
+  const freeCta = `Get MissedCall Free for ${freeDays === 30 ? "1 Month" : `${freeDays} Days`}`;
   const freeAmount = /^free$/i.test(String(free.price).trim()) ? "₹0" : free.price;
   const count = (n) => Number(n).toLocaleString("en-IN");
 
@@ -393,6 +429,7 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
   const navLinks = [
     ["#how", "How It Works"],
     ["#features", "Features"],
+    ["#demo", "Demo"],
     ["#pricing", "Pricing"],
     ["#faq", "FAQ"],
   ];
@@ -403,7 +440,7 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>MissedCall — turn missed calls into WhatsApp leads</title>
-<meta name="description" content="When you can't answer a customer's call, MissedCall automatically follows up on WhatsApp, collects what they need, and turns the conversation into a lead in your dashboard.">
+<meta name="description" content="Every missed call could be a lost customer. MissedCall replies on WhatsApp within seconds, collects the problem, area, name and urgency, and alerts you to call back. Free for your first month.">
 <meta property="og:title" content="MissedCall — turn missed calls into WhatsApp leads">
 <meta property="og:description" content="Automatically follow up missed customer calls on WhatsApp and capture the lead.">
 <meta property="og:type" content="website">
@@ -424,7 +461,7 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
     </nav>
     <div class="actions">
       <a class="btn-quiet desktop-only" href="${LOGIN_URL}">Login</a>
-      <a class="btn btn-primary desktop-only" href="${SIGNUP_URL}">Get Started</a>
+      <a class="btn btn-primary desktop-only" href="${SIGNUP_URL}">Start Free</a>
       <label class="burger" for="nav-toggle" aria-label="Toggle navigation menu"><span></span></label>
     </div>
   </div>
@@ -433,28 +470,30 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
       ${navLinks.map(([href, label]) => `<a href="${href}">${escapeHtml(label)}</a>`).join("")}
       <a href="${LOGIN_URL}">Login</a>
     </nav>
-    <a class="btn btn-primary" href="${SIGNUP_URL}">Get Started</a>
+    <a class="btn btn-primary" href="${SIGNUP_URL}">${escapeHtml(freeCta)}</a>
   </div>
 </header>
 
 <main id="main">
 
-  <section class="hero">
+  <section class="hero" id="top">
     <div class="wrap hero-grid">
       <div>
-        <span class="badge"><span class="dot" aria-hidden="true"></span> Turn missed calls into new customers</span>
-        <h1>Never Lose a Customer Because You <span class="hl">Missed Their Call.</span></h1>
-        <p class="lede">When you can't answer a customer's call, automatically send them a WhatsApp
-           message, collect what they need, and turn the conversation into a lead.</p>
+        <span class="badge"><span class="dot" aria-hidden="true"></span> Free for ${escapeHtml(firstPeriod)}</span>
+        <h1>Every missed call could be a lost customer. <span class="hl">MissedCall turns it into a WhatsApp lead.</span></h1>
+        <p class="lede">Automatic WhatsApp reply within seconds. Collect the problem, area, name and urgency.
+           Get alerted and call back before they choose someone else.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">Get Started Free</a>
-          <a class="btn btn-ghost btn-lg" href="#how">See How It Works</a>
+          <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">${escapeHtml(freeCta)}</a>
+          ${chat
+            ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat with us on WhatsApp</a>`
+            : `<a class="btn btn-ghost btn-lg" href="#demo">Watch the demo</a>`}
         </div>
         <p class="reassure">
           <span>${tick} No credit card required</span>
-          <span>${tick} Free for ${escapeHtml(firstPeriod)}, up to ${escapeHtml(String(free.leads))} leads</span>
+          <span>${tick} Up to ${escapeHtml(String(free.leads))} leads in ${escapeHtml(firstPeriod)}</span>
+          <span>${tick} We set it up for you</span>
         </p>
-        ${chat ? `<p class="chat-line">Questions first? <a href="${chatUrl}">Chat with us on WhatsApp</a></p>` : ""}
       </div>
 
       <div class="mock" role="img"
@@ -481,26 +520,16 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
     </div>
   </section>
 
-  <div class="strip">
-    <div class="wrap">
-      <b>Missed call</b><span class="arrow" aria-hidden="true">→</span>
-      <b>Automatic WhatsApp</b><span class="arrow" aria-hidden="true">→</span>
-      <b>Lead collection</b><span class="arrow" aria-hidden="true">→</span>
-      <b>Owner notification</b>
-    </div>
-  </div>
-
-  <section>
+  <section id="problem">
     <div class="wrap">
       <div class="head">
-        <h2>Every Missed Call Could Be a Lost Customer</h2>
-        <p class="lede">When you're serving customers, driving, working on a job, or simply
-           unavailable, calls get missed. Most customers won't keep calling.</p>
+        <h2>You are on a job. The phone rings. You miss it.</h2>
+        <p class="lede">The customer calls the next business. Most people won't wait or call twice.</p>
       </div>
       <div class="grid g3">
-        ${card(icon.phone, "Missed call", "Customer calls while you're unavailable.")}
-        ${card(icon.chat, "No follow-up", "The customer doesn't know when you'll respond.")}
-        ${card(icon.bolt, "Lost lead", "The customer contacts another business.")}
+        ${card(icon.gear, "You're on a job", "Under a sink, up a ladder, with a customer or driving between sites.")}
+        ${card(icon.phone, "The call goes unanswered", "The customer doesn't know when, or if, you'll get back to them.")}
+        ${card(icon.bolt, "They call someone else", "The next business on the list picks up, and gets the job.")}
       </div>
     </div>
   </section>
@@ -508,14 +537,15 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
   <section id="how" style="background:var(--wash);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
     <div class="wrap">
       <div class="head">
-        <h2>Your Missed Calls Follow Up Automatically</h2>
-        <p class="lede">Four steps, and you only have to do the last one.</p>
+        <h2>How it works</h2>
+        <p class="lede">Five steps, and you only have to do the last one.</p>
       </div>
-      <div class="grid g4">
-        ${step("01", icon.phone, "Customer calls", "Someone rings your business number.")}
-        ${step("02", icon.bolt, "Call is missed", "You're on a job, driving, or already on a call.")}
-        ${step("03", icon.chat, "WhatsApp follows up", "They get a message asking what they need and where they are.")}
-        ${step("04", icon.list, "Lead appears", "Their answers arrive in your dashboard as a lead.")}
+      <div class="grid g5">
+        ${step("01", icon.phone, "Missed call", "A customer rings your business number and you can't pick up.")}
+        ${step("02", icon.chat, "Instant WhatsApp reply", "Within seconds they get a WhatsApp message from your own business number.")}
+        ${step("03", icon.list, "Customer shares details", "They reply with the problem, their area, their name and how urgent it is.")}
+        ${step("04", icon.bell, "You get alerted", "A WhatsApp alert reaches you as soon as the lead is ready.")}
+        ${step("05", icon.phone, "You call back", "One tap to call or WhatsApp them, before they choose someone else.")}
       </div>
     </div>
   </section>
@@ -523,28 +553,19 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
   <section id="features">
     <div class="wrap">
       <div class="head">
-        <h2>What You Get</h2>
+        <h2>What you get</h2>
         <p class="lede">Everything here is what the product does today.</p>
       </div>
       <div class="grid g3">
-        ${card(icon.chat, "Automatic WhatsApp follow-up", "Send a WhatsApp message when a customer call is missed.")}
-        ${card(icon.gear, "Easy WhatsApp Setup", "Connect your existing WhatsApp Business account securely through Meta. No API credentials to copy and paste.")}
-        ${card(icon.list, "Automatic lead collection", "The conversation collects the customer's problem, area, name and how urgent it is.")}
-        ${card(icon.list, "Lead dashboard", "See and manage every captured lead in one place.")}
-        ${card(icon.bell, "Owner notifications", "Get a WhatsApp message when a new lead is ready.")}
-        ${card(icon.phone, "Call and WhatsApp actions", "Contact customers directly from the dashboard.")}
-        ${card(icon.gear, "Business settings", "Configure your services, areas, greeting and owner number.")}
+        ${card(icon.chat, "Automatic reply", "A WhatsApp message goes out from your number whenever a customer call is missed.")}
+        ${card(icon.list, "Lead collection", "The chat collects the customer's problem, area, name and how urgent it is.")}
+        ${card(icon.bell, "WhatsApp alert", "You get a WhatsApp message when a new lead is ready.")}
+        ${card(icon.list, "Mobile dashboard", "See and manage every lead on your phone or a laptop.")}
+        ${card(icon.phone, "One-tap call and WhatsApp", "Each lead has buttons to call or WhatsApp the customer straight away.")}
+        ${card(icon.bolt, "Lead statuses", "Mark leads New, Contacted, In progress, Completed or Lost.")}
+        ${card(icon.gear, "Done-for-you setup", "We connect your WhatsApp number for you. No Facebook or Meta steps on your side.", "wide")}
       </div>
-    </div>
-  </section>
-
-  <section style="background:var(--wash);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-    <div class="wrap">
-      <div class="head">
-        <h2>All Your Leads. One Simple Dashboard.</h2>
-        <p class="lede">Search, filter and follow up — on your phone or a laptop.</p>
-      </div>
-      <div class="dash">
+      <div class="dash" style="margin-top:40px">
         <div class="dash-bar">
           <div class="fake-search">Search name, area, problem, number</div>
         </div>
@@ -570,67 +591,32 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
     </div>
   </section>
 
-  <section>
+  <section id="who" style="background:var(--wash);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
     <div class="wrap">
       <div class="head">
-        <h2>Built For Businesses That Can't Afford To Miss Leads</h2>
-        <p class="lede">Works for local service businesses that receive customer calls.</p>
+        <h2>Who it is for</h2>
+        <p class="lede">Local businesses that get customer calls while their hands are busy.</p>
       </div>
-      <div class="grid g3">
-        ${["AC repair", "Electricians", "Plumbers", "Appliance repair", "Pest control", "Cleaning services"]
+      <div class="grid g4">
+        ${["Plumbers", "Electricians", "AC technicians", "Pest control", "Cleaning services", "Appliance repair", "Salons", "Clinics"]
           .map((t) => `<article class="card"><h3>${escapeHtml(t)}</h3></article>`).join("")}
       </div>
     </div>
   </section>
 
-  <section id="pricing" style="background:var(--wash);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <section id="demo">
     <div class="wrap">
       <div class="head">
-        <h2>Simple Pricing</h2>
-        <p class="lede">Start free for ${escapeHtml(firstPeriod)}. Then move to Pro to keep replying to every missed call.</p>
+        <h2>See it work in under a minute</h2>
+        <p class="lede">A real missed call, the WhatsApp reply, and the lead it creates.</p>
       </div>
-      <div class="price-grid">
-        <div class="plan">
-          <h3>Free</h3>
-          <div class="amount">${escapeHtml(freeAmount)}</div>
-          <div class="per">For ${escapeHtml(firstPeriod)} · no card needed</div>
-          <ul>
-            <li>${tick} Missed-call follow-up</li>
-            <li>${tick} WhatsApp automation</li>
-            <li>${tick} Lead collection</li>
-            <li>${tick} Lead dashboard</li>
-            <li>${tick} Up to ${escapeHtml(count(free.leads))} leads in ${escapeHtml(firstPeriod)}</li>
-          </ul>
-          <a class="btn btn-ghost" href="${SIGNUP_URL}">Get Started Free</a>
-        </div>
-        <div class="plan featured">
-          <h3>Pro</h3>
-          <div class="amount">${escapeHtml(pro.price)}</div>
-          <div class="per">Billed monthly</div>
-          <ul>
-            <li>${tick} Everything in Free</li>
-            <li>${tick} Up to ${escapeHtml(count(pro.leads))} leads a month</li>
-            <li>${tick} Up to ${escapeHtml(count(pro.messages))} WhatsApp messages a month</li>
-            <li>${tick} Owner notifications</li>
-            <li>${tick} Business settings</li>
-            <li>${tick} Team members</li>
-          </ul>
-          <a class="btn btn-primary" href="${SIGNUP_URL}">Get Started</a>
-        </div>
+      <div class="video">
+        <iframe src="${DEMO_EMBED_URL}" title="MissedCall demo: missed call auto reply on WhatsApp" loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </div>
-      <p class="note">Create your account first — you can move to Pro from your billing settings.</p>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <div class="login-strip">
-        <div>
-          <h3>Already using MissedCall?</h3>
-          <p class="lede" style="margin-top:6px">Log in to your dashboard and manage your leads.</p>
-        </div>
-        <a class="btn btn-ghost btn-lg" href="${LOGIN_URL}">Login</a>
-      </div>
+      <p class="note">Want the full walkthrough? <a href="${FULL_DEMO_URL}" rel="noopener" target="_blank">Watch the 5-minute demo on YouTube</a></p>
+      ${proofBlock(proof)}
     </div>
   </section>
 
@@ -642,7 +628,7 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
       ${faq("When does the WhatsApp message get sent?",
         "Right after the missed call is reported to us. Repeat calls from the same number within a short window don't trigger a second message, so nobody gets spammed.")}
       ${faq("Can I use my own WhatsApp number?",
-        "Yes. Connect your WhatsApp Business account in a few clicks — you sign in with Meta, choose your number, and we confirm the connection with Meta before marking it live. Messages go out from your number, not ours.")}
+        "Yes. Messages go out from your number, not ours. We can connect it for you, or you can do it yourself by signing in with Meta and choosing your number; we confirm the connection with Meta before marking it live.")}
       ${faq("What information does the system collect?",
         "The customer's problem, their area, their name and how urgent it is, plus the full conversation so you can see exactly what was said. It never quotes prices, diagnoses faults or promises appointment times.")}
       ${faq("Can I manage leads from my phone?",
@@ -654,16 +640,43 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
     </div>
   </section>
 
-  <section class="final">
+  <section id="pricing" class="final">
     <div class="wrap">
-      <h2>Stop Losing Customers To Missed Calls.</h2>
-      <p class="lede" style="margin:16px auto 0; max-width:54ch">Let your missed calls become
-         conversations — and your conversations become leads.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">Get Started Free</a>
-        ${chat ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat on WhatsApp</a>` : ""}
-        <a class="btn btn-ghost btn-lg" href="${LOGIN_URL}">Login</a>
+      <div class="head">
+        <h2>Try MissedCall free for ${escapeHtml(freeSpan)}</h2>
+        <p class="lede">No credit card. If it brings you leads, move to Pro to keep replying to every missed call.</p>
       </div>
+      <div class="price-grid">
+        <div class="plan">
+          <h3>Free</h3>
+          <div class="amount">${escapeHtml(freeAmount)}</div>
+          <div class="per">For ${escapeHtml(firstPeriod)} · no card needed</div>
+          <ul>
+            <li>${tick} Missed-call WhatsApp reply</li>
+            <li>${tick} Lead collection</li>
+            <li>${tick} WhatsApp alerts</li>
+            <li>${tick} Mobile lead dashboard</li>
+            <li>${tick} Up to ${escapeHtml(count(free.leads))} leads in ${escapeHtml(firstPeriod)}</li>
+          </ul>
+        </div>
+        <div class="plan featured">
+          <h3>Pro</h3>
+          <div class="amount">${escapeHtml(pro.price)}</div>
+          <div class="per">Billed monthly, after ${escapeHtml(firstPeriod)}</div>
+          <ul>
+            <li>${tick} Everything in Free</li>
+            <li>${tick} Up to ${escapeHtml(count(pro.leads))} leads a month</li>
+            <li>${tick} Up to ${escapeHtml(count(pro.messages))} WhatsApp messages a month</li>
+            <li>${tick} Business settings</li>
+            <li>${tick} Team members</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">${escapeHtml(freeCta)}</a>
+        ${chat ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat with us on WhatsApp</a>` : ""}
+      </div>
+      <p class="note">Already using MissedCall? <a href="${LOGIN_URL}">Log in to your dashboard</a></p>
     </div>
   </section>
 </main>
@@ -677,6 +690,7 @@ export function landingPage({ businessName = "", plans = null, chat = false } = 
     <nav aria-label="Footer">
       <a href="#how">How It Works</a>
       <a href="#features">Features</a>
+      <a href="#demo">Demo</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
       <a href="${LOGIN_URL}">Login</a>
