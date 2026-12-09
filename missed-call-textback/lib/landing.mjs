@@ -547,6 +547,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
         ${step("04", icon.bell, "You get alerted", "A WhatsApp alert reaches you as soon as the lead is ready.")}
         ${step("05", icon.phone, "You call back", "One tap to call or WhatsApp them, before they choose someone else.")}
       </div>
+      <p class="note">We only message people who just called you. Never cold or bulk messages.</p>
     </div>
   </section>
 
@@ -627,6 +628,8 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
         "When a call to your business goes unanswered, we send that caller a WhatsApp message. They reply with what they need, the conversation collects their problem, area, name and timing, and the result appears in your dashboard as a lead.")}
       ${faq("When does the WhatsApp message get sent?",
         "Right after the missed call is reported to us. Repeat calls from the same number within a short window don't trigger a second message, so nobody gets spammed.")}
+      ${faq("Will it message people who haven't called me?",
+        "No. MissedCall only messages a number that just called your business and didn't get through, and then only to continue that conversation. It never sends cold messages, bulk messages or promotions.")}
       ${faq("Can I use my own WhatsApp number?",
         "Yes. Messages go out from your number, not ours. We can connect it for you, or you can do it yourself by signing in with Meta and choosing your number; we confirm the connection with Meta before marking it live.")}
       ${faq("What information does the system collect?",
