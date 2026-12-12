@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hashPassword, verifyPassword, parseCookies, COOKIE_NAME } from "../lib/auth.mjs";
-import { escapeHtml, dashboardPage } from "../lib/views.mjs";
+import { escapeHtml, dashboardPage, leadDetailPage } from "../lib/views.mjs";
 import { handleLanding, handleDashboard, handleLoginPage, handleLogin, handleLogout } from "../routes/dashboard.mjs";
 import { createTestDeps } from "./helpers.mjs";
 import { createAccountService } from "../lib/users.mjs";
@@ -383,4 +383,16 @@ test("the public landing page carries no tenant's name, even when one is configu
   assert.doesNotMatch(res.html, /Planet Electrical/, "a tenant name must not appear on the shared landing page");
   assert.doesNotMatch(res.html, /Run by/, "the footer must not attribute the product to one business");
   assert.match(res.html, /MissedCall/);
+});
+
+test("a lead saved from a failed WhatsApp reply tells the owner to call back, on the list and the lead page", () => {
+  const lead = {
+    id: "l1", callerNumber: "+919876543210", status: "new", whatsappFailed: true, missedCalls: 3,
+    createdAt: "2026-12-12T04:16:20.000Z", summary: "Missed call.",
+  };
+  for (const html of [dashboardPage([lead], {}), leadDetailPage(lead)]) {
+    assert.match(html, /Missed call 3 times\. Our WhatsApp reply failed to send, so they have not heard from you\. Call them back\./);
+    assert.match(html, /href="tel:\+?919876543210"/);
+  }
+  assert.doesNotMatch(dashboardPage([{ ...lead, whatsappFailed: undefined }], {}), /reply failed to send/);
 });
