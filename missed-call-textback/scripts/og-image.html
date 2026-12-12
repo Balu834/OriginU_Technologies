@@ -1,0 +1,92 @@
+<!doctype html>
+<!--
+  Source of og-image.png, the 1200x630 picture WhatsApp, Facebook, LinkedIn and X
+  show when someone shares a MissedCall link. After editing, regenerate it from
+  the missed-call-textback folder with headless Chrome (or Edge):
+
+    chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=og-image.png scripts/og-image.html
+
+  No prices or plan limits here: the picture can't update when billing changes.
+-->
+<html lang="en"><head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f1714;
+    background:
+      radial-gradient(900px 520px at 100% 0%, #e3f5ec 0%, rgba(227,245,236,0) 70%),
+      #f7faf8;
+    position: relative;
+  }
+  .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: #0c7f57; }
+
+  .left { position: absolute; left: 76px; top: 64px; width: 560px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  .mark { width: 52px; height: 52px; border-radius: 14px; background: #0c7f57; color: #fff;
+          display: grid; place-items: center; }
+  h1 { margin-top: 44px; font-size: 60px; line-height: 1.08; font-weight: 800; letter-spacing: -1.6px; }
+  h1 .hl { color: #0c7f57; }
+  .sub { margin-top: 24px; font-size: 27px; line-height: 1.38; color: #3d4d46; }
+  .url { position: absolute; left: 76px; bottom: 54px; font-size: 24px; font-weight: 600; color: #0a6b49; }
+
+  .phone { position: absolute; right: 64px; top: 46px; width: 440px; height: 538px;
+           background: #fff; border: 1px solid #dbe6e0; border-radius: 30px;
+           box-shadow: 0 2px 6px rgba(15,23,20,.06), 0 30px 60px -24px rgba(15,23,20,.30);
+           overflow: hidden; }
+  .head { height: 62px; background: #0c7f57; color: #fff; display: flex; align-items: center;
+          gap: 12px; padding: 0 22px; font-size: 21px; font-weight: 600; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.22);
+            display: grid; place-items: center; }
+  .chat { padding: 20px 20px 0; background: #eef6f1; height: 476px; display: flex; flex-direction: column; gap: 13px; }
+  .sys { align-self: center; background: #fff3d6; color: #6b4e00; font-size: 17px; font-weight: 600;
+         padding: 7px 16px; border-radius: 999px; display: flex; align-items: center; gap: 8px; }
+  .bub { max-width: 84%; font-size: 19px; line-height: 1.36; padding: 11px 15px; border-radius: 16px; }
+  .out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 4px; }
+  .in  { align-self: flex-start; background: #fff; border-top-left-radius: 4px; }
+  .lead { margin-top: 4px; background: #fff; border: 2px solid #0c7f57; border-radius: 16px; padding: 13px 16px; }
+  .lead .top { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 700; }
+  .pill { background: #0c7f57; color: #fff; font-size: 15px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+  .lead .row { margin-top: 6px; font-size: 17px; color: #3d4d46; }
+</style>
+</head>
+<body>
+  <div class="stripe"></div>
+
+  <div class="left">
+    <div class="brand">
+      <span class="mark">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.6-4A8 8 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      MissedCall
+    </div>
+    <h1>Missed a call? <span class="hl">They get a WhatsApp reply in seconds.</span></h1>
+    <p class="sub">Sent from your own business number. You get the lead with their need and area.</p>
+  </div>
+  <div class="url">missedcall.originutech.in</div>
+
+  <div class="phone">
+    <div class="head">
+      <span class="avatar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </span>
+      City Electricals
+    </div>
+    <div class="chat">
+      <div class="sys">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        Missed call
+      </div>
+      <div class="bub out">Sorry we missed your call — this is City Electricals. Reply here with what you need and your area.</div>
+      <div class="bub in">AC not cooling</div>
+      <div class="bub out">Sure. What area are you located in?</div>
+      <div class="bub in">Kukatpally</div>
+      <div class="lead">
+        <div class="top">New lead <span class="pill">New</span></div>
+        <div class="row">AC not cooling · Kukatpally</div>
+      </div>
+    </div>
+  </div>
+</body></html>

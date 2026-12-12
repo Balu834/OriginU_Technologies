@@ -104,3 +104,16 @@ test("source files are redirected away instead of served", () => {
     assert.ok(blocked.has(s), s);
   }
 });
+
+test("shared links get a preview picture: every page names og-image.png, and the file is a 1200x630 PNG", async () => {
+  const pages = [["/", landingPage()]];
+  for (const page of SEO_PAGES) pages.push([page.path, (await get(page.path)).html]);
+  for (const [path, html] of pages) {
+    assert.ok(html.includes(`<meta property="og:image" content="${SITE_URL}/og-image.png">`), path);
+    assert.ok(html.includes(`<meta name="twitter:card" content="summary_large_image">`), path);
+  }
+  const png = fs.readFileSync(new URL("../og-image.png", import.meta.url));
+  assert.equal(png.subarray(1, 4).toString("ascii"), "PNG");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300 * 1024, "keep it small: WhatsApp can drop large preview images");
+});

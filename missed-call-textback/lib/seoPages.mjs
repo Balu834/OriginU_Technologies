@@ -6,7 +6,7 @@
  * lands on something that looks like the rest of the site.
  */
 import { escapeHtml } from "./views.mjs";
-import { STYLES, icon, jsonLd, faqData } from "./landing.mjs";
+import { STYLES, OG_IMAGE_TAGS, icon, jsonLd, faqData } from "./landing.mjs";
 import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
 
 const EXTRA_STYLES = `
@@ -76,6 +76,7 @@ export function seoPage(page, { plans = null, chat = false } = {}) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="MissedCall">
+${OG_IMAGE_TAGS}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(faqs) })}</script>
 <style>${STYLES}${EXTRA_STYLES}</style>
 </head>
