@@ -357,6 +357,18 @@ export const STYLES = `
   @media print { .wa-float { display:none; } }
 `;
 
+/**
+ * The picture WhatsApp, Facebook, LinkedIn and X show when a page is shared.
+ * og-image.png sits in the project root, which Vercel serves as static files;
+ * its source is scripts/og-image.html.
+ */
+export const OG_IMAGE_TAGS = `<meta property="og:image" content="${SITE_URL}/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MissedCall: a missed call gets a WhatsApp reply from the business, and the customer's need and area become a new lead.">
+<meta name="twitter:card" content="summary_large_image">`;
+
 /** A tiny inline icon set, so the page needs no image requests or icon font. */
 export const icon = {
   logo: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.6-4A8 8 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -532,6 +544,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE_URL}/">
 <meta property="og:site_name" content="MissedCall">
+${OG_IMAGE_TAGS}
 <script type="application/ld+json">${jsonLd(structuredData({ description, free, pro, firstPeriod, faqs }))}</script>
 <style>${STYLES}</style>
 </head>
