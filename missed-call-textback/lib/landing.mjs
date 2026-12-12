@@ -30,6 +30,7 @@
  * so restyling the pitch cannot restyle the signed-in product.
  */
 import { escapeHtml } from "./views.mjs";
+import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
 
 /** Where the existing auth routes actually live. */
 const LOGIN_URL = "/leads"; // GET /login does not exist; this renders the sign-in form
@@ -39,7 +40,7 @@ const SIGNUP_URL = "/signup";
 const DEMO_EMBED_URL = "https://www.youtube-nocookie.com/embed/VM2UVuFrCTw?rel=0";
 const FULL_DEMO_URL = "https://youtu.be/NzNNUUhT8ls";
 
-const STYLES = `
+export const STYLES = `
   :root {
     color-scheme: light dark;
     --bg:#f7faf8; --card:#ffffff; --ink:#0f1714; --muted:#5a6b63;
@@ -80,6 +81,8 @@ const STYLES = `
   a { color:inherit; }
   img, svg { max-width:100%; }
   .wrap { max-width:var(--wrap); margin:0 auto; padding:0 22px; }
+  .guides { display:flex; flex-wrap:wrap; gap:8px 20px; padding-top:18px; padding-bottom:4px; font-size:14px; }
+  .guides a { color:var(--muted); }
   section { padding:80px 0; scroll-margin-top:66px; }
   h1,h2,h3 { line-height:1.12; letter-spacing:-.025em; margin:0; font-weight:700; }
   h1 { font-size:clamp(34px,5.6vw,56px); letter-spacing:-.035em; }
@@ -355,7 +358,7 @@ const STYLES = `
 `;
 
 /** A tiny inline icon set, so the page needs no image requests or icon font. */
-const icon = {
+export const icon = {
   logo: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.6-4A8 8 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   phone: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
   chat: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.9 7L4 20.5 5.6 16A8 8 0 1 1 21 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
@@ -387,6 +390,66 @@ const faq = (q, a) => `
     <summary>${escapeHtml(q)}</summary>
     <p>${escapeHtml(a)}</p>
   </details>`;
+
+/**
+ * JSON for a <script type="application/ld+json"> block. "<" is escaped so
+ * no text inside can close the script element early.
+ */
+export function jsonLd(data) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/** Rupees as a number from a formatted price ("₹299 / month" → "299"), or null. */
+function rupees(price) {
+  const m = String(price ?? "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  return m ? m[0] : null;
+}
+
+/** What the homepage tells search engines: who runs it, what the product costs, and the FAQ. */
+function structuredData({ description, free, pro, firstPeriod, faqs }) {
+  const proPrice = rupees(pro.price);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#org`,
+        name: "OriginU Technologies",
+        url: SITE_URL,
+        email: "support@originutech.in",
+        address: { "@type": "PostalAddress", addressLocality: "Hyderabad", addressRegion: "Telangana", addressCountry: "IN" },
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: "MissedCall",
+        url: `${SITE_URL}/`,
+        description,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        publisher: { "@id": `${SITE_URL}/#org` },
+        offers: [
+          { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR",
+            description: `Free for ${firstPeriod}, up to ${free.leads} leads` },
+          ...(proPrice ? [{ "@type": "Offer", name: "Pro", price: proPrice, priceCurrency: "INR",
+            description: `${pro.price}, up to ${pro.leads} leads a month` }] : []),
+        ],
+      },
+      faqData(faqs),
+    ],
+  };
+}
+
+/** FAQPage data from [question, answer] pairs. */
+export function faqData(faqs) {
+  return {
+    "@type": "FAQPage",
+    mainEntity: faqs.map(([q, a]) => ({
+      "@type": "Question",
+      name: q,
+      acceptedAnswer: { "@type": "Answer", text: a },
+    })),
+  };
+}
 
 /**
  * A real customer's words or screenshot, shown under the demo. Renders
@@ -423,6 +486,26 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
   const freeAmount = /^free$/i.test(String(free.price).trim()) ? "₹0" : free.price;
   const count = (n) => Number(n).toLocaleString("en-IN");
 
+
+  // One list feeds both the answers on the page and the FAQ structured data,
+  // so what Google reads can't drift from what visitors see.
+  const faqs = [
+    ["How does it work?",
+      "When a call to your business goes unanswered, we send that caller a WhatsApp message. They reply with what they need, the conversation collects their problem, area, name and timing, and the result appears in your dashboard as a lead."],
+    ["When does the WhatsApp message get sent?",
+      "Right after the missed call is reported to us. Repeat calls from the same number within a short window don't trigger a second message, so nobody gets spammed."],
+    ["Can I use my own WhatsApp number?",
+      "Yes. Messages go out from your number, not ours. We can connect it for you, or you can do it yourself by signing in with Meta and choosing your number; we confirm the connection with Meta before marking it live."],
+    ["What information does the system collect?",
+      "The customer's problem, their area, their name and how urgent it is, plus the full conversation so you can see exactly what was said. It never quotes prices, diagnoses faults or promises appointment times."],
+    ["Can I manage leads from my phone?",
+      "Yes. The dashboard works on a phone, and each lead has call and WhatsApp buttons so you can reach the customer in one tap."],
+    ["How much does it cost?",
+      `It's free for ${firstPeriod}, for up to ${free.leads} leads. After that, Pro is ${pro.price} and covers up to ${pro.leads} leads a month. If you don't upgrade, new missed calls simply stop getting a WhatsApp reply; your leads and dashboard stay.`],
+    ...(chat ? [["Can I ask questions before signing up?",
+      "Yes. Tap “Chat with us on WhatsApp” and send your question. Someone from our team replies in that chat."]] : []),
+  ];
+
   // Visitors start the chat themselves, which WhatsApp's rules allow.
   const chatUrl = "/chat?from=site";
 
@@ -434,16 +517,22 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
     ["#faq", "FAQ"],
   ];
 
+  const description = `When you miss a call, MissedCall WhatsApps the caller from your own number in seconds, collects what they need and alerts you. Free for ${firstPeriod}.`;
+
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>MissedCall — turn missed calls into WhatsApp leads</title>
-<meta name="description" content="Every missed call could be a lost customer. MissedCall replies on WhatsApp within seconds, collects the problem, area, name and urgency, and alerts you to call back. Free for your first month.">
+<title>Missed Call WhatsApp Auto Reply for Business | MissedCall</title>
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${SITE_URL}/">
 <meta property="og:title" content="MissedCall — turn missed calls into WhatsApp leads">
 <meta property="og:description" content="Automatically follow up missed customer calls on WhatsApp and capture the lead.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="${SITE_URL}/">
+<meta property="og:site_name" content="MissedCall">
+<script type="application/ld+json">${jsonLd(structuredData({ description, free, pro, firstPeriod, faqs }))}</script>
 <style>${STYLES}</style>
 </head>
 <body${chat ? ' class="has-chat"' : ""}>
@@ -623,20 +712,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
   <section id="faq">
     <div class="wrap" style="max-width:860px">
       <div class="head"><h2>Questions</h2></div>
-      ${faq("How does it work?",
-        "When a call to your business goes unanswered, we send that caller a WhatsApp message. They reply with what they need, the conversation collects their problem, area, name and timing, and the result appears in your dashboard as a lead.")}
-      ${faq("When does the WhatsApp message get sent?",
-        "Right after the missed call is reported to us. Repeat calls from the same number within a short window don't trigger a second message, so nobody gets spammed.")}
-      ${faq("Can I use my own WhatsApp number?",
-        "Yes. Messages go out from your number, not ours. We can connect it for you, or you can do it yourself by signing in with Meta and choosing your number; we confirm the connection with Meta before marking it live.")}
-      ${faq("What information does the system collect?",
-        "The customer's problem, their area, their name and how urgent it is, plus the full conversation so you can see exactly what was said. It never quotes prices, diagnoses faults or promises appointment times.")}
-      ${faq("Can I manage leads from my phone?",
-        "Yes. The dashboard works on a phone, and each lead has call and WhatsApp buttons so you can reach the customer in one tap.")}
-      ${faq("How much does it cost?",
-        `It's free for ${firstPeriod}, for up to ${free.leads} leads. After that, Pro is ${pro.price} and covers up to ${pro.leads} leads a month. If you don't upgrade, new missed calls simply stop getting a WhatsApp reply; your leads and dashboard stay.`)}
-      ${chat ? faq("Can I ask questions before signing up?",
-        "Yes. Tap “Chat with us on WhatsApp” and send your question. Someone from our team replies in that chat.") : ""}
+      ${faqs.map(([q, a]) => faq(q, a)).join("")}
     </div>
   </section>
 
@@ -701,6 +777,9 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
       <a href="/data-deletion">Data deletion</a>
     </nav>
   </div>
+  <nav class="wrap guides" aria-label="Guides">
+    ${SEO_PAGES.map((p) => `<a href="${p.path}">${escapeHtml(p.nav)}</a>`).join("")}
+  </nav>
   <div class="wrap"><p class="fine">${escapeHtml(businessName ? `Run by ${businessName}.` : "")} WhatsApp is a trademark of Meta Platforms, Inc.</p></div>
 </footer>
 ${chat ? `<a class="wa-float" href="${chatUrl}">${icon.chat}<span>Chat with us</span></a>` : ""}

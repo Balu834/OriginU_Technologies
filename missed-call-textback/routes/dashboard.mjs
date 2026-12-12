@@ -22,8 +22,8 @@ import { chatLink } from "./chat.mjs";
  * than written into the page, so the pitch cannot end up advertising a
  * price or an allowance the product no longer offers.
  */
-export function handleLanding(ctx, deps) {
-  const plans = Object.fromEntries(
+export function landingPlans() {
+  return Object.fromEntries(
     ["FREE", "PRO"].map((name) => [name, {
       price: formatPrice(name),
       leads: PLAN_ENTITLEMENTS[name].leadsPerMonth,
@@ -32,6 +32,10 @@ export function handleLanding(ctx, deps) {
       trialDays: name === "FREE" ? FREE_TRIAL.days : null,
     }])
   );
+}
+
+export function handleLanding(ctx, deps) {
+  const plans = landingPlans();
   // Deliberately no businessName. This is the shared marketing page every
   // visitor sees, not a tenant's own dashboard, and BUSINESS_NAME is the
   // legacy single-tenant config — passing it here printed one customer's

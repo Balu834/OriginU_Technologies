@@ -241,9 +241,13 @@ test("every link on the landing page points at a route that exists", async () =>
 
   const html = (await handleLanding({ headers: {} }, depsWithPassword())).html;
   const links = [...new Set([...html.matchAll(/href="([^"#]+)"/g)].map((m) => m[1]))];
-  // The only off-site link is the full demo video on YouTube.
+  // The only off-site link is the full demo video on YouTube. The page's
+  // own full address appears too, as its canonical link.
   const external = links.filter((href) => /^https?:\/\//.test(href));
-  for (const href of external) assert.match(href, /^https:\/\/youtu\.be\//, `unexpected off-site link ${href}`);
+  for (const href of external) {
+    if (href === "https://missedcall.originutech.in/") continue;
+    assert.match(href, /^https:\/\/youtu\.be\//, `unexpected off-site link ${href}`);
+  }
   const targets = links.filter((href) => !external.includes(href));
   assert.ok(targets.length > 0, "the page has no links at all");
 
