@@ -1,0 +1,26 @@
+/**
+ * GET the search landing pages, /robots.txt and /sitemap.xml.
+ *
+ * Public and static like the legal pages: no session, no store. Prices
+ * come from the same billing source as the homepage.
+ */
+import { SEO_PAGES } from "../lib/seoContent.mjs";
+import { seoPage, robotsTxt, sitemapXml } from "../lib/seoPages.mjs";
+import { landingPlans } from "./dashboard.mjs";
+import { chatLink } from "./chat.mjs";
+
+export const handleRobots = () => ({ status: 200, rawText: robotsTxt() });
+
+export const handleSitemap = () => ({
+  status: 200, rawText: sitemapXml(), contentType: "application/xml; charset=utf-8",
+});
+
+/**
+ * Any page in SEO_PAGES. Each path is still written out in the router's
+ * table (and in vercel.json), so test/routeParity.test.mjs can see it.
+ */
+export function handleSeoPage(ctx, deps) {
+  const page = SEO_PAGES.find((p) => p.path === ctx.pathname);
+  if (!page) return null;
+  return { status: 200, html: seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }) };
+}

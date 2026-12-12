@@ -106,7 +106,7 @@ export function sendResult(res, result) {
     return res.status(result.status).send(result.html);
   }
   if (result.rawText !== undefined) {
-    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Content-Type", result.contentType ?? "text/plain; charset=utf-8");
     return res.status(result.status).send(result.rawText);
   }
   return res.status(result.status).json(result.body ?? {});

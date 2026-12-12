@@ -1,5 +1,42 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/lib/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/routes/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/scripts/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/test/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/config.mjs",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/server.mjs",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/templates.json",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
@@ -175,6 +212,30 @@
     },
     {
       "source": "/reset-password",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/missed-call-whatsapp-auto-reply",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/missed-call-text-back",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/for/home-services",
+      "destination": "/api/app"
+    },
+    {
+      "source": "/for/makeup-and-events",
       "destination": "/api/app"
     }
   ]
