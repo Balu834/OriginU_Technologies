@@ -255,13 +255,13 @@
   .float b { display:block; font-size:13.5px; font-weight:650; }
   .float small { color:#5b6b64; font-size:12px; }
   .float .fi { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; flex:none; color:#fff; }
-  .f-call { top:46px; left:-14px; animation:float2 6s ease-in-out infinite; }
+  .f-call { top:-8px; left:-64px; animation:float2 6s ease-in-out infinite; }
   .f-call .fi { background:linear-gradient(145deg,#ff6b6b,#e03131); }
-  .f-alert { top:210px; right:-18px; animation:float2 6.5s ease-in-out infinite .8s; }
+  .f-alert { top:318px; right:-86px; animation:float2 6.5s ease-in-out infinite .8s; }
   .f-alert .fi { background:linear-gradient(145deg,#25d366,#0c7f57); }
   @keyframes float2 { 50% { transform:translateY(-8px); } }
   .leadcard {
-    position:absolute; z-index:4; left:-38px; bottom:6px; width:250px;
+    position:absolute; z-index:4; left:-92px; bottom:-18px; width:250px;
     background:#fff; color:#0b1511; border-radius:18px; padding:16px 16px 14px;
     box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.05);
     animation:float2 7.5s ease-in-out infinite .4s;
@@ -282,12 +282,15 @@
   .leadcard .acts span { flex:1; text-align:center; font-size:12.5px; font-weight:650; padding:8px 0; border-radius:10px; }
   .leadcard .acts .a1 { background:#0c7f57; color:#fff; }
   .leadcard .acts .a2 { background:#eef5f1; color:#0c7f57; }
+  @media (max-width: 1180px) and (min-width: 1001px) {
+    .f-call { left:-30px; } .f-alert { right:-30px; } .leadcard { left:-40px; }
+  }
   @media (max-width: 560px) {
     .phone { width:270px; }
     .wa-body { min-height:330px; }
-    .f-call { left:-4px; top:18px; }
-    .f-alert { right:-6px; }
-    .leadcard { left:-6px; width:220px; bottom:-26px; }
+    .f-call { left:-4px; top:-14px; }
+    .f-alert { right:-4px; top:300px; }
+    .leadcard { left:-4px; width:220px; bottom:-34px; }
     .stage { padding-bottom:40px; }
   }
 
