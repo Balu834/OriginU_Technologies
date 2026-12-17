@@ -523,7 +523,7 @@ export const STYLES = `
     box-shadow:0 0 0 1px rgba(37,211,102,.35), 0 30px 70px -30px rgba(37,211,102,.45);
   }
   .plan.featured::after {
-    content:"Most popular"; position:absolute; top:18px; right:18px;
+    content:"Recommended"; position:absolute; top:18px; right:18px;
     font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
     background:#25d366; color:#03170c; padding:5px 11px; border-radius:999px;
   }
