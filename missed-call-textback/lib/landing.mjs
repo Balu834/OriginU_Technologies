@@ -115,6 +115,10 @@ export const STYLES = `
     backdrop-filter:saturate(180%) blur(16px); -webkit-backdrop-filter:saturate(180%) blur(16px);
     border-bottom:1px solid var(--line);
   }
+  /* Blur behind a sticky bar is costly to draw on budget phones: they get a solid bar. */
+  @media (max-width: 1000px) {
+    header { background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  }
   .bar { display:flex; align-items:center; gap:16px; height:70px; }
   .brand { display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700;
            letter-spacing:-.03em; font-size:19px; text-decoration:none; margin-right:auto; }
@@ -191,7 +195,18 @@ export const STYLES = `
     -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 75%);
     mask-image:radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 75%);
   }
-  .hero .wrap { position:relative; }
+  /* A grid floor that runs back to the horizon: the cheapest strong depth cue there is. */
+  .hero::after, .final::after {
+    content:""; position:absolute; left:-30%; right:-30%; bottom:0; height:44%; pointer-events:none; opacity:.5;
+    background-image:
+      linear-gradient(rgba(37,211,102,.34) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,211,102,.34) 1px, transparent 1px);
+    background-size:68px 68px;
+    transform:perspective(480px) rotateX(66deg); transform-origin:50% 100%;
+    -webkit-mask-image:linear-gradient(to top, #000 5%, transparent 80%);
+    mask-image:linear-gradient(to top, #000 5%, transparent 80%);
+  }
+  .hero .wrap, .final .wrap { position:relative; z-index:1; }
   .hero-grid { display:grid; grid-template-columns:1.1fr .9fr; gap:64px; align-items:center; }
   @media (max-width: 1000px) { .hero-grid { grid-template-columns:1fr; gap:56px; } }
   .hero h1 { font-size:clamp(34px,4.4vw,54px); color:#fff; }
@@ -201,7 +216,7 @@ export const STYLES = `
     border-radius:999px; padding:7px 15px 7px 12px; font-size:13px; font-weight:650; margin-bottom:26px;
   }
   .badge .dot { width:7px; height:7px; border-radius:50%; background:var(--accent-bright);
-                box-shadow:0 0 0 4px rgba(37,211,102,.22); animation:pulse 2.4s ease-in-out infinite; }
+                box-shadow:0 0 0 4px rgba(37,211,102,.22); animation:pulse 2.4s ease-in-out 2; }
   @keyframes pulse { 50% { box-shadow:0 0 0 7px rgba(37,211,102,0); } }
   h1 .hl {
     background:linear-gradient(100deg, #5df0a0 0%, #25d366 45%, #b6f7cf 100%);
@@ -223,7 +238,32 @@ export const STYLES = `
   .made-by a { color:#fff; font-weight:600; text-decoration:none; }
   .made-by a:hover { text-decoration:underline; }
 
-  .stage { position:relative; display:flex; justify-content:center; padding:20px 0; }
+  /*
+   * The hero picture is one 3D scene. .stage is the camera, .mock is the
+   * scene it looks at, and the phone and cards sit at different depths
+   * inside it. Nothing here may get filter, opacity, overflow or a mask
+   * on .mock or .phone themselves: any of those flattens the 3D.
+   */
+  .stage { position:relative; display:flex; justify-content:center; padding:20px 0; perspective:1300px; }
+  .mock {
+    position:relative; transform-style:preserve-3d; --bx:5deg; --by:-15deg;
+    transform:scale(var(--sc,1)) rotateX(calc(var(--bx) + var(--tx,0deg))) rotateY(calc(var(--by) + var(--ty,0deg)));
+    transition:transform .3s ease-out;
+  }
+  /* A pool of light on the floor under the phone. */
+  .mock::before {
+    content:""; position:absolute; left:-45%; right:-45%; bottom:-130px; height:250px; border-radius:50%;
+    pointer-events:none; transform:translateZ(-40px) rotateX(82deg);
+    background:radial-gradient(closest-side, rgba(37,211,102,.42), rgba(37,211,102,.12) 55%, transparent 74%);
+  }
+  /* A thin ring behind the phone; a bright arc sweeps round it once. */
+  .mock::after {
+    content:""; position:absolute; width:520px; height:520px; left:50%; top:50%; margin:-260px 0 0 -260px;
+    border-radius:50%; pointer-events:none; transform:translateZ(-150px) rotate(40deg);
+    background:conic-gradient(transparent 0 52%, rgba(93,240,160,.95) 96%, transparent), rgba(255,255,255,.12);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    mask:radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  }
   .stage::before {
     content:""; position:absolute; width:420px; height:420px; border-radius:50%; top:50%; left:50%;
     transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(37,211,102,.28), transparent 65%);
@@ -233,9 +273,14 @@ export const STYLES = `
     position:relative; width:310px; border-radius:48px; padding:11px;
     background:linear-gradient(160deg, #3a3f3d 0%, #121615 40%, #2a2f2d 100%);
     box-shadow:0 0 0 1.5px #5b625f inset, 0 50px 90px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.06);
-    transform:rotate(-2.5deg); animation:float 7s ease-in-out infinite;
+    transform-style:preserve-3d;
   }
-  @keyframes float { 50% { transform:rotate(-2.5deg) translateY(-10px); } }
+  /* The phone's right side, so it has thickness when the scene turns. */
+  .phone::after {
+    content:""; position:absolute; top:46px; bottom:46px; right:0; width:18px; border-radius:2px;
+    background:linear-gradient(180deg, #4a504d, #151918 30%, #0b0e0d);
+    transform-origin:100% 50%; transform:rotateY(-90deg);
+  }
   .phone::before { content:""; position:absolute; right:-3px; top:120px; width:3px; height:64px; border-radius:2px; background:#2a2f2d; }
   .screen { border-radius:38px; overflow:hidden; background:#efeae2; position:relative; color:#111b21; }
   .island { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:92px; height:26px;
@@ -271,22 +316,20 @@ export const STYLES = `
 
   .float {
     position:absolute; z-index:4; background:rgba(255,255,255,.97); color:#0b1511; border-radius:16px;
-    box-shadow:0 24px 50px -18px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.04);
+    box-shadow:0 24px 50px -18px rgba(0,0,0,.55), 0 0 0 1px rgba(37,211,102,.28), 0 0 34px -8px rgba(37,211,102,.5);
     padding:12px 14px; display:flex; gap:11px; align-items:center; font-size:13px; line-height:1.3;
   }
   .float b { display:block; font-size:13.5px; font-weight:650; }
   .float small { color:#5b6b64; font-size:12px; }
   .float .fi { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; flex:none; color:#fff; }
-  .f-call { top:-8px; left:-64px; animation:float2 6s ease-in-out infinite; }
+  .f-call { top:-10px; left:-110px; transform:translateZ(70px); }
   .f-call .fi { background:linear-gradient(145deg,#ff6b6b,#e03131); }
-  .f-alert { top:318px; right:-86px; animation:float2 6.5s ease-in-out infinite .8s; }
+  .f-alert { top:334px; right:-147px; transform:translateZ(50px); }
   .f-alert .fi { background:linear-gradient(145deg,#25d366,#0c7f57); }
-  @keyframes float2 { 50% { transform:translateY(-8px); } }
   .leadcard {
-    position:absolute; z-index:4; left:-52px; bottom:-18px; width:240px;
+    position:absolute; z-index:4; left:-96px; bottom:-52px; width:240px; transform:translateZ(150px);
     background:#fff; color:#0b1511; border-radius:18px; padding:16px 16px 14px;
-    box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.05);
-    animation:float2 7.5s ease-in-out infinite .4s;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(37,211,102,.28), 0 0 40px -8px rgba(37,211,102,.5);
   }
   .leadcard .top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px; }
   .leadcard .top strong { font-family:var(--display); font-size:15px; letter-spacing:-.02em; }
@@ -304,17 +347,65 @@ export const STYLES = `
   .leadcard .acts span { flex:1; text-align:center; font-size:12.5px; font-weight:650; padding:8px 0; border-radius:10px; }
   .leadcard .acts .a1 { background:#0c7f57; color:#fff; }
   .leadcard .acts .a2 { background:#eef5f1; color:#0c7f57; }
-  @media (max-width: 1180px) and (min-width: 1001px) {
-    .f-call { left:-30px; } .f-alert { right:-30px; } .leadcard { left:-40px; }
+  /* Beside the headline the scene sits a little left, so the alert card clears the page edge. */
+  @media (min-width: 1280px) { .mock { margin-right:24px; } }
+  /* Narrower laptops: the same scene, a little smaller and further left so no card is cut off. */
+  @media (max-width: 1279px) and (min-width: 1001px) {
+    .mock { --sc:.86; margin-right:76px; }
+    .f-alert { right:-124px; }
   }
+  @media (max-width: 720px) and (min-width: 561px) { .mock { --sc:.8; } }
   @media (max-width: 560px) {
+    .mock { --bx:3deg; --by:-8deg; }
+    .mock::after { width:400px; height:400px; margin:-200px 0 0 -200px; }
     .phone { width:270px; }
     .wa-body { min-height:330px; }
-    .f-call { left:-4px; top:-14px; }
-    .f-alert { display:none; }
+    .f-call { left:-30px; top:-14px; transform:translateZ(40px); }
+    .f-alert { top:auto; bottom:-178px; right:-16px; transform:translateZ(40px); }
     .cta-row .btn { width:100%; }
-    .leadcard { left:-4px; width:220px; bottom:-34px; }
-    .stage { padding-bottom:40px; }
+    .leadcard { left:-30px; width:220px; bottom:-102px; transform:translateZ(70px); }
+    .stage { padding-bottom:186px; }
+  }
+
+  /*
+   * The story plays once when the scene comes into view, then stays still:
+   * missed call, the chat, the lead, the alert. Under five seconds in all.
+   * The page script adds .wait, then .go; without it the finished scene shows.
+   */
+  .stage.wait .bub, .stage.wait .float, .stage.wait .leadcard { opacity:0; }
+  .stage.wait .phone { transform:translateZ(-220px) translateY(40px); }
+  .stage.go .phone { animation:scene-rise .9s cubic-bezier(.2,.8,.2,1) both; }
+  .stage.go .mock::after { animation:scene-orbit 4.2s cubic-bezier(.3,.1,.2,1) .2s both; }
+  .stage.go .float, .stage.go .leadcard { animation:scene-drop .65s cubic-bezier(.2,.9,.3,1.15) both; }
+  .stage.go .f-call { animation-delay:.35s; }
+  .stage.go .leadcard { animation-delay:3.7s; }
+  .stage.go .f-alert { animation-delay:4.2s; }
+  .stage.go .bub { animation:scene-pop .4s ease-out both; }
+  .stage.go .bub:nth-child(1) { animation-delay:.9s; }
+  .stage.go .bub:nth-child(2) { animation-delay:1.3s; }
+  .stage.go .bub:nth-child(3) { animation-delay:1.9s; }
+  .stage.go .bub:nth-child(4) { animation-delay:2.4s; }
+  .stage.go .bub:nth-child(5) { animation-delay:2.9s; }
+  .stage.go .bub:nth-child(6) { animation-delay:3.4s; }
+  @keyframes scene-rise { from { transform:translateZ(-220px) translateY(40px); } }
+  @keyframes scene-drop { from { opacity:0; transform:translateZ(300px) translateY(-24px); } }
+  @keyframes scene-pop { from { opacity:0; transform:translateY(10px) scale(.96); } }
+  @keyframes scene-orbit { from { opacity:0; transform:translateZ(-150px) rotate(-320deg); } 20% { opacity:1; } }
+
+  /*
+   * Below the hero, blocks tip up into place as they scroll into view.
+   * Scroll-driven, so it costs no script and runs off the main thread.
+   * "backwards" hands the transform back afterwards, so hover still lifts cards.
+   */
+  @supports (animation-timeline: view()) {
+    .head, .card, .video {
+      animation:tip-in linear backwards; animation-timeline:view(); animation-range:entry 0% entry 55%;
+    }
+    .browser { animation:lay-flat linear backwards; animation-timeline:view(); animation-range:entry 0% cover 38%; }
+    .flow::before { transform-origin:0 50%; animation:draw-line linear backwards; animation-timeline:view(); animation-range:entry 20% cover 45%; }
+    @keyframes tip-in { from { opacity:0; transform:perspective(900px) translateY(28px) rotateX(12deg); } }
+    @keyframes lay-flat { from { opacity:.35; transform:perspective(1300px) rotateX(24deg) scale(.9); } }
+    @keyframes draw-line { from { transform:scaleX(0); } }
   }
 
   /* ---------- Fact band ---------- */
@@ -456,6 +547,10 @@ export const STYLES = `
   .who-grid .card { display:flex; align-items:center; gap:14px; padding:18px 20px; }
   .who-grid .card .ico { margin:0; width:42px; height:42px; }
   .who-grid .card h3 { margin:0; font-size:16px; }
+  /* Phones: icon above the name, so two cards fit side by side with nothing cut off. */
+  @media (max-width: 560px) {
+    .who-grid .card { flex-direction:column; align-items:flex-start; gap:10px; padding:16px 14px; }
+  }
 
   /* Demo */
   .demo-sec { background:var(--night); color:var(--night-ink); position:relative; overflow:hidden; }
@@ -595,6 +690,32 @@ export const ICON_LINK = `<link rel="icon" href="/favicon.svg" type="image/svg+x
  * no cookie. A new deployment starts a fresh cache; browsers still revalidate.
  */
 export const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
+
+/**
+ * The only script on the page (under 1 KB). It starts the hero story when
+ * the scene is on screen, replays it on a tap, and on a desktop with a mouse
+ * turns the scene a few degrees towards the pointer. Visitors who asked for
+ * less motion get none of it, and with no script at all the finished scene
+ * simply shows. Phones get the story only: no tilt.
+ */
+const HERO_SCRIPT = `(function(){
+var st=document.querySelector('.stage'),m=st&&st.querySelector('.mock');
+if(!m||!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+st.classList.add('wait');
+new IntersectionObserver(function(es,io){
+if(es[0].isIntersecting){st.classList.remove('wait');st.classList.add('go');io.disconnect();}
+},{threshold:.25}).observe(st);
+st.addEventListener('click',function(){
+if(!st.classList.contains('go'))return;
+st.classList.remove('go');void st.offsetWidth;st.classList.add('go');});
+if((navigator.connection||{}).saveData||navigator.deviceMemory<4||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+var h=st.closest('.hero'),raf=0,tx=0,ty=0;
+function turn(x,y){tx=x;ty=y;if(raf)return;raf=requestAnimationFrame(function(){raf=0;
+m.style.setProperty('--tx',tx.toFixed(2)+'deg');m.style.setProperty('--ty',ty.toFixed(2)+'deg');});}
+h.addEventListener('pointermove',function(e){var r=h.getBoundingClientRect();
+turn(((e.clientY-r.top)/r.height-.5)*-8,((e.clientX-r.left)/r.width-.5)*12);});
+h.addEventListener('pointerleave',function(){turn(0,0);});
+})();`;
 
 /** A tiny inline icon set, so the page needs no image requests or icon font. */
 export const icon = {
@@ -896,6 +1017,7 @@ ${FONT_LINKS}
       </div>
     </div>
   </section>
+  <script>${HERO_SCRIPT}</script>
 
   <div class="facts">
     <div class="wrap">
