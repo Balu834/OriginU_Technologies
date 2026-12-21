@@ -19,7 +19,7 @@ export const LEGAL_OPERATOR = {
   email: "support@originutech.in",
 };
 
-export const LEGAL_UPDATED = "10 October 2026";
+export const LEGAL_UPDATED = "21 December 2026";
 
 function legalPage(title, intro, sections) {
   const body = sections
@@ -78,7 +78,7 @@ function legalPage(title, intro, sections) {
 
 const mail = `<a href="mailto:${LEGAL_OPERATOR.email}">${LEGAL_OPERATOR.email}</a>`;
 
-export function privacyPage() {
+export function privacyPage({ analytics = false } = {}) {
   return legalPage(
     "Privacy Policy",
     "MissedCall sends a WhatsApp message to people who called a business and were not answered, and turns their replies into leads for that business. This page explains what information that involves and what is done with it.",
@@ -98,6 +98,7 @@ export function privacyPage() {
           "<strong>Callers' information:</strong> the phone number that called, the WhatsApp messages exchanged with it, and the lead details taken from that conversation (name, area, what they need, how urgent it is).",
           "<strong>Billing:</strong> your plan and subscription status. Card and UPI details are handled by Razorpay and never reach our servers.",
           "<strong>Technical logs:</strong> request times and error details needed to keep the service running. Logs can include a caller's phone number; they do not include message contents or credentials.",
+          ...(analytics ? ["<strong>Website visits:</strong> our home page, the pages that explain the product and the sign-up form use Google Analytics to count visits: which page was opened, roughly where the visitor is, the kind of device and the site they came from. It sets cookies in your browser to tell one visit from another. The dashboard is not measured, and no leads, messages or callers' numbers are sent to it."] : []),
         ],
       ]],
       ["How it is used", [
@@ -117,6 +118,7 @@ export function privacyPage() {
           "<strong>Fly.io</strong> hosts the service that keeps QR-code connections open, for businesses that choose that option.",
           "<strong>Upstash</strong> provides the database the application stores its records in.",
           "<strong>Razorpay</strong> processes subscription payments.",
+          ...(analytics ? ["<strong>Google (Google Analytics)</strong> counts visits to our public pages. Its advertising features are switched off."] : []),
         ],
         "These providers may process data on servers outside India. We may also disclose information when the law requires it.",
       ]],
