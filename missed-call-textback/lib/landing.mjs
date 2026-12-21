@@ -324,10 +324,10 @@ export const STYLES = `
   .float .fi { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; flex:none; color:#fff; }
   .f-call { top:-10px; left:-110px; transform:translateZ(70px); }
   .f-call .fi { background:linear-gradient(145deg,#ff6b6b,#e03131); }
-  .f-alert { top:334px; right:-147px; transform:translateZ(50px); }
+  .f-alert { top:334px; right:-124px; transform:translateZ(50px); }
   .f-alert .fi { background:linear-gradient(145deg,#25d366,#0c7f57); }
   .leadcard {
-    position:absolute; z-index:4; left:-96px; bottom:-52px; width:240px; transform:translateZ(150px);
+    position:absolute; z-index:4; left:-64px; bottom:-52px; width:218px; transform:translateZ(150px);
     background:#fff; color:#0b1511; border-radius:18px; padding:16px 16px 14px;
     box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(37,211,102,.28), 0 0 40px -8px rgba(37,211,102,.5);
   }
@@ -347,16 +347,21 @@ export const STYLES = `
   .leadcard .acts span { flex:1; text-align:center; font-size:12.5px; font-weight:650; padding:8px 0; border-radius:10px; }
   .leadcard .acts .a1 { background:#0c7f57; color:#fff; }
   .leadcard .acts .a2 { background:#eef5f1; color:#0c7f57; }
-  /* Beside the headline the scene sits a little left, so the alert card clears the page edge. */
-  @media (min-width: 1280px) { .mock { margin-right:24px; } }
-  /* Narrower laptops: the same scene, a little smaller and further left so no card is cut off. */
-  @media (max-width: 1279px) and (min-width: 1001px) {
-    .mock { --sc:.86; margin-right:76px; }
-    .f-alert { right:-124px; }
-  }
-  @media (max-width: 720px) and (min-width: 561px) { .mock { --sc:.8; } }
+  /*
+   * How big the scene is at each width. Every rule here is open at one end,
+   * so a window that is a fraction of a pixel wide of a breakpoint (a zoomed
+   * browser) still lands in one of them and no card is cut off.
+   * With no rule matching, it is a laptop: beside the headline, a little
+   * smaller and nudged left.
+   */
+  .mock { --sc:.86; margin-right:76px; }
+  /* Wide screens: full size. */
+  @media (min-width: 1280px) { .mock { --sc:1; margin-right:24px; } .f-alert { right:-147px; } }
+  /* Stacked under the text: full size, centred. */
+  @media (max-width: 1000px) { .mock { --sc:1; margin-right:0; } .f-alert { right:-147px; } }
+  @media (max-width: 720px) { .mock { --sc:.8; } }
   @media (max-width: 560px) {
-    .mock { --bx:3deg; --by:-8deg; }
+    .mock { --sc:1; --bx:3deg; --by:-8deg; }
     .mock::after { width:400px; height:400px; margin:-200px 0 0 -200px; }
     .phone { width:270px; }
     .wa-body { min-height:330px; }

@@ -144,3 +144,12 @@ test("phones get a solid top bar, all four story steps and audience cards that f
   assert.match(phone, /\.f-alert \{[^}]*bottom:-\d+px/);
   assert.match(html, /@media \(max-width: 560px\) \{\s*\.who-grid \.card \{[^}]*flex-direction:column/);
 });
+
+test("the scene's size rules leave no gap between two breakpoints", () => {
+  const html = landingPage();
+  // A rule closed at both ends misses a window 1279.5px wide; these are open at one end.
+  assert.doesNotMatch(html, /max-width: 1279px|min-width: 1001px|min-width: 561px/);
+  assert.match(html, /\n  \.mock \{ --sc:\.86; margin-right:76px; \}/);
+  assert.match(html, /@media \(min-width: 1280px\) \{ \.mock \{ --sc:1;/);
+  assert.match(html, /@media \(max-width: 1000px\) \{ \.mock \{ --sc:1; margin-right:0; \}/);
+});
