@@ -70,6 +70,10 @@ export function loadConfig(env = process.env, dir = here) {
     RESEND_API_KEY: merged.RESEND_API_KEY ?? "",
     RESET_EMAIL_FROM: merged.RESET_EMAIL_FROM ?? "",
     PUBLIC_BASE_URL: merged.PUBLIC_BASE_URL ?? "",
+    // Google Analytics (GA4) measurement ID, e.g. G-AB12CD34EF. A public
+    // identifier, not a secret. When set, the home page, the search pages
+    // and the sign-up form count visits; unset, no tag is sent at all.
+    GA_MEASUREMENT_ID: merged.GA_MEASUREMENT_ID ?? "",
     // "Continue with Google" on the sign-in and sign-up pages. Both come
     // from a Google Cloud OAuth client (Web application) whose authorised
     // redirect URI is <PUBLIC_BASE_URL>/auth/google/callback. Without both

@@ -13,6 +13,7 @@ import { publicView, integrationState, PHONE_NUMBER_CLAIMED } from "../lib/integ
 import { VERIFIED_MESSAGE, FAILURE_MESSAGES } from "../lib/metaVerify.mjs";
 import { embeddedSignupConfig, signupMessage } from "../lib/embeddedSignup.mjs";
 import { googleSignInAvailable } from "../lib/googleAuth.mjs";
+import { withAnalytics } from "../lib/analytics.mjs";
 import { supportWhatsAppDigits } from "./whatsappAssist.mjs";
 import {
   signupPage, onboardingPage, whatsappSettingsPage, teamSettingsPage,
@@ -49,7 +50,7 @@ async function actorFor(ctx, { store, accounts }) {
 
 export function handleSignupGet(ctx, deps) {
   // A marketer's ?ref= link remembers their code until onboarding.
-  return withCookie({ status: 200, html: signupPage({ google: googleSignInAvailable(deps?.config) }) }, referralCookieFor(ctx));
+  return withCookie({ status: 200, html: withAnalytics(signupPage({ google: googleSignInAvailable(deps?.config) }), deps?.config) }, referralCookieFor(ctx));
 }
 
 export async function handleSignupPost(ctx, deps) {

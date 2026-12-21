@@ -7,6 +7,7 @@
 import { SEO_PAGES } from "../lib/seoContent.mjs";
 import { seoPage, robotsTxt, sitemapXml } from "../lib/seoPages.mjs";
 import { PUBLIC_PAGE_CACHE } from "../lib/landing.mjs";
+import { withAnalytics } from "../lib/analytics.mjs";
 import { landingPlans } from "./dashboard.mjs";
 import { chatLink } from "./chat.mjs";
 
@@ -25,7 +26,7 @@ export function handleSeoPage(ctx, deps) {
   if (!page) return null;
   return {
     status: 200,
-    html: seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }),
+    html: withAnalytics(seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }), deps?.config),
     headers: { "Cache-Control": PUBLIC_PAGE_CACHE },
   };
 }
