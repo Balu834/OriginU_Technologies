@@ -20,6 +20,12 @@ test("the Free plan card shows ₹0 instead of repeating 'Free'", () => {
   assert.match(html, /<h3>Free<\/h3>\s*<div class="amount">₹0<\/div>/);
 });
 
+test("the landing page promises to message only people who just called", () => {
+  const html = landingPage();
+  assert.match(html, /<p class="note">We only message people who just called you\. Never cold or bulk messages\.<\/p>/);
+  assert.match(html, /<summary>Will it message people who haven&#39;t called me\?<\/summary>/);
+});
+
 test("plan limits use Indian digit grouping", () => {
   const html = landingPage();
   assert.match(html, /Up to 5,000 WhatsApp messages a month/);
