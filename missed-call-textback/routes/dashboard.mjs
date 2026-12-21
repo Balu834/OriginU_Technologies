@@ -10,7 +10,7 @@ import { resolveActor, can } from "../lib/users.mjs";
 import { integrationState } from "../lib/integrations.mjs";
 import { ownerAlertClientForBusiness } from "../lib/outbound.mjs";
 import { deleteLead } from "../lib/deleteLead.mjs";
-import { landingPage } from "../lib/landing.mjs";
+import { landingPage, PUBLIC_PAGE_CACHE } from "../lib/landing.mjs";
 import { PLAN_ENTITLEMENTS, formatPrice, FREE_TRIAL } from "../lib/billing.mjs";
 import { log } from "../lib/logger.mjs";
 import { chatLink } from "./chat.mjs";
@@ -22,8 +22,8 @@ import { chatLink } from "./chat.mjs";
  * than written into the page, so the pitch cannot end up advertising a
  * price or an allowance the product no longer offers.
  */
-export function handleLanding(ctx, deps) {
-  const plans = Object.fromEntries(
+export function landingPlans() {
+  return Object.fromEntries(
     ["FREE", "PRO"].map((name) => [name, {
       price: formatPrice(name),
       leads: PLAN_ENTITLEMENTS[name].leadsPerMonth,
@@ -32,6 +32,10 @@ export function handleLanding(ctx, deps) {
       trialDays: name === "FREE" ? FREE_TRIAL.days : null,
     }])
   );
+}
+
+export function handleLanding(ctx, deps) {
+  const plans = landingPlans();
   // Deliberately no businessName. This is the shared marketing page every
   // visitor sees, not a tenant's own dashboard, and BUSINESS_NAME is the
   // legacy single-tenant config — passing it here printed one customer's
@@ -39,7 +43,10 @@ export function handleLanding(ctx, deps) {
   // A marketer's ?ref= link remembers their code until onboarding.
   // The WhatsApp chat buttons show only when a support number is configured.
   const chat = Boolean(chatLink(deps?.config));
-  return withCookie({ status: 200, html: landingPage({ plans, chat }) }, referralCookieFor(ctx));
+  const page = { status: 200, html: landingPage({ plans, chat }) };
+  // A ?ref= link is never stored: a stored copy would reach the next visitor without the cookie.
+  if (ctx?.query?.get?.("ref")) return withCookie(page, referralCookieFor(ctx));
+  return { ...page, headers: { "Cache-Control": PUBLIC_PAGE_CACHE } };
 }
 
 /** GET /leads — the leads dashboard, or the login form when there's no valid session. */

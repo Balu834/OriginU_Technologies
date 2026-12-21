@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hashPassword, verifyPassword, parseCookies, COOKIE_NAME } from "../lib/auth.mjs";
-import { escapeHtml, dashboardPage } from "../lib/views.mjs";
+import { escapeHtml, dashboardPage, leadDetailPage } from "../lib/views.mjs";
 import { handleLanding, handleDashboard, handleLoginPage, handleLogin, handleLogout } from "../routes/dashboard.mjs";
 import { createTestDeps } from "./helpers.mjs";
 import { createAccountService } from "../lib/users.mjs";
@@ -240,7 +240,24 @@ test("every link on the landing page points at a route that exists", async () =>
   );
 
   const html = (await handleLanding({ headers: {} }, depsWithPassword())).html;
-  const targets = [...new Set([...html.matchAll(/href="([^"#]+)"/g)].map((m) => m[1]))];
+  const links = [...new Set([...html.matchAll(/href="([^"#]+)"/g)].map((m) => m[1]))];
+  // Off-site links: the full demo video on YouTube, the company that makes
+  // MissedCall, the web fonts and the support email. The page's own full
+  // address appears too, as its canonical link.
+  const allowed = new Set([
+    "https://missedcall.originutech.in/",
+    "https://originutech.in/",
+    "https://fonts.googleapis.com",
+    "https://fonts.gstatic.com",
+    "mailto:support@originutech.in",
+  ]);
+  const external = links.filter((href) => /^(https?:\/\/|mailto:)/.test(href));
+  for (const href of external) {
+    if (allowed.has(href) || href.startsWith("https://fonts.googleapis.com/css2?")) continue;
+    assert.match(href, /^https:\/\/youtu\.be\//, `unexpected off-site link ${href}`);
+  }
+  // favicon.svg is a file in the project root, which Vercel serves as it is, so it needs no route.
+  const targets = links.filter((href) => !external.includes(href) && href !== "/favicon.svg");
   assert.ok(targets.length > 0, "the page has no links at all");
 
   for (const target of targets) {
@@ -375,4 +392,16 @@ test("the public landing page carries no tenant's name, even when one is configu
   assert.doesNotMatch(res.html, /Planet Electrical/, "a tenant name must not appear on the shared landing page");
   assert.doesNotMatch(res.html, /Run by/, "the footer must not attribute the product to one business");
   assert.match(res.html, /MissedCall/);
+});
+
+test("a lead saved from a failed WhatsApp reply tells the owner to call back, on the list and the lead page", () => {
+  const lead = {
+    id: "l1", callerNumber: "+919876543210", status: "new", whatsappFailed: true, missedCalls: 3,
+    createdAt: "2026-12-12T04:16:20.000Z", summary: "Missed call.",
+  };
+  for (const html of [dashboardPage([lead], {}), leadDetailPage(lead)]) {
+    assert.match(html, /Missed call 3 times\. Our WhatsApp reply failed to send, so they have not heard from you\. Call them back\./);
+    assert.match(html, /href="tel:\+?919876543210"/);
+  }
+  assert.doesNotMatch(dashboardPage([{ ...lead, whatsappFailed: undefined }], {}), /reply failed to send/);
 });

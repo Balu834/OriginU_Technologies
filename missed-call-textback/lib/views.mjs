@@ -304,6 +304,12 @@ function fact(label, value) {
   return `<dt>${escapeHtml(label)}</dt><dd${text ? "" : ' class="dim"'}>${escapeHtml(text || "Not given")}</dd>`;
 }
 
+/** What a lead saved from a failed WhatsApp reply says (routes/missedCall.mjs). */
+function unsentNote(lead) {
+  const times = lead.missedCalls > 1 ? ` ${lead.missedCalls} times` : "";
+  return `Missed call${times}. Our WhatsApp reply failed to send, so they have not heard from you. Call them back.`;
+}
+
 function leadCard(lead, query) {
   const urgent = leadPriority(lead) === "URGENT";
   const raw = String(lead.callerNumber ?? "");
@@ -337,6 +343,7 @@ function leadCard(lead, query) {
       ${lead.ownerNotified === false
         ? `<p class="undelivered">WhatsApp alert for this lead failed to send — it only exists here.</p>`
         : ""}
+      ${lead.whatsappFailed ? `<p class="undelivered">${escapeHtml(unsentNote(lead))}</p>` : ""}
       <dl class="facts">
         ${fact("Problem", lead.problem)}
         ${fact("Area", lead.area)}
@@ -445,6 +452,7 @@ export function leadDetailPage(lead, messages = [], { canDelete = false, role = 
              </form>
            </div>`
         : ""}
+      ${lead.whatsappFailed ? `<p class="undelivered">${escapeHtml(unsentNote(lead))}</p>` : ""}
       <dl class="facts">
         ${fact("Phone", raw)}
         ${fact("Problem", lead.problem)}

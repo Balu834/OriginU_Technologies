@@ -4,6 +4,7 @@ import { scopedToBusiness } from "../lib/store.redis.mjs";
 import { clientForBusiness } from "../lib/outbound.mjs";
 import { log, maskPhone } from "../lib/logger.mjs";
 import { MAIN_NUMBER_TEMPLATE, displayPhone, mainNumberFor, templateUnusable } from "../lib/mainNumber.mjs";
+import { createLead } from "../lib/leads.mjs";
 
 const DEDUPE_WINDOW_MS = 10 * 60 * 1000; // resending the template within 10 min of a missed call is treated as a duplicate/retry
 
@@ -286,8 +287,11 @@ export async function handleIvrMissedCall(ctx, deps) {
  * same usage count — rather than a second way of sending that could drift.
  * The caller has already established which business this is; nothing in
  * `input` can change it.
+ *
+ * `saveUnsent: false` is for that test button: a failed test send is the
+ * owner's own number, not a customer to call back.
  */
-export async function reportMissedCall(business, input, deps) {
+export async function reportMissedCall(business, input, deps, { saveUnsent = true } = {}) {
   let { config, store } = deps;
   const { wa } = deps;
 
@@ -464,6 +468,11 @@ export async function reportMissedCall(business, input, deps) {
         ? { code: sent.body.error.code ?? null, subcode: sent.body.error.error_subcode ?? null, message: sent.body.error.message ?? null }
         : null,
     });
+    // The customer got nothing, so the owner calling back is the only way
+    // they hear from this business. Without a lead the call would live only
+    // in a log that is gone within the hour.
+    const lead = saveUnsent ? await saveUnsentCall(store, caller) : null;
+
     // Don't mark as sent — a retry within the dedupe window should still
     // get through instead of being silently swallowed by a failed attempt.
     // Only a caller holding this business's API key reaches this line, and
@@ -472,6 +481,7 @@ export async function reportMissedCall(business, input, deps) {
       status: 502,
       body: {
         sent: false,
+        savedAsLead: Boolean(lead),
         error: "failed to send WhatsApp template",
         metaError: sent.body?.error
           ? { code: sent.body.error.code ?? null, subcode: sent.body.error.error_subcode ?? null, message: sent.body.error.message ?? null }
@@ -491,4 +501,29 @@ export async function reportMissedCall(business, input, deps) {
 
   log("whatsapp_template_sent", { callerNumber: caller, template });
   return { status: 200, body: { sent: true, template } };
+}
+
+/**
+ * A missed call whose WhatsApp reply failed, kept as a lead marked
+ * `whatsappFailed` so the owner can call the customer back. A caller who
+ * rings again while that lead is still New updates it instead of adding
+ * another. Not counted as plan usage: no conversation was started.
+ */
+async function saveUnsentCall(store, caller) {
+  const now = new Date().toISOString();
+  const open = (await store.listLeads()).find(
+    (l) => l.whatsappFailed && l.callerNumber === caller && l.status === "new"
+  );
+  const lead = open
+    ? { ...open, missedCalls: (open.missedCalls ?? 1) + 1, updatedAt: now, lastActivityAt: now }
+    : {
+        ...createLead({ callerNumber: caller, fields: {}, emergency: false }),
+        source: "missed_call_unsent",
+        whatsappFailed: true,
+        missedCalls: 1,
+        summary: "Missed call. The WhatsApp reply could not be sent, so they have not heard from you.",
+      };
+  await store.saveLead(lead);
+  log("missed_call_saved_unsent", { leadId: lead.id, missedCalls: lead.missedCalls });
+  return lead;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleMissedCall } from "../routes/missedCall.mjs";
+import { handleMissedCall, reportMissedCall } from "../routes/missedCall.mjs";
 import { createTestDeps, jsonCtx } from "./helpers.mjs";
 
 const AUTH = { authorization: "Bearer test-missed-call-key" };
@@ -198,4 +198,54 @@ test("an owner number stored without a country code is still ignored", async () 
   assert.equal(res.status, 200);
   assert.equal(res.body.reason, "ignored own number");
   assert.equal(deps.wa.sent.length, 0);
+});
+
+test("a failed WhatsApp send keeps the call as a lead to call back", async () => {
+  const deps = createTestDeps();
+  deps.wa.sendTemplate = () => Promise.resolve({ ok: false, status: 400, body: { error: { code: 100, error_subcode: 33 } } });
+  const body = { callerNumber: "+919876543210" };
+
+  const res = await handleMissedCall(jsonCtx({ method: "POST", pathname: "/missed-call", headers: AUTH, body }), deps);
+  assert.equal(res.status, 502);
+  assert.equal(res.body.savedAsLead, true);
+
+  const [lead] = await deps.store.listLeads();
+  assert.equal(lead.callerNumber, "+919876543210");
+  assert.equal(lead.whatsappFailed, true);
+  assert.equal(lead.status, "new");
+  assert.equal(lead.missedCalls, 1);
+});
+
+test("a caller who rings again while the failed lead is still New updates it, not a second lead", async () => {
+  const deps = createTestDeps();
+  deps.wa.sendTemplate = () => Promise.resolve({ ok: false, status: 400, body: {} });
+  const body = { callerNumber: "+919876543210" };
+  const call = () => handleMissedCall(jsonCtx({ method: "POST", pathname: "/missed-call", headers: AUTH, body }), deps);
+
+  await call();
+  await call();
+  let leads = await deps.store.listLeads();
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].missedCalls, 2);
+
+  // Once the owner has dealt with it, a new failed call is a new lead.
+  await deps.store.saveLead({ ...leads[0], status: "contacted" });
+  await call();
+  leads = await deps.store.listLeads();
+  assert.equal(leads.length, 2);
+});
+
+test("a successful send saves no lead (the conversation makes one)", async () => {
+  const deps = createTestDeps();
+  await handleMissedCall(jsonCtx({ method: "POST", pathname: "/missed-call", headers: AUTH, body: { callerNumber: "+919876543210" } }), deps);
+  assert.equal((await deps.store.listLeads()).length, 0);
+});
+
+test("the settings page's test send saves no lead when it fails", async () => {
+  const deps = createTestDeps();
+  deps.wa.sendTemplate = () => Promise.resolve({ ok: false, status: 400, body: {} });
+  const res = await reportMissedCall(null, { callerNumber: "+919876543210" }, deps, { saveUnsent: false });
+  assert.equal(res.status, 502);
+  assert.equal(res.body.savedAsLead, false);
+  assert.equal((await deps.store.listLeads()).length, 0);
 });

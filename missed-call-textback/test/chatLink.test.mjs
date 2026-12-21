@@ -51,9 +51,10 @@ test("/chat is routed", async () => {
 
 test("the homepage offers the WhatsApp chat only when a support number is set", () => {
   const withChat = handleLanding({ query: new URLSearchParams(), headers: {} }, { config: CONFIG }).html;
-  assert.match(withChat, /Questions first\? <a href="\/chat\?from=site">Chat with us on WhatsApp<\/a>/);
+  // The secondary button, in the hero and again at the bottom.
+  const chatButtons = withChat.match(/<a class="btn btn-ghost btn-lg" href="\/chat\?from=site">Chat with us on WhatsApp<\/a>/g) ?? [];
+  assert.equal(chatButtons.length, 2);
   assert.match(withChat, /class="wa-float" href="\/chat\?from=site"/);
-  assert.match(withChat, /<a class="btn btn-ghost btn-lg" href="\/chat\?from=site">Chat on WhatsApp<\/a>/);
   assert.match(withChat, /Can I ask questions before signing up\?/);
   // The support number itself never appears on the page; the link goes through /chat.
   assert.doesNotMatch(withChat, /9000000001/);

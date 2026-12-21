@@ -645,7 +645,7 @@ export async function handleWhatsappSendTest(ctx, deps) {
   const typed = new URLSearchParams(ctx.rawBody?.toString("utf8") ?? "").get("number") ?? "";
   const callerNumber = typed.replace(/[\s()-]/g, "");
 
-  const result = await reportMissedCall(business, { callerNumber }, deps);
+  const result = await reportMissedCall(business, { callerNumber }, deps, { saveUnsent: false });
   const body = result.body ?? {};
   const outcome = body.sent ? "sent"
     : body.deduped ? "wait"

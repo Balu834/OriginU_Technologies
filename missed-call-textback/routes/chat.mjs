@@ -15,7 +15,7 @@ import { supportWhatsAppDigits } from "./whatsappAssist.mjs";
 import { log } from "../lib/logger.mjs";
 
 export const CHAT_SOURCES = new Set([
-  "site", "facebook", "instagram", "linkedin", "email", "x", "youtube", "qr",
+  "site", "facebook", "instagram", "linkedin", "email", "x", "youtube", "qr", "search",
 ]);
 
 export const CHAT_GREETING = "Hi, I'd like to know about MissedCall for my business.";

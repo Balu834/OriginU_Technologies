@@ -136,7 +136,7 @@ function startServer(config, app) {
         res.writeHead(result.status, { ...headers, "Content-Type": "text/html; charset=utf-8" });
         res.end(result.html);
       } else if (result.rawText !== undefined) {
-        res.writeHead(result.status, { ...headers, "Content-Type": "text/plain" });
+        res.writeHead(result.status, { ...headers, "Content-Type": result.contentType ?? "text/plain" });
         res.end(result.rawText);
       } else {
         res.writeHead(result.status, { ...headers, "Content-Type": "application/json" });
