@@ -256,7 +256,8 @@ test("every link on the landing page points at a route that exists", async () =>
     if (allowed.has(href) || href.startsWith("https://fonts.googleapis.com/css2?")) continue;
     assert.match(href, /^https:\/\/youtu\.be\//, `unexpected off-site link ${href}`);
   }
-  const targets = links.filter((href) => !external.includes(href));
+  // favicon.svg is a file in the project root, which Vercel serves as it is, so it needs no route.
+  const targets = links.filter((href) => !external.includes(href) && href !== "/favicon.svg");
   assert.ok(targets.length > 0, "the page has no links at all");
 
   for (const target of targets) {

@@ -6,11 +6,11 @@
  * lands on something that looks like the rest of the site.
  */
 import { escapeHtml } from "./views.mjs";
-import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, icon, jsonLd, faqData } from "./landing.mjs";
+import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, icon, jsonLd, faqData } from "./landing.mjs";
 import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
 
 const EXTRA_STYLES = `
-  .seo-hero { padding:64px 0 40px; }
+  .seo-hero { padding-top:64px; padding-bottom:40px; }
   .seo-hero h1 { font-size:clamp(30px,4vw,44px); max-width:22ch; }
   .seo-hero .lede { margin-top:18px; max-width:60ch; }
   .prose { max-width:760px; }
@@ -77,6 +77,7 @@ export function seoPage(page, { plans = null, chat = false } = {}) {
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="MissedCall">
 ${OG_IMAGE_TAGS}
+${ICON_LINK}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(faqs) })}</script>
 ${FONT_LINKS}
 <style>${STYLES}${EXTRA_STYLES}</style>

@@ -585,6 +585,17 @@ export const OG_IMAGE_TAGS = `<meta property="og:image" content="${SITE_URL}/og-
 <meta property="og:image:alt" content="MissedCall: a missed call gets a WhatsApp reply from the business, and the customer's need and area become a new lead.">
 <meta name="twitter:card" content="summary_large_image">`;
 
+/** The browser-tab icon: favicon.svg in the project root, served as a static file like og-image.png. */
+export const ICON_LINK = `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`;
+
+/**
+ * Lets Vercel's CDN keep a public page for a day and serve it from the
+ * region nearest the visitor, refreshing it in the background for a week
+ * after that. Only for a page that is the same for every visitor and sets
+ * no cookie. A new deployment starts a fresh cache; browsers still revalidate.
+ */
+export const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
+
 /** A tiny inline icon set, so the page needs no image requests or icon font. */
 export const icon = {
   logo: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.6-4A8 8 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -784,6 +795,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, pro
 <meta property="og:url" content="${SITE_URL}/">
 <meta property="og:site_name" content="MissedCall">
 ${OG_IMAGE_TAGS}
+${ICON_LINK}
 <script type="application/ld+json">${jsonLd(structuredData({ description, free, pro, firstPeriod, faqs }))}</script>
 ${FONT_LINKS}
 <style>${STYLES}</style>
