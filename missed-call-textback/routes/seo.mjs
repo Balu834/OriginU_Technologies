@@ -6,6 +6,7 @@
  */
 import { SEO_PAGES } from "../lib/seoContent.mjs";
 import { seoPage, robotsTxt, sitemapXml } from "../lib/seoPages.mjs";
+import { PUBLIC_PAGE_CACHE } from "../lib/landing.mjs";
 import { landingPlans } from "./dashboard.mjs";
 import { chatLink } from "./chat.mjs";
 
@@ -22,5 +23,9 @@ export const handleSitemap = () => ({
 export function handleSeoPage(ctx, deps) {
   const page = SEO_PAGES.find((p) => p.path === ctx.pathname);
   if (!page) return null;
-  return { status: 200, html: seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }) };
+  return {
+    status: 200,
+    html: seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }),
+    headers: { "Cache-Control": PUBLIC_PAGE_CACHE },
+  };
 }

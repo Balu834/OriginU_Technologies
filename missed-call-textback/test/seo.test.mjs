@@ -117,3 +117,40 @@ test("shared links get a preview picture: every page names og-image.png, and the
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   assert.ok(png.length < 300 * 1024, "keep it small: WhatsApp can drop large preview images");
 });
+
+test("the search pages' hero keeps the page's side spacing, so text never touches a phone's edge", async () => {
+  for (const page of SEO_PAGES) {
+    const html = String((await get(page.path)).html);
+    assert.match(html, /<div class="wrap seo-hero">/, page.path);
+    // A `padding` shorthand on .seo-hero would reset the 24px sides that .wrap gives it.
+    assert.doesNotMatch(html, /\.seo-hero\s*\{[^}]*padding\s*:/, page.path);
+  }
+});
+
+test("the browser tab gets an icon: public pages link favicon.svg, and /favicon.ico leads to it", async () => {
+  const pages = [["/", landingPage()]];
+  for (const page of SEO_PAGES) pages.push([page.path, (await get(page.path)).html]);
+  for (const [path, html] of pages) {
+    assert.ok(html.includes(`<link rel="icon" href="/favicon.svg" type="image/svg+xml">`), path);
+  }
+  const svg = fs.readFileSync(new URL("../favicon.svg", import.meta.url), "utf8");
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  const vercel = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.ok(vercel.redirects.some((r) => r.source === "/favicon.ico" && r.destination === "/favicon.svg"));
+});
+
+test("the home page and search pages may be kept by the CDN, but a referral link never is", async () => {
+  const cached = "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
+  for (const path of ["/", ...SEO_PAGES.map((p) => p.path)]) {
+    const res = await get(path);
+    assert.equal(res.headers?.["Cache-Control"], cached, path);
+    assert.equal(res.headers?.["Set-Cookie"], undefined, path);
+  }
+  const ref = (headers) => dispatch({ method: "GET", pathname: "/", headers, query: new URLSearchParams("ref=ravi") }, {});
+  const first = await ref({});
+  assert.match(String(first.headers["Set-Cookie"]), /^mc_ref=ravi;/);
+  assert.equal(first.headers["Cache-Control"], undefined);
+  // Someone who already has a code gets no new cookie, and that copy must not be stored either.
+  const again = await ref({ cookie: "mc_ref=suresh" });
+  assert.equal(again.headers?.["Cache-Control"], undefined);
+});
