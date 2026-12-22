@@ -71,6 +71,30 @@ test("its FAQ is also valid FAQPage structured data", async () => {
   for (const q of faq.mainEntity) assert.ok(html.includes(`<summary>${q.name}</summary>`), q.name);
 });
 
+test("it uses the words people search for: in the title, the description, a heading and the FAQ", async () => {
+  const html = await pageHtml();
+  assert.match(html.match(/<title>(.*?)<\/title>/)[1], /AI Calling Agent/);
+  assert.match(html.match(/<meta name="description" content="([^"]*)">/)[1], /AI calling agent for businesses in India/);
+  assert.ok(html.includes('<h2>How the AI calling agent <span class="it">works</span></h2>'));
+  assert.ok(html.includes("<summary>Is CallNext an AI calling agent or an AI voice agent?</summary>"));
+  assert.ok(html.includes("<summary>Is it like an AI telecaller?</summary>"));
+  // The headline itself is unchanged.
+  assert.ok(html.includes('<h1>You get leads. <span class="it">The AI calls them all.</span></h1>'));
+});
+
+test("search engines are told what the product is and what each plan costs, with no ratings", async () => {
+  const html = await pageHtml();
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]));
+  const app = blocks.find((b) => b["@type"] === "SoftwareApplication");
+  assert.equal(app.name, VOICE_NAME);
+  assert.equal(app.url, `${VOICE_URL}/`);
+  assert.deepEqual(app.offers.map((o) => [o.name, o.price, o.priceCurrency]),
+    VOICE_PLANS.map((p) => [p.name, p.price.replace(/\D/g, ""), "INR"]));
+  assert.deepEqual(app.offers.map((o) => o.price), ["999", "1499", "2499"]);
+  assert.equal(app.aggregateRating, undefined);
+  assert.equal(app.review, undefined);
+});
+
 test("every 'Ask for a demo' button opens a WhatsApp chat with us with a greeting typed, or an email without a number", async () => {
   const html = await pageHtml();
   assert.ok(html.match(/href="\/chat\?from=voice"/g).length >= 4);
