@@ -42,7 +42,6 @@ export const APP_STYLES = `
   h1,h2,h3 { font-family:var(--display); letter-spacing:-.02em; line-height:1.15; margin:0; }
   p { margin:0; }
   a { color:var(--accent); }
-  .it { font-family:"Fraunces",Georgia,"Times New Roman",serif; font-style:italic; font-weight:500; letter-spacing:-.01em; }
   .wrap { width:min(100% - 40px, 1180px); margin-inline:auto; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   :focus-visible { outline:2px solid var(--accent-bright); outline-offset:2px; border-radius:6px; }
@@ -152,7 +151,6 @@ export function appPage({ title, body, styles = "", script = "", bodyClass = "" 
 <title>${escapeHtml(title)} · ${VOICE_NAME}</title>
 ${ICON}
 ${FONT_LINKS}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap">
 <style>${APP_STYLES}${styles}</style>
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>

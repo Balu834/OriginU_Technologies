@@ -77,7 +77,7 @@ const STAGE = `
     </div>
   </div>
   <div class="stage-copy">
-    <h2>Every call, <span class="it">written down for you.</span></h2>
+    <h2>Every call, written down for you.</h2>
     <p>Who picked up, what they said, and who wants a call back.</p>
     <p class="fine">The screen above is a sample. Its details are made up.</p>
   </div>
@@ -123,7 +123,7 @@ export function loginPage({ error = "", notice = "", google = false, email = "" 
 export function signupPage({ error = "", google = false, email = "" } = {}) {
   return authPage({
     title: "Create your account",
-    heading: `Create your <span class="it">account</span>`,
+    heading: "Create your account",
     lede: "It is free to create. We set up your AI caller with you after you sign up.",
     error,
     content: `${google ? googleButtonHtml("Sign up with Google") : ""}
@@ -142,7 +142,7 @@ export function onboardingPage({ error = "", values = {} } = {}) {
   const v = (key) => escapeHtml(values[key] ?? "");
   return authPage({
     title: "Your business",
-    heading: `Tell us about your <span class="it">business</span>`,
+    heading: "Tell us about your business",
     lede: "Three details, then your dashboard opens.",
     error,
     content: `
