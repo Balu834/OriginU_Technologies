@@ -40,8 +40,26 @@ const CHAT_URL = "/chat?from=voice";
 const COMPANY_URL = "https://originutech.in/";
 const LANGUAGES = "Telugu, Hindi or English";
 
-const TITLE = `${VOICE_NAME}: AI Lead Caller for Your Business`;
-const DESCRIPTION = `${VOICE_NAME} is an AI caller that phones all your leads in ${LANGUAGES} and sends you a summary of each call. From ${VOICE_PLANS[0].price} a month.`;
+// "AI calling agent" and "AI voice agent" are the words people in India type
+// into Google for this (thousands of searches a month, against about ten for
+// "AI lead caller"), so the title, description and FAQ use them.
+const TITLE = `${VOICE_NAME}: AI Calling Agent in Telugu, Hindi & English`;
+const DESCRIPTION = `${VOICE_NAME} is an AI calling agent for businesses in India. It phones all your leads in ${LANGUAGES} and sends a call summary. From ${VOICE_PLANS[0].price} a month.`;
+
+/** What the product is and what it costs, for search engines. No ratings: there are no reviews yet. */
+const APP_DATA = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: VOICE_NAME,
+  url: `${VOICE_URL}/`,
+  description: DESCRIPTION,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  offers: VOICE_PLANS.map((plan) => ({
+    "@type": "Offer", name: plan.name, price: plan.price.replace(/\D/g, ""), priceCurrency: "INR",
+  })),
+  publisher: { "@type": "Organization", name: "OriginU Technologies", url: COMPANY_URL },
+};
 
 const STEPS = [
   ["Your leads come in", "New enquiries, ad leads, old leads and past customers: everyone whose number your business collected."],
@@ -66,6 +84,14 @@ const INCLUDED = [
 ];
 
 const FAQS = [
+  [
+    "Is CallNext an AI calling agent or an AI voice agent?",
+    `Both names mean the same thing here. ${VOICE_NAME} is an AI voice agent that makes phone calls for your business: it talks to your leads in ${LANGUAGES}, asks the questions you chose and writes a summary of each call.`,
+  ],
+  [
+    "Is it like an AI telecaller?",
+    "For the first call, yes. Like a telecaller, it phones each lead, asks your questions and notes the answers. It does not sell or negotiate: you call back the leads who are ready.",
+  ],
   [
     "Is it ready to use today?",
     "It is in early access. We set up each business by hand, together with the owner on WhatsApp, and we check that your kind of leads can be connected before you pay anything.",
@@ -624,7 +650,7 @@ const OG_TAGS = `<meta property="og:image" content="${VOICE_URL}/og-callnext.png
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${VOICE_NAME}: an AI caller phones the leads who asked for a call, in ${LANGUAGES}, and sends the owner a summary.">
+<meta property="og:image:alt" content="${VOICE_NAME}: an AI calling agent phones a business's leads in ${LANGUAGES} and sends the owner a summary.">
 <meta name="twitter:card" content="summary_large_image">`;
 
 /**
@@ -859,6 +885,7 @@ export function voicePage({ home = VOICE_PAGE_PATH } = {}) {
 ${OG_TAGS}
 ${ICON}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(FAQS) })}</script>
+<script type="application/ld+json">${jsonLd(APP_DATA)}</script>
 ${FONT_LINKS}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap">
 <style>${CSS}</style>
@@ -925,7 +952,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">The process</span>
-        <h2>How it <span class="it">works</span></h2>
+        <h2>How the AI calling agent <span class="it">works</span></h2>
         <p class="lede">Three steps. The AI makes the first call, you make the one that matters.</p>
       </div>
       <div class="grid g3 flow">${stepCard("01", icon.list, STEPS[0])}${stepCard("02", icon.phone, STEPS[1])}${stepCard("03", ic.doc, STEPS[2])}
