@@ -6,6 +6,7 @@
  */
 import { SEO_PAGES } from "../lib/seoContent.mjs";
 import { seoPage, robotsTxt, sitemapXml } from "../lib/seoPages.mjs";
+import { voicePage } from "../lib/voicePage.mjs";
 import { PUBLIC_PAGE_CACHE } from "../lib/landing.mjs";
 import { withAnalytics } from "../lib/analytics.mjs";
 import { landingPlans } from "./dashboard.mjs";
@@ -27,6 +28,15 @@ export function handleSeoPage(ctx, deps) {
   return {
     status: 200,
     html: withAnalytics(seoPage(page, { plans: landingPlans(), chat: Boolean(chatLink(deps?.config)) }), deps?.config),
+    headers: { "Cache-Control": PUBLIC_PAGE_CACHE },
+  };
+}
+
+/** GET /ai-lead-caller: the AI Lead Caller product page, with its own prices. */
+export function handleVoicePage(ctx, deps) {
+  return {
+    status: 200,
+    html: withAnalytics(voicePage(), deps?.config),
     headers: { "Cache-Control": PUBLIC_PAGE_CACHE },
   };
 }

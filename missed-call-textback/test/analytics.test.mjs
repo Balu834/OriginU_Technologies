@@ -51,13 +51,13 @@ test("anything that isn't a Google measurement ID is ignored, so nothing else ca
   assert.match(analyticsTag({ GA_MEASUREMENT_ID: "  G-AB12CD34EF " }), /id=G-AB12CD34EF"/, "spaces around a real ID are trimmed");
 });
 
-test("only the three public routes opt in: the dashboard and legal pages are never tagged", () => {
+test("only the public pages opt in (seo.mjs twice: the search pages and the AI Lead Caller page); the dashboard and legal pages are never tagged", () => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "routes");
   const callers = fs.readdirSync(dir)
     .filter((f) => f.endsWith(".mjs"))
     .flatMap((f) => (fs.readFileSync(path.join(dir, f), "utf8").match(/withAnalytics\(/g) ?? []).map(() => f))
     .sort();
-  assert.deepEqual(callers, ["accounts.mjs", "dashboard.mjs", "seo.mjs"]);
+  assert.deepEqual(callers, ["accounts.mjs", "dashboard.mjs", "seo.mjs", "seo.mjs"]);
   assert.doesNotMatch(handlePrivacy(ctx("/privacy"), ON).html, /googletagmanager/);
   assert.doesNotMatch(handleTerms(ctx("/terms"), ON).html, /googletagmanager/);
 });
