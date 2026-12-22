@@ -1,16 +1,17 @@
 /**
- * The AI Lead Caller page: reachable, priced from one place, and saying
- * only what an early-access product can honestly say.
+ * The CallNext page (the AI lead caller): reachable at its own address
+ * and on the main site, priced from one place, and saying only what an
+ * early-access product can honestly say.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dispatch } from "../routes/router.mjs";
 import { handleChat, CHAT_GREETING, VOICE_GREETING } from "../routes/chat.mjs";
 import { SITE_URL } from "../lib/seoContent.mjs";
-import { VOICE_PAGE_PATH, VOICE_PLANS, VOICE_EXTRA_MINUTE } from "../lib/voicePage.mjs";
+import { VOICE_PAGE_PATH, VOICE_PLANS, VOICE_EXTRA_MINUTE, VOICE_NAME, VOICE_HOST, VOICE_URL } from "../lib/voicePage.mjs";
 
-const get = (pathname, deps = {}) =>
-  dispatch({ method: "GET", pathname, headers: {}, query: new URLSearchParams() }, deps);
+const get = (pathname, deps = {}, host) =>
+  dispatch({ method: "GET", pathname, headers: host ? { host } : {}, query: new URLSearchParams() }, deps);
 
 const pageHtml = async () => String((await get(VOICE_PAGE_PATH)).html);
 
@@ -22,8 +23,31 @@ test("the AI Lead Caller page loads for anyone, with a title, description and ca
   assert.ok(title.length <= 60, `title is ${title.length} characters`);
   const desc = html.match(/<meta name="description" content="([^"]*)">/)[1];
   assert.ok(desc.length <= 160, `description is ${desc.length} characters`);
-  assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}${VOICE_PAGE_PATH}">`));
+  assert.ok(html.includes(`<link rel="canonical" href="${VOICE_URL}/">`));
   assert.equal(html.match(/<h1>/g)?.length, 1);
+});
+
+test("the page carries the product's name in its title, header and footer", async () => {
+  const html = await pageHtml();
+  assert.ok(html.match(/<title>(.*?)<\/title>/)[1].startsWith(`${VOICE_NAME}:`));
+  assert.equal(html.match(new RegExp(`<a class="brand" href="${VOICE_PAGE_PATH}">.*?</span> ${VOICE_NAME}</a>`, "g"))?.length, 2);
+});
+
+test("on its own address the home page is the CallNext page, and its name links back to that home", async () => {
+  for (const host of [VOICE_HOST, VOICE_HOST.toUpperCase(), `${VOICE_HOST}:443`]) {
+    const res = await get("/", {}, host);
+    assert.equal(res?.status, 200, host);
+    assert.ok(String(res.html).includes(`<link rel="canonical" href="${VOICE_URL}/">`), host);
+    assert.equal(String(res.html).match(/<a class="brand" href="\/">/g)?.length, 2, host);
+  }
+});
+
+test("on every other address the home page is still the MissedCall home page", async () => {
+  for (const host of [undefined, "missedcall.originutech.in", "localhost:3000", `not${VOICE_HOST}`]) {
+    const html = String((await get("/", {}, host)).html);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}/">`), String(host));
+    assert.ok(!html.includes(`${VOICE_NAME}:`), String(host));
+  }
 });
 
 test("it shows every plan with its price and minutes, and the extra-minute price", async () => {
@@ -74,7 +98,13 @@ test("the page's WhatsApp link types a greeting about the AI lead caller, other 
   assert.notEqual(VOICE_GREETING, CHAT_GREETING);
 });
 
-test("the sitemap lists the page", async () => {
-  const res = await get("/sitemap.xml");
-  assert.ok(res.rawText.includes(`<loc>${SITE_URL}${VOICE_PAGE_PATH}</loc>`));
+test("each address has its own sitemap: CallNext lists its home page, the main site lists its own pages", async () => {
+  const own = await get("/sitemap.xml", {}, VOICE_HOST);
+  assert.deepEqual([...own.rawText.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]), [`${VOICE_URL}/`]);
+  assert.ok((await get("/robots.txt", {}, VOICE_HOST)).rawText.includes(`Sitemap: ${VOICE_URL}/sitemap.xml`));
+
+  const main = await get("/sitemap.xml");
+  assert.ok(main.rawText.includes(`<loc>${SITE_URL}/</loc>`));
+  assert.ok(!main.rawText.includes(VOICE_PAGE_PATH) && !main.rawText.includes(VOICE_HOST));
+  assert.ok((await get("/robots.txt")).rawText.includes(`Sitemap: ${SITE_URL}/sitemap.xml`));
 });

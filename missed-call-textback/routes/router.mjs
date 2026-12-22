@@ -15,7 +15,7 @@
  */
 import { handleHealth } from "./health.mjs";
 import {
-  handleLanding, handleDashboard, handleLeadDetail, handleLeadStatus,
+  handleDashboard, handleLeadDetail, handleLeadStatus,
   handleLeadPriority, handleRetryNotification, handleLeadDelete, handleLoginPage, handleLogin, handleLogout,
 } from "./dashboard.mjs";
 import {
@@ -32,7 +32,7 @@ import {
   handleWhatsappTest, handleWhatsappTemplates, handleWhatsappSendTest,
 } from "./whatsappConnect.mjs";
 import { handlePrivacy, handleTerms, handleDataDeletion } from "./legal.mjs";
-import { handleRobots, handleSitemap, handleSeoPage, handleVoicePage } from "./seo.mjs";
+import { handleRobots, handleSitemap, handleSeoPage, handleVoicePage, handleHome } from "./seo.mjs";
 import { handlePhoneSetupGet, handlePhoneKeyPost } from "./phoneSetup.mjs";
 import { handleForgotGet, handleForgotPost, handleResetGet, handleResetPost } from "./passwordReset.mjs";
 import { handleGoogleStart, handleGoogleCallback } from "./googleAuth.mjs";
@@ -51,7 +51,7 @@ export const NON_JSON_POSTS = new Set([
 
 const ROUTES = [
   ["GET", "/health", handleHealth],
-  ["GET", "/", handleLanding],
+  ["GET", "/", handleHome],
   ["GET", "/chat", handleChat],
   ["GET", "/privacy", handlePrivacy],
   ["GET", "/terms", handleTerms],

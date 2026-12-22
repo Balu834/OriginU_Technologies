@@ -1,6 +1,7 @@
 /**
- * The AI Lead Caller page (/ai-lead-caller): a second product sold from
- * this site, with its own prices.
+ * The CallNext page: the AI lead caller, a second product sold from this
+ * site, with its own name, address and prices. It is the home page of
+ * VOICE_HOST and is also served at /ai-lead-caller on the main site.
  *
  * It is in early access: each business is set up by hand, and the page says
  * so. Every statement here has to stay true of what we can deliver today.
@@ -16,6 +17,11 @@ import { SITE_URL } from "./seoContent.mjs";
 
 export const VOICE_PAGE_PATH = "/ai-lead-caller";
 
+/** The product's name, and the address where this page is the home page. */
+export const VOICE_NAME = "CallNext";
+export const VOICE_HOST = "callnext.originutech.in";
+export const VOICE_URL = `https://${VOICE_HOST}`;
+
 /** Monthly plans. `minutes` is the call time included each month. */
 export const VOICE_PLANS = [
   { name: "Starter", price: "₹999", minutes: 100 },
@@ -29,8 +35,8 @@ export const VOICE_EXTRA_MINUTE = "₹8";
 const CHAT_URL = "/chat?from=voice";
 const LANGUAGES = "Telugu, Hindi or English";
 
-const TITLE = "AI Lead Caller for Your Business | MissedCall";
-const DESCRIPTION = `An AI caller that phones the people who asked you to call, in ${LANGUAGES}, and sends you a summary of each call. Plans from ${VOICE_PLANS[0].price} a month.`;
+const TITLE = `${VOICE_NAME}: AI Lead Caller for Your Business`;
+const DESCRIPTION = `${VOICE_NAME} is an AI caller that phones the people who asked you to call, in ${LANGUAGES}, and sends you a summary of each call. From ${VOICE_PLANS[0].price} a month.`;
 
 const STEPS = [
   ["A lead asks you to call", "Someone fills your form, replies to your ad or sends an enquiry, and leaves their number."],
@@ -111,8 +117,9 @@ function planHtml(plan) {
         </div>`;
 }
 
-export function voicePage() {
-  const url = `${SITE_URL}${VOICE_PAGE_PATH}`;
+/** `home` is where the name in the header leads: "/" on the product's own address. */
+export function voicePage({ home = VOICE_PAGE_PATH } = {}) {
+  const url = `${VOICE_URL}/`;
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -125,7 +132,7 @@ export function voicePage() {
 <meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
-<meta property="og:site_name" content="MissedCall">
+<meta property="og:site_name" content="${VOICE_NAME}">
 ${OG_IMAGE_TAGS}
 ${ICON_LINK}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(FAQS) })}</script>
@@ -136,7 +143,7 @@ ${FONT_LINKS}
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">${icon.logo}</span> MissedCall</a>
+    <a class="brand" href="${home}"><span class="mark" aria-hidden="true">${icon.logo}</span> ${VOICE_NAME}</a>
     <div class="actions">
       <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo</a>
     </div>
@@ -190,16 +197,16 @@ ${FONT_LINKS}
     <section>
       <h2>Also from us</h2>
       <nav class="related" aria-label="Related pages">
-        <a href="/">MissedCall: turn missed calls into WhatsApp leads</a>
+        <a href="${SITE_URL}/">MissedCall: turn missed calls into WhatsApp leads</a>
       </nav>
     </section>
   </div>
 </main>
 <footer>
   <div class="wrap foot">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">${icon.logo}</span> MissedCall</a>
+    <a class="brand" href="${home}"><span class="mark" aria-hidden="true">${icon.logo}</span> ${VOICE_NAME}</a>
     <nav aria-label="Footer">
-      <a href="/">Home</a>
+      <a href="${home}">Home</a>
       <a href="${CHAT_URL}">Ask for a demo</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>

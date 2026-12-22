@@ -8,7 +8,7 @@
 import { escapeHtml } from "./views.mjs";
 import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, icon, jsonLd, faqData } from "./landing.mjs";
 import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
-import { VOICE_PAGE_PATH } from "./voicePage.mjs";
+import { VOICE_URL } from "./voicePage.mjs";
 
 const EXTRA_STYLES = `
   .seo-hero { padding-top:64px; padding-bottom:40px; }
@@ -139,8 +139,11 @@ ${FONT_LINKS}
 </body></html>`;
 }
 
-/** The private app paths have nothing for a search engine; everything else may be crawled. */
-export function robotsTxt() {
+/**
+ * The private app paths have nothing for a search engine; everything else may be crawled.
+ * `voice` is true on CallNext's own address, which has its own sitemap.
+ */
+export function robotsTxt({ voice = false } = {}) {
   return [
     "User-agent: *",
     "Disallow: /leads",
@@ -154,17 +157,24 @@ export function robotsTxt() {
     "Disallow: /forgot-password",
     "Disallow: /reset-password",
     "",
-    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    `Sitemap: ${voice ? VOICE_URL : SITE_URL}/sitemap.xml`,
     "",
   ].join("\n");
 }
 
-/** The public pages worth indexing: home, the search pages, the AI Lead Caller page, and the legal pages. */
-export function sitemapXml() {
-  const paths = ["/", ...SEO_PAGES.map((p) => p.path), VOICE_PAGE_PATH, "/privacy", "/terms"];
+/**
+ * The public pages worth indexing: home, the search pages and the legal pages.
+ * CallNext's own address lists only its home page, which is where that page lives for search engines.
+ */
+export function sitemapXml({ voice = false } = {}) {
+  if (voice) return sitemapOf([`${VOICE_URL}/`]);
+  return sitemapOf(["/", ...SEO_PAGES.map((p) => p.path), "/privacy", "/terms"].map((p) => `${SITE_URL}${p}`));
+}
+
+function sitemapOf(urls) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`).join("\n")}
+${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
 </urlset>
 `;
 }
