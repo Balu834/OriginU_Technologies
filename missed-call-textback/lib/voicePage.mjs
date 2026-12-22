@@ -9,10 +9,14 @@
  * or a number of calls, and it says plainly who the AI may call: only
  * people who gave the business their number and asked to be contacted.
  *
+ * The call shown in the hero and in the "sample call" panel is made up, and
+ * both are labelled as a sample. The AI's lines in it follow the same rules
+ * the page promises: it does not quote a price or confirm a time.
+ *
  * The prices live in VOICE_PLANS below and nowhere else.
  */
 import { escapeHtml } from "./views.mjs";
-import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, icon, jsonLd, faqData } from "./landing.mjs";
+import { STYLES, FONT_LINKS, HERO_SCRIPT, icon, jsonLd, faqData } from "./landing.mjs";
 import { SITE_URL } from "./seoContent.mjs";
 
 export const VOICE_PAGE_PATH = "/ai-lead-caller";
@@ -33,6 +37,7 @@ export const VOICE_PLANS = [
 export const VOICE_EXTRA_MINUTE = "₹8";
 
 const CHAT_URL = "/chat?from=voice";
+const COMPANY_URL = "https://originutech.in/";
 const LANGUAGES = "Telugu, Hindi or English";
 
 const TITLE = `${VOICE_NAME}: AI Lead Caller for Your Business`;
@@ -87,24 +92,461 @@ const FAQS = [
   ],
 ];
 
+/**
+ * The sample call, turn by turn, in each of the three languages. Each turn
+ * is [who speaks, the line, what it means in English]. The same made-up
+ * call is the one playing on the hero's phone.
+ */
+const SAMPLE_BUSINESS = "City Dental Clinic";
+const SAMPLE_CALL = [
+  { id: "te", label: "తెలుగు", name: "Telugu", turns: [
+    ["ai", `నమస్తే! ${SAMPLE_BUSINESS} నుంచి కాల్ చేస్తున్నాను. రెండు నిమిషాలు మాట్లాడగలరా?`, `Namaste! I am calling from ${SAMPLE_BUSINESS}. Can you talk for two minutes?`],
+    ["them", "చెప్పండి.", "Yes, tell me."],
+    ["ai", "మీరు మా వెబ్‌సైట్‌లో నంబర్ ఇచ్చారు కదా. మీకు ఏ సమస్య ఉంది?", "You left your number on our website. What problem do you have?"],
+    ["them", "పంటి నొప్పి ఉంది. రేపు సాయంత్రం రావచ్చా?", "I have a toothache. Can I come tomorrow evening?"],
+    ["ai", "సరే, రేపు సాయంత్రం అని నోట్ చేసుకున్నాను. క్లినిక్ వాళ్ళు టైమ్ కన్ఫర్మ్ చేస్తారు.", "Okay, I have noted tomorrow evening. The clinic team will confirm the time."],
+    ["them", "ఫీజు ఎంత?", "What is the fee?"],
+    ["ai", "అది క్లినిక్ వాళ్ళు చెప్తారు. మీ ప్రశ్న నోట్ చేసుకున్నాను. ధన్యవాదాలు!", "The clinic will tell you that. I have noted your question. Thank you!"],
+  ] },
+  { id: "hi", label: "हिन्दी", name: "Hindi", turns: [
+    ["ai", `नमस्ते! मैं ${SAMPLE_BUSINESS} से बोल रही हूँ। क्या आप दो मिनट बात कर सकते हैं?`, `Namaste! I am calling from ${SAMPLE_BUSINESS}. Can you talk for two minutes?`],
+    ["them", "हाँ, बताइए।", "Yes, tell me."],
+    ["ai", "आपने हमारी वेबसाइट पर अपना नंबर दिया था। आपको क्या परेशानी है?", "You left your number on our website. What problem do you have?"],
+    ["them", "दाँत में दर्द है। क्या मैं कल शाम आ सकता हूँ?", "I have a toothache. Can I come tomorrow evening?"],
+    ["ai", "ठीक है, मैंने कल शाम नोट कर लिया है। क्लिनिक की टीम समय कन्फ़र्म करेगी।", "Okay, I have noted tomorrow evening. The clinic team will confirm the time."],
+    ["them", "फ़ीस कितनी है?", "What is the fee?"],
+    ["ai", "यह क्लिनिक की टीम बताएगी। मैंने आपका सवाल नोट कर लिया है। धन्यवाद!", "The clinic will tell you that. I have noted your question. Thank you!"],
+  ] },
+  { id: "en", label: "English", name: "English", turns: [
+    ["ai", `Namaste! I am calling from ${SAMPLE_BUSINESS}. Can you talk for two minutes?`, ""],
+    ["them", "Yes, tell me.", ""],
+    ["ai", "You left your number on our website. What problem do you have?", ""],
+    ["them", "I have a toothache. Can I come tomorrow evening?", ""],
+    ["ai", "Okay, I have noted tomorrow evening. The clinic team will confirm the time.", ""],
+    ["them", "What is the fee?", ""],
+    ["ai", "The clinic will tell you that. I have noted your question. Thank you!", ""],
+  ] },
+];
+
+/**
+ * Example scripts by kind of business: where the lead comes from, what the
+ * AI asks, and what the owner gets. Examples only; each business's own
+ * script is written with the owner.
+ */
+const USE_CASES = [
+  { label: "Clinic", from: "A patient fills the appointment form on your website and leaves a number.",
+    asks: ["What do you need help with?", "Which day and time suits you?", "Is this your first visit?"],
+    gets: "The need, the day and time they prefer, and whether it is a first visit." },
+  { label: "Coaching centre", from: "A parent or student sends an enquiry from your ad or your website.",
+    asks: ["Which course or class is it for?", "Is it for you or for your child?", "When can you visit or take a call?"],
+    gets: "The course, who it is for, and when they are free to talk or visit." },
+  { label: "Real estate", from: "A buyer asks about a property and leaves a number.",
+    asks: ["Which area are you looking in?", "Is it to buy or to rent?", "When can you come for a site visit?"],
+    gets: "The area, buy or rent, and the day they can visit." },
+  { label: "Home services", from: "A customer asks for a repair or a service visit.",
+    asks: ["What needs repair or service?", "Which area are you in?", "Which day suits you for a visit?"],
+    gets: "The job, the area, and the day they want the visit." },
+];
+
+/** A few more inline icons, drawn like the ones in landing.mjs. */
+const ic = {
+  wave: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+  waveBig: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  doc: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7V3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v4h4M10 12h5M10 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  globe: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  shield: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.500 7-4.500 7-9V6l-7-3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pen: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m13 7 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  hash: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  stop: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m6 6 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  book: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 17a3 3 0 0 1 3-3h11" stroke="currentColor" stroke-width="2"/></svg>`,
+  home: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4v-9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  play: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.500v15a1 1 0 0 0 1.500.870l13-7.500a1 1 0 0 0 0-1.740l-13-7.500A1 1 0 0 0 6 4.500Z"/></svg>`,
+  keys: `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.800"/><circle cx="12" cy="6" r="1.800"/><circle cx="18" cy="6" r="1.800"/><circle cx="6" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="18" cy="12" r="1.800"/><circle cx="6" cy="18" r="1.800"/><circle cx="12" cy="18" r="1.800"/><circle cx="18" cy="18" r="1.800"/></svg>`,
+};
+
+const USE_ICONS = [icon.plus, ic.book, ic.home, icon.gear];
+
+/* Selector lists for the two sets of tabs, which are radio buttons and need no script. */
+const langs = (make) => SAMPLE_CALL.map(({ id }) => make(id)).join(", ");
+const uses = (make) => USE_CASES.map((_, i) => make(i)).join(", ");
+
 const EXTRA_STYLES = `
-  .voice-hero { padding-top:64px; padding-bottom:40px; }
-  .voice-hero h1 { font-size:clamp(30px,4vw,44px); max-width:20ch; }
-  .voice-hero .lede { margin-top:18px; max-width:60ch; }
-  .voice-hero .eyebrow { margin-bottom:16px; }
-  .prose { max-width:760px; }
-  .prose section { padding:28px 0; border-top:1px solid var(--line); }
-  .prose h2 { font-size:clamp(22px,2.4vw,28px); margin-bottom:12px; }
-  .prose section > p { color:var(--muted); line-height:1.65; margin:10px 0 0; }
-  .prose ul, .prose ol { color:var(--muted); line-height:1.65; margin:10px 0 0; padding-left:22px; }
-  .prose li { margin:6px 0; }
-  .prose ol li strong { color:var(--ink, inherit); }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+  /* A thin bar along the top that fills as the page is read. */
+  .progress { display:none; }
+  @supports (animation-timeline: scroll()) {
+    .progress {
+      display:block; position:fixed; top:0; left:0; right:0; height:3px; z-index:70; pointer-events:none;
+      transform-origin:0 50%; background:linear-gradient(90deg, #12a86b, #5df0a0);
+      animation:cn-grow linear both; animation-timeline:scroll(root);
+    }
+    @keyframes cn-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  }
+
+  /* ---------- Hero scene: a phone on a live call ---------- */
+  .brand .mark.cn { background:linear-gradient(145deg, #5df0a0 0%, #12a86b 50%, #075e41 100%); }
+  .screen.call {
+    color:#eafff3;
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgba(37,211,102,.26), transparent 62%),
+      linear-gradient(180deg, #07261b 0%, #04130d 72%);
+  }
+  .call .status { background:transparent; color:#d7efe3; }
+  .call .status .sig i { background:#d7efe3; }
+  .call-top { text-align:center; padding:12px 18px 0; }
+  .call-top .tag {
+    display:inline-block; font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.16em;
+    text-transform:uppercase; color:#8fe9bb; border:1px solid rgba(93,240,160,.38); border-radius:999px; padding:3px 10px;
+  }
+  .orb {
+    position:relative; width:74px; height:74px; border-radius:50%; margin:16px auto 10px;
+    display:grid; place-items:center; color:#03170c;
+    background:radial-gradient(circle at 35% 28%, #d6ffe6, #4be38e 38%, #12a86b 72%, #086444);
+    box-shadow:0 0 0 7px rgba(37,211,102,.13), 0 0 0 16px rgba(37,211,102,.06),
+               0 18px 40px -10px rgba(37,211,102,.75), inset 0 2px 6px rgba(255,255,255,.6);
+  }
+  .orb::before, .orb::after {
+    content:""; position:absolute; inset:-5px; border-radius:50%; border:1.5px solid rgba(93,240,160,.5);
+  }
+  .orb::after { inset:-13px; border-color:rgba(93,240,160,.22); }
+  .call-top b { display:block; font-family:var(--display); font-size:16px; letter-spacing:-.02em; color:#fff; }
+  .call-top small { color:#9fd9bb; font-size:11.5px; }
+  .eq { display:flex; gap:4px; justify-content:center; align-items:center; height:30px; margin:10px 0 2px; }
+  .eq i {
+    display:block; width:4px; height:100%; border-radius:3px; transform:scaleY(var(--h,.4));
+    background:linear-gradient(180deg, #d6ffe6, #25d366);
+  }
+  .lines { display:flex; flex-direction:column; gap:7px; padding:10px 12px 8px; min-height:206px; }
+  .line { max-width:88%; font-size:12.5px; line-height:1.42; padding:6px 10px 7px; border-radius:12px; }
+  .line small {
+    display:block; font-family:var(--mono); font-size:8.5px; font-weight:700; letter-spacing:.14em;
+    text-transform:uppercase; opacity:.72; margin-bottom:1px;
+  }
+  .line.ai { align-self:flex-start; background:rgba(37,211,102,.15); border:1px solid rgba(93,240,160,.32);
+             border-top-left-radius:4px; }
+  .line.them { align-self:flex-end; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.16);
+               color:#fff; border-top-right-radius:4px; }
+  .call-keys { display:flex; justify-content:center; gap:20px; padding:6px 0 18px; }
+  .call-keys span { width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+                    background:rgba(255,255,255,.10); color:#fff; }
+  .call-keys .end { background:linear-gradient(145deg, #ff6b6b, #e03131); transform:rotate(135deg); }
+
+  .cn-hero .f-call .fi { background:linear-gradient(145deg, #4dabf7, #1c7ed6); }
+  .f-lang {
+    top:96px; right:-104px; transform:translateZ(110px); flex-direction:column; align-items:stretch; gap:6px;
+    padding:10px; background:rgba(4,19,13,.86); color:#dff7ea;
+    box-shadow:0 24px 50px -18px rgba(0,0,0,.6), 0 0 0 1px rgba(93,240,160,.38), 0 0 34px -8px rgba(37,211,102,.5);
+  }
+  .f-lang span { font-size:12.5px; font-weight:650; line-height:1.5; padding:4px 13px; border-radius:999px;
+                 background:rgba(255,255,255,.08); text-align:center; white-space:nowrap; }
+  .f-lang span.on { background:linear-gradient(180deg, #2ee07a, #1fbf62); color:#03170c; }
+  @media (min-width: 1280px) { .f-lang { right:-128px; } }
+  @media (max-width: 1000px) { .f-lang { right:-128px; } }
+  @media (max-width: 560px) {
+    .f-lang { top:118px; right:-34px; transform:translateZ(40px); }
+    .lines { min-height:214px; }
+  }
+
+  /* The story: enquiry, the call rising, the lines one by one, then the summary. */
+  .stage.wait .line { opacity:0; }
+  .stage.go .line { animation:scene-pop .4s ease-out both; }
+  .stage.go .line:nth-child(1) { animation-delay:1s; }
+  .stage.go .line:nth-child(2) { animation-delay:1.7s; }
+  .stage.go .line:nth-child(3) { animation-delay:2.3s; }
+  .stage.go .line:nth-child(4) { animation-delay:3s; }
+  .cn-hero .stage.go .f-lang { animation-delay:.7s; }
+  .cn-hero .stage.go .leadcard { animation-delay:3.7s; }
+  .cn-hero .stage.go .f-alert { animation-delay:4.2s; }
+  .stage.go .eq i { animation:cn-eq 1s ease-in-out .9s 16 backwards; }
+  .stage.go .eq i:nth-child(2n) { animation-duration:.74s; }
+  .stage.go .eq i:nth-child(3n) { animation-duration:1.26s; }
+  .stage.go .orb::before { animation:cn-ring 2.4s ease-out .9s 6 backwards; }
+  .stage.go .orb::after { animation:cn-ring 2.4s ease-out 2.1s 6 backwards; }
+  @keyframes cn-eq { 50% { transform:scaleY(1); } }
+  @keyframes cn-ring { from { transform:scale(.9); opacity:1; } to { transform:scale(1.75); opacity:0; } }
+  @keyframes cn-flip { from { opacity:0; transform:perspective(900px) rotateX(-10deg) translateY(14px); } }
+
+  /* ---------- Sample call: pick a language, play the call ---------- */
+  .langs, .uses { position:relative; }
+  .langs > input, .uses > input { position:absolute; top:0; left:0; width:1px; height:1px; opacity:0; }
+  .tongues {
+    display:flex; justify-content:center; align-items:baseline; flex-wrap:wrap; gap:4px 40px; margin:0 auto 40px;
+    font-family:var(--display); font-weight:800; font-size:clamp(30px,5.6vw,74px); line-height:1.3; letter-spacing:-.02em;
+  }
+  .tongues label { cursor:pointer; color:rgba(182,247,207,.26); border-radius:10px;
+                   transition:color .25s ease, transform .25s ease; }
+  .tongues label:hover { color:rgba(182,247,207,.6); transform:translateY(-2px); }
+  ${langs((id) => `#lang-${id}:checked ~ .tongues [for="lang-${id}"]`)} {
+    background:linear-gradient(100deg, #5df0a0 0%, #25d366 45%, #b6f7cf 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  ${langs((id) => `#lang-${id}:focus-visible ~ .tongues [for="lang-${id}"]`)} {
+    outline:2px solid var(--accent-bright); outline-offset:6px;
+  }
+  .console {
+    max-width:1040px; margin:0 auto; border-radius:22px; overflow:hidden; text-align:left;
+    border:1px solid var(--night-line);
+    background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+    box-shadow:0 0 0 8px rgba(255,255,255,.03), 0 40px 80px -30px rgba(0,0,0,.8), 0 0 90px -30px rgba(37,211,102,.4);
+  }
+  .c-bar { display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--night-line);
+           font-size:13px; color:var(--night-muted); min-height:56px; }
+  .c-bar b { color:#fff; font-weight:650; }
+  .c-bar .tag { font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.14em;
+                text-transform:uppercase; color:#8fe9bb; border:1px solid rgba(93,240,160,.38); border-radius:999px; padding:3px 10px; }
+  .play {
+    margin-left:auto; display:inline-flex; align-items:center; gap:8px; cursor:pointer;
+    font:inherit; font-size:13px; font-weight:650; color:#03170c; border:0; border-radius:999px; padding:8px 15px 8px 12px;
+    background:linear-gradient(180deg, #2ee07a, #1fbf62); animation:cn-pulse 2.2s ease-out infinite;
+  }
+  .play[hidden] { display:none; }
+  .console.playing .play { animation:none; }
+  @keyframes cn-pulse { from { box-shadow:0 0 0 0 rgba(37,211,102,.55); } 70%, to { box-shadow:0 0 0 12px rgba(37,211,102,0); } }
+  .c-grid { display:grid; grid-template-columns:1.2fr .8fr; }
+  .turns-col { border-right:1px solid var(--night-line); }
+  .console [data-lang] { display:none; }
+  .turns { padding:24px 24px 26px; flex-direction:column; gap:15px; transform-origin:50% 0;
+           animation:cn-flip .5s cubic-bezier(.2,.8,.3,1) both; }
+  ${langs((id) => `#lang-${id}:checked ~ .console .turns[data-lang="${id}"]`)} { display:flex; }
+  ${langs((id) => `#lang-${id}:checked ~ .console span[data-lang="${id}"]`)} { display:inline; }
+  .turn { display:grid; grid-template-columns:36px 1fr; gap:13px; align-items:start; }
+  .turn .spk { width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+               font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.04em; }
+  .turn.ai .spk { color:#03170c; background:radial-gradient(circle at 35% 28%, #d6ffe6, #4be38e 40%, #12a86b 78%);
+                  box-shadow:0 0 0 4px rgba(37,211,102,.14); }
+  .turn.them .spk { color:#fff; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); }
+  .turn p { font-size:15.5px; line-height:1.5; color:#f2f8f5; }
+  .turn .en { display:block; font-size:13px; color:var(--night-muted); margin-top:2px; }
+  .sum { padding:24px; display:flex; flex-direction:column; gap:16px; background:rgba(37,211,102,.055); }
+  .sum .top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .sum .top strong { font-family:var(--display); font-size:17px; letter-spacing:-.02em; color:#fff; }
+  .sum .pill { background:rgba(37,211,102,.18); color:#8ff0b8; }
+  .sum > p { font-size:14.5px; line-height:1.55; color:#dbe8e1; }
+  .sum dl { display:grid; grid-template-columns:auto 1fr; gap:9px 16px; margin:0; font-size:14.5px;
+            padding-top:14px; border-top:1px solid var(--night-line); }
+  .sum dt { font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+            color:var(--night-muted); padding-top:4px; }
+  .sum dd { margin:0; font-weight:600; color:#fff; }
+  .marks { padding-top:14px; border-top:1px solid var(--night-line); }
+  .marks small { display:block; font-size:12px; color:var(--night-muted); margin-bottom:9px; }
+  .marks div { display:flex; flex-wrap:wrap; gap:7px; }
+  .marks span { font-size:12px; font-weight:600; padding:5px 11px; border-radius:999px;
+                border:1px solid var(--night-line); color:var(--night-muted); }
+  .marks span.on { background:#25d366; border-color:#25d366; color:#03170c; }
+  /* While the call plays, each turn and then each part of the summary arrives in order. */
+  .console.playing .turn, .console.playing .sum > * { opacity:0; transform:translateY(10px); }
+  .console.playing .turn.shown, .console.playing .sum > .shown {
+    opacity:1; transform:none; transition:opacity .4s ease, transform .4s ease;
+  }
+  @media (max-width: 860px) {
+    .c-grid { grid-template-columns:1fr; }
+    .turns-col { border-right:0; border-bottom:1px solid var(--night-line); }
+    .turns { padding:20px 18px 22px; }
+    .sum { padding:20px 18px; }
+    .c-bar { flex-wrap:wrap; gap:8px 12px; }
+  }
+
+  /* ---------- Examples by kind of business ---------- */
+  .use-tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:28px; }
+  .use-tabs label {
+    display:inline-flex; align-items:center; gap:9px; cursor:pointer; padding:11px 18px; border-radius:999px;
+    font-weight:650; font-size:14.5px; color:var(--muted); background:var(--card); border:1px solid var(--line);
+    box-shadow:var(--shadow-sm); transition:color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+  .use-tabs label:hover { color:var(--ink); transform:translateY(-2px); }
+  ${uses((i) => `#use-${i}:checked ~ .use-tabs [for="use-${i}"]`)} {
+    color:var(--accent-ink); background:var(--accent); border-color:var(--accent);
+  }
+  ${uses((i) => `#use-${i}:focus-visible ~ .use-tabs [for="use-${i}"]`)} { outline:2px solid var(--accent); outline-offset:3px; }
+  .use {
+    display:none; grid-template-columns:1fr 1.2fr 1fr; max-width:1040px; margin:0 auto; overflow:hidden;
+    background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
+    transform-origin:50% 0; animation:cn-flip .5s cubic-bezier(.2,.8,.3,1) both;
+  }
+  ${uses((i) => `#use-${i}:checked ~ .use[data-use="${i}"]`)} { display:grid; }
+  .use-step { padding:28px 26px; border-left:1px solid var(--line); }
+  .use-step:first-child { border-left:0; }
+  .use-step small { display:block; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.14em;
+                    text-transform:uppercase; color:var(--accent); margin-bottom:12px; }
+  .use-step p { font-size:15.5px; line-height:1.55; }
+  .use-step.ask { background:var(--wash); }
+  .use-step ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
+  .use-step li { align-self:flex-start; font-size:14.5px; line-height:1.4; padding:9px 14px; border-radius:14px;
+                 border-top-left-radius:4px; background:var(--accent-soft);
+                 border:1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+  @media (max-width: 820px) {
+    .use { grid-template-columns:1fr; }
+    .use-step { border-left:0; border-top:1px solid var(--line); padding:22px 20px; }
+    .use-step:first-child { border-top:0; }
+  }
+
+  /* ---------- Rules, early access, plans ---------- */
+  .rule { display:flex; gap:14px; align-items:flex-start; background:var(--card); border:1px solid var(--line);
+          border-radius:14px; padding:16px 18px; margin-bottom:10px; box-shadow:var(--shadow-sm); }
+  .rule .ico { flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
+               color:var(--accent); background:var(--accent-soft);
+               border:1px solid color-mix(in srgb, var(--accent) 14%, transparent); }
+  .rule p { font-size:15px; line-height:1.55; padding-top:6px; }
+  .early {
+    margin-top:28px; border-radius:var(--radius); padding:22px;
+    border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    background:linear-gradient(135deg, var(--accent-soft), var(--card) 75%);
+  }
+  .early b { display:block; font-family:var(--display); font-size:16px; margin-bottom:6px; }
+  .early p { color:var(--muted); font-size:14.5px; line-height:1.6; }
+  .early .btn { margin-top:16px; }
   .price-grid.three { grid-template-columns:repeat(3,1fr); max-width:1080px; }
   @media (max-width: 900px) { .price-grid.three { grid-template-columns:1fr; max-width:460px; } }
-  .related { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .plan { transition:transform .18s ease-out, border-color .25s ease, box-shadow .25s ease; }
+  .plan:hover { border-color:rgba(37,211,102,.55);
+                box-shadow:0 0 0 1px rgba(37,211,102,.3), 0 30px 70px -30px rgba(37,211,102,.5); }
+  .sister { margin-top:44px; }
+  .sister a { color:var(--accent); font-weight:650; }
+
+  /* Cards lean toward the pointer; the script sets the angles and adds the class. */
+  .tilt { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); }
+  .tilt:hover { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.015); }
+  .tilt::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .2s ease;
+    background:radial-gradient(260px circle at var(--gx,50%) var(--gy,50%), rgba(93,240,160,.17), transparent 70%);
+  }
+  .tilt:hover::after { opacity:1; }
+
+  @supports (animation-timeline: view()) {
+    .rule, .plan, .early, .use-tabs {
+      animation:tip-in linear backwards; animation-timeline:view(); animation-range:entry 0% entry 55%;
+    }
+    .console { animation:lay-flat linear backwards; animation-timeline:view(); animation-range:entry 0% cover 30%; }
+  }
 `;
 
+/**
+ * CallNext wears the shared layout in its own colours: warm orange on
+ * midnight blue, where MissedCall is green. The other AI calling sites are
+ * white with black buttons and a blue, violet or teal accent, so a warm
+ * colour on a dark page is the one none of them uses.
+ *
+ * Each pair is [MissedCall's colour, CallNext's]. The rgb triplets cover the
+ * rgba() glows. The styles above are written in MissedCall's colours too and
+ * pass through the same list, so the two pages cannot drift apart in layout.
+ */
+const PALETTE = [
+  // The brand colour, from pale to deep.
+  ["37,211,102", "255,138,31"], ["93,240,160", "255,196,107"], ["182,247,207", "255,224,178"], ["12,127,87", "194,65,12"],
+  ["#d6ffe6", "#fff3dc"], ["#bff3d6", "#ffe3c2"], ["#b6f7cf", "#ffe0b2"], ["#8fe9bb", "#ffcf99"], ["#8ff0b8", "#ffcf99"],
+  ["#5df0a0", "#ffc46b"], ["#4be38e", "#ffa63d"], ["#2ee07a", "#ffa63d"], ["#25d366", "#ff8a1f"], ["#1fbf62", "#f97316"],
+  ["#12a86b", "#f97316"], ["#0c7f57", "#c2410c"], ["#086444", "#9a3412"], ["#075e41", "#9a3412"], ["#e1f4ea", "#fff1e3"],
+  // The same in dark mode.
+  ["#2fc98a", "#ff9a3d"], ["#1fa86f", "#f97316"], ["#12281e", "#2a1a10"], ["#04150e", "#1c0d02"],
+  // Text on the bright colour, and the night sections.
+  ["#03170c", "#1c0d02"], ["#04130d", "#0a0e1c"], ["#071d15", "#121735"], ["#07261b", "#171d42"], ["4,19,13", "10,14,28"],
+  ["#f2f8f5", "#f1f2fa"], ["#eafff3", "#f3f4fb"], ["#dff7ea", "#eceef8"], ["#dbe8e1", "#dfe2f2"], ["#d7efe3", "#dfe2f2"],
+  ["#9fd9bb", "#b9bfdc"], ["#9fb6ab", "#9aa3c0"],
+  // The greys, which lean green on MissedCall and blue here.
+  ["#f6f9f7", "#f7f7fb"], ["#eef5f1", "#eff0f8"], ["#e2ebe6", "#e4e6f0"], ["#56675f", "#5a6078"], ["#0b1511", "#0d1020"],
+  ["11,21,17", "13,16,32"],
+  ["#0a100d", "#080b16"], ["#111a16", "#111528"], ["#eef4f0", "#eef0f8"], ["#93a79d", "#9aa3c0"], ["#1e2a24", "#1f2542"],
+  ["#0e1713", "#0c1020"],
+];
+
+const recolor = (css) =>
+  PALETTE.reduce(
+    (out, [from, to]) =>
+      out.replace(new RegExp(`(?<![0-9a-f#])${from.replace(/,/g, ",\\s*")}(?![0-9a-f])`, "gi"), to),
+    css,
+  );
+
+/** The floating WhatsApp button keeps WhatsApp's own green: it is their mark, not ours. */
+const WHATSAPP_STYLES = `
+  .wa-float { background:#25d366; color:#03170c; box-shadow:0 10px 30px -6px rgba(37,211,102,.6); }
+  .wa-float:hover { background:#1fbf62; }
+`;
+
+const CSS = recolor(STYLES + EXTRA_STYLES) + WHATSAPP_STYLES;
+
+/** The browser-tab icon, drawn here so the page needs no file of its own. */
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M16 28v8M24 20v24M32 13v38M40 22v20M48 28v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
+const ICON = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(ICON_SVG)}">`;
+
 const tick = `<span class="tick" aria-hidden="true">✓</span>`;
+
+const NAV = [
+  ["#how", "How it works"],
+  ["#sample", "Sample call"],
+  ["#uses", "Examples"],
+  ["#pricing", "Prices"],
+  ["#faq", "Questions"],
+];
+
+/**
+ * The picture shown when the page is shared: og-callnext.png in the project
+ * root, served as a static file. Its source is scripts/og-callnext.html.
+ */
+const OG_TAGS = `<meta property="og:image" content="${VOICE_URL}/og-callnext.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${VOICE_NAME}: an AI caller phones the leads who asked for a call, in ${LANGUAGES}, and sends the owner a summary.">
+<meta name="twitter:card" content="summary_large_image">`;
+
+/**
+ * What the page does after it loads: plays the sample call and leans
+ * cards toward the pointer. The page reads completely without it.
+ */
+const PAGE_SCRIPT = `(function(){
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var box=document.querySelector('.console'),btn=box&&box.querySelector('.play');
+if(btn&&!still){
+  var label=btn.querySelector('span'),timers=[];
+  var stop=function(done){
+    timers.forEach(clearTimeout);timers=[];box.classList.remove('playing');
+    [].forEach.call(box.querySelectorAll('.shown'),function(n){n.classList.remove('shown');});
+    label.textContent=done?'Play again':'Play the call';
+  };
+  var play=function(){
+    stop();
+    var items=[].filter.call(box.querySelectorAll('.turn, .sum > *'),function(n){return n.offsetParent;});
+    box.classList.add('playing');label.textContent='Playing';
+    items.forEach(function(n,i){timers.push(setTimeout(function(){n.classList.add('shown');},350+i*850));});
+    timers.push(setTimeout(function(){stop(true);},900+items.length*850));
+  };
+  btn.hidden=false;
+  btn.addEventListener('click',play);
+  [].forEach.call(document.querySelectorAll('input[name=lang]'),function(r){r.addEventListener('change',function(){stop();});});
+  if(window.IntersectionObserver&&matchMedia('(min-width: 861px)').matches){
+    new IntersectionObserver(function(es,io){if(es[0].isIntersecting){io.disconnect();play();}},{threshold:.6}).observe(box);
+  }
+}
+
+if(!still&&matchMedia('(hover: hover) and (pointer: fine)').matches){
+  [].forEach.call(document.querySelectorAll('.plan, #features .card'),function(el){
+    el.classList.add('tilt');
+    el.addEventListener('pointermove',function(ev){
+      var r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
+      el.style.setProperty('--ry',((x-.5)*9).toFixed(1)+'deg');el.style.setProperty('--rx',((.5-y)*9).toFixed(1)+'deg');
+      el.style.setProperty('--gx',Math.round(x*100)+'%');el.style.setProperty('--gy',Math.round(y*100)+'%');
+    });
+    el.addEventListener('pointerleave',function(){el.style.removeProperty('--rx');el.style.removeProperty('--ry');});
+  });
+}
+})();`;
+
+const stepCard = (n, ico, [title, body]) => `
+        <article class="card">
+          <div class="num">${n}</div>
+          <div class="ico">${ico}</div>
+          <h3>${escapeHtml(title)}</h3>
+          <p>${escapeHtml(body)}</p>
+        </article>`;
+
+const featureCard = (ico, title, body) => `
+        <article class="card">
+          <div class="ico">${ico}</div>
+          <h3>${escapeHtml(title)}</h3>
+          <p>${escapeHtml(body)}</p>
+        </article>`;
 
 function planHtml(plan) {
   return `<div class="plan">
@@ -117,9 +559,114 @@ function planHtml(plan) {
         </div>`;
 }
 
+/** The hero's phone shows the first lines of the sample call, in short form. */
+function heroScene() {
+  const bars = [.35, .7, .5, .95, .6, .85, .4, .75, .3];
+  return `<div class="stage">
+        <div class="mock" role="img"
+             aria-label="Sample call: a new enquiry comes in, ${VOICE_NAME} phones the person in Telugu and asks what they need, and a call summary is ready for the owner.">
+          <div class="float f-call" aria-hidden="true">
+            <span class="fi">${icon.list}</span>
+            <span><b>New enquiry</b><small>Website form · just now</small></span>
+          </div>
+          <div class="float f-lang" aria-hidden="true">
+            <span class="on" lang="te">తెలుగు</span><span lang="hi">हिन्दी</span><span>English</span>
+          </div>
+          <div class="phone">
+            <div class="screen call" aria-hidden="true">
+              <div class="island"></div>
+              <div class="status"><span>10:42</span><span class="sig"><i style="height:5px"></i><i style="height:7px"></i><i style="height:9px"></i><i style="height:11px"></i></span></div>
+              <div class="call-top">
+                <span class="tag">Sample call</span>
+                <div class="orb">${ic.waveBig}</div>
+                <b>Calling Ravi</b>
+                <small>for ${SAMPLE_BUSINESS}</small>
+              </div>
+              <div class="eq">${bars.map((h) => `<i style="--h:${h}"></i>`).join("")}</div>
+              <div class="lines">
+                <div class="line ai" lang="te"><small>AI</small>నమస్తే! ${SAMPLE_BUSINESS} నుంచి కాల్ చేస్తున్నాను.</div>
+                <div class="line them" lang="te"><small>Ravi</small>చెప్పండి.</div>
+                <div class="line ai" lang="te"><small>AI</small>మీకు ఏ సమస్య ఉంది?</div>
+                <div class="line them" lang="te"><small>Ravi</small>పంటి నొప్పి. రేపు సాయంత్రం రావచ్చా?</div>
+              </div>
+              <div class="call-keys"><span>${icon.mic}</span><span class="end">${icon.phone}</span><span>${ic.keys}</span></div>
+            </div>
+          </div>
+          <div class="float f-alert" aria-hidden="true">
+            <span class="fi">${ic.doc}</span>
+            <span><b>Summary ready</b><small>Sent to the owner</small></span>
+          </div>
+          <div class="leadcard" aria-hidden="true">
+            <div class="top"><strong>Summary</strong><span class="pill">Interested</span></div>
+            <dl>
+              <dt>Need</dt><dd>Tooth pain</dd>
+              <dt>Time</dt><dd>Tomorrow evening</dd>
+            </dl>
+            <div class="acts"><span class="a1">Call back</span><span class="a2">WhatsApp</span></div>
+          </div>
+        </div>
+      </div>`;
+}
+
+/** The sample call as a console: the three languages as tabs, the turns, and what the owner receives. */
+function sampleCall() {
+  const turn = (lang) => ([who, line, en]) => `<div class="turn ${who}">
+                <span class="spk" aria-hidden="true">${who === "ai" ? "AI" : "R"}</span>
+                <p><span class="vh">${who === "ai" ? "AI" : "Ravi"}: </span><span lang="${lang}">${escapeHtml(line)}</span>${en ? `<span class="en">${escapeHtml(en)}</span>` : ""}</p>
+              </div>`;
+  return `<div class="langs" role="group" aria-label="The sample call, in three languages">
+        ${SAMPLE_CALL.map(({ id }, i) => `<input type="radio" name="lang" id="lang-${id}"${i ? "" : " checked"}>`).join("")}
+        <div class="tongues">${SAMPLE_CALL.map(({ id, label }) => `<label for="lang-${id}" lang="${id}">${label}</label>`).join("")}</div>
+        <div class="console">
+          <div class="c-bar">
+            <div class="b-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span><b>${SAMPLE_BUSINESS}</b> · call to Ravi</span>
+            <span class="tag">Sample</span>
+            <button class="play" type="button" hidden>${ic.play}<span>Play the call</span></button>
+          </div>
+          <div class="c-grid">
+            <div class="turns-col">
+              ${SAMPLE_CALL.map(({ id, turns }) => `<div class="turns" data-lang="${id}">
+              ${turns.map(turn(id)).join("\n              ")}
+            </div>`).join("\n              ")}
+            </div>
+            <div class="sum">
+              <div class="top"><strong>What you receive</strong><span class="pill">Interested</span></div>
+              <p>Ravi has a toothache and wants to come tomorrow evening. He asked about the fee. Please confirm a time with him.</p>
+              <dl>
+                <dt>Need</dt><dd>Tooth pain</dd>
+                <dt>Time</dt><dd>Tomorrow evening</dd>
+                <dt>Asked you</dt><dd>What is the fee?</dd>
+                <dt>Language</dt><dd>${SAMPLE_CALL.map(({ id, name }) => `<span data-lang="${id}">${name}</span>`).join("")}</dd>
+              </dl>
+              <div class="marks">
+                <small>Every call is marked as one of these</small>
+                <div><span class="on">Interested</span><span>Maybe</span><span>Not interested</span><span>Call later</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+}
+
+/** Example scripts by kind of business, as tabs. */
+function useCases() {
+  return `<div class="uses" role="group" aria-label="Examples by kind of business">
+        ${USE_CASES.map((_, i) => `<input type="radio" name="use" id="use-${i}"${i ? "" : " checked"}>`).join("")}
+        <div class="use-tabs">${USE_CASES.map((u, i) => `<label for="use-${i}">${USE_ICONS[i]} ${escapeHtml(u.label)}</label>`).join("")}</div>
+        ${USE_CASES.map((u, i) => `<article class="use" data-use="${i}">
+          <div class="use-step"><small>01 · The lead</small><p>${escapeHtml(u.from)}</p></div>
+          <div class="use-step ask"><small>02 · The AI asks</small><ul>${u.asks.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul></div>
+          <div class="use-step"><small>03 · You get</small><p>${escapeHtml(u.gets)}</p></div>
+        </article>`).join("\n        ")}
+      </div>`;
+}
+
 /** `home` is where the name in the header leads: "/" on the product's own address. */
 export function voicePage({ home = VOICE_PAGE_PATH } = {}) {
   const url = `${VOICE_URL}/`;
+  const brand = `<a class="brand" href="${home}"><span class="mark cn" aria-hidden="true">${ic.wave}</span> ${VOICE_NAME}</a>`;
+  const navLinks = NAV.map(([href, label]) => `<a href="${href}">${escapeHtml(label)}</a>`).join("");
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -133,46 +680,153 @@ export function voicePage({ home = VOICE_PAGE_PATH } = {}) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="${VOICE_NAME}">
-${OG_IMAGE_TAGS}
-${ICON_LINK}
+${OG_TAGS}
+${ICON}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(FAQS) })}</script>
 ${FONT_LINKS}
-<style>${STYLES}${EXTRA_STYLES}</style>
+<style>${CSS}</style>
 </head>
-<body>
+<body class="has-chat">
 <a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"></div>
+
 <header>
+  <input type="checkbox" id="nav-toggle" aria-label="Open navigation menu">
   <div class="wrap bar">
-    <a class="brand" href="${home}"><span class="mark" aria-hidden="true">${icon.logo}</span> ${VOICE_NAME}</a>
+    ${brand}
+    <nav class="links" aria-label="Primary">${navLinks}</nav>
     <div class="actions">
-      <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo</a>
+      <a class="btn btn-primary desktop-only" href="${CHAT_URL}">Ask for a demo</a>
+      <label class="burger" for="nav-toggle" aria-label="Toggle navigation menu"><span></span></label>
     </div>
+  </div>
+  <div class="mobile-nav">
+    <nav aria-label="Mobile">${navLinks}</nav>
+    <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
   </div>
 </header>
+
 <main id="main">
-  <div class="wrap voice-hero">
-    <span class="eyebrow">AI Lead Caller · early access</span>
-    <h1>An AI caller for the leads who asked you to call</h1>
-    <p class="lede">When someone leaves their number and asks for a call, the AI phones them for you in ${LANGUAGES}, asks your questions and sends you a short summary. You call back the ones who are ready.</p>
-    <div class="cta-row">
-      <a class="btn btn-primary btn-lg" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
-      <a class="btn btn-ghost btn-lg" href="#pricing">See prices</a>
+
+  <section class="hero cn-hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge"><span class="dot" aria-hidden="true"></span> Early access · set up with you on WhatsApp</span>
+        <h1>An AI caller for the leads <span class="hl">who asked you to call</span></h1>
+        <p class="lede">When someone leaves their number and asks for a call, the AI phones them for you in ${LANGUAGES}, asks your questions and sends you a short summary. You call back the ones who are ready.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
+          <a class="btn btn-ghost btn-lg" href="#sample">See a sample call</a>
+        </div>
+        <p class="reassure">
+          <span>${tick} ${LANGUAGES}</span>
+          <span>${tick} Pay only after your demo</span>
+          <span>${tick} Plans from ${VOICE_PLANS[0].price} a month</span>
+        </p>
+        <p class="made-by">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
+      </div>
+
+      ${heroScene()}
+    </div>
+  </section>
+  <script>${HERO_SCRIPT}</script>
+
+  <div class="facts">
+    <div class="wrap">
+      <div class="fact"><b>3 languages</b><span>${LANGUAGES}, and it can change during the call</span></div>
+      <div class="fact"><b>Your script</b><span>it asks the questions you chose and says only your facts</span></div>
+      <div class="fact"><b>Every call</b><span>ends with a short summary for you</span></div>
+      <div class="fact"><b>${VOICE_PLANS[0].price}</b><span>a month to start, with ${VOICE_PLANS[0].minutes} call minutes included</span></div>
     </div>
   </div>
-  <div class="wrap prose">
-    <section>
-      <h2>How it works</h2>
-      <ol>${STEPS.map(([t, b]) => `<li><strong>${escapeHtml(t)}.</strong> ${escapeHtml(b)}</li>`).join("")}</ol>
-    </section>
-    <section>
-      <h2>What the AI will and will not do</h2>
-      <ul>${RULES.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
-    </section>
-    <section>
-      <h2>Early access</h2>
-      <p>This product is new. We are setting up the first businesses now, one at a time, with the owner on WhatsApp. Ask for a demo first; you pay only after you have heard it and we have confirmed it fits your leads.</p>
-    </section>
-  </div>
+
+  <section id="how" style="background:var(--wash);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">The process</span>
+        <h2>How it works</h2>
+        <p class="lede">Three steps. The AI makes the first call, you make the one that matters.</p>
+      </div>
+      <div class="grid g3 flow">${stepCard("01", icon.list, STEPS[0])}${stepCard("02", icon.phone, STEPS[1])}${stepCard("03", ic.doc, STEPS[2])}
+      </div>
+    </div>
+  </section>
+
+  <section id="sample" class="demo-sec">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Sample call</span>
+        <h2>How a call goes, turn by turn</h2>
+        <p class="lede">A made-up call for a dental clinic, in all three languages. See what the AI does when it is asked the fee.</p>
+      </div>
+      ${sampleCall()}
+      <p class="note">This is a sample. The clinic, the person and the details are made up.</p>
+    </div>
+  </section>
+
+  <section id="uses">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Your business</span>
+        <h2>One caller, your questions</h2>
+        <p class="lede">Four examples of what the AI can ask. Your own script is written with you, for your business.</p>
+      </div>
+      ${useCases()}
+      <p class="note">These are examples. We write your questions with you during setup.</p>
+    </div>
+  </section>
+
+  <section id="features" style="background:var(--wash);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">What you get</span>
+        <h2>Included in every plan</h2>
+        <p class="lede">The plans differ only in how many call minutes you get each month.</p>
+      </div>
+      <div class="grid g3">${featureCard(ic.pen, "Your own call script", "Written with you: why the AI is calling, the questions it asks and the facts it may say.")}${featureCard(ic.globe, LANGUAGES, "You choose the language it starts in. It can change to another of the three during the call.")}${featureCard(ic.hash, "A phone number for the AI's calls", "Every plan comes with a number that the AI uses for your business's calls.")}${featureCard(ic.doc, "A summary of every call", "What the person needs, when they want a call back, and any question they asked you.")}${featureCard(ic.stop, "It stops when asked", "If someone says they are not interested or asks not to be called, it thanks them and ends the call.")}${featureCard(icon.chat, "Setup done with you", "We set up each business by hand, together with the owner on WhatsApp.")}
+      </div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="head">
+          <span class="eyebrow">The rules</span>
+          <h2>What the AI will and will not do</h2>
+          <p class="lede">Five rules it follows on every call, for every business.</p>
+        </div>
+        <div class="early">
+          <b>Early access</b>
+          <p>This product is new. We are setting up the first businesses now, one at a time, with the owner on WhatsApp. Ask for a demo first; you pay only after you have heard it and we have confirmed it fits your leads.</p>
+          <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo</a>
+        </div>
+      </div>
+      <div>
+        ${RULES.map((r) => `<div class="rule"><span class="ico" aria-hidden="true">${ic.shield}</span><p>${escapeHtml(r)}</p></div>`).join("\n        ")}
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" style="background:var(--wash);border-top:1px solid var(--line)">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="head">
+          <span class="eyebrow">FAQ</span>
+          <h2>Questions</h2>
+          <p class="lede">Straight answers about what ${VOICE_NAME} does and what it costs.</p>
+        </div>
+        <div class="help">
+          <b>Something else?</b>
+          <p><a href="${CHAT_URL}">Message us on WhatsApp</a>. A real person replies.</p>
+        </div>
+      </div>
+      <div>
+        ${FAQS.map(([q, a]) => `<details class="faq"><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join("")}
+      </div>
+    </div>
+  </section>
+
   <section id="pricing" class="final">
     <div class="wrap">
       <div class="head">
@@ -189,29 +843,26 @@ ${FONT_LINKS}
       <p class="assure"><span>${tick} Billed monthly</span><span>${tick} Prices in rupees</span><span>${tick} Pay only after your demo</span></p>
     </div>
   </section>
-  <div class="wrap prose">
-    <section id="faq">
-      <h2>Questions</h2>
-      ${FAQS.map(([q, a]) => `<details class="faq"><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join("")}
-    </section>
-    <section>
-      <h2>Also from us</h2>
-      <nav class="related" aria-label="Related pages">
-        <a href="${SITE_URL}/">MissedCall: turn missed calls into WhatsApp leads</a>
-      </nav>
-    </section>
-  </div>
 </main>
+
 <footer>
   <div class="wrap foot">
-    <a class="brand" href="${home}"><span class="mark" aria-hidden="true">${icon.logo}</span> ${VOICE_NAME}</a>
+    <div class="foot-about">
+      ${brand}
+      <p>An AI caller for the leads who asked you to call.</p>
+      <p class="co">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
+    </div>
     <nav aria-label="Footer">
       <a href="${home}">Home</a>
+      ${navLinks}
       <a href="${CHAT_URL}">Ask for a demo</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
     </nav>
   </div>
+  <div class="wrap"><p class="fine sister">Also from us: <a href="${SITE_URL}/">MissedCall: turn missed calls into WhatsApp leads</a>. WhatsApp is a trademark of Meta Platforms, Inc.</p></div>
 </footer>
+<a class="wa-float" href="${CHAT_URL}">${icon.chat}<span>Chat with us</span></a>
+<script>${PAGE_SCRIPT}</script>
 </body></html>`;
 }
