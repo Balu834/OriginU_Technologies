@@ -32,7 +32,7 @@ import {
   handleWhatsappTest, handleWhatsappTemplates, handleWhatsappSendTest,
 } from "./whatsappConnect.mjs";
 import { handlePrivacy, handleTerms, handleDataDeletion } from "./legal.mjs";
-import { handleRobots, handleSitemap, handleSeoPage } from "./seo.mjs";
+import { handleRobots, handleSitemap, handleSeoPage, handleVoicePage } from "./seo.mjs";
 import { handlePhoneSetupGet, handlePhoneKeyPost } from "./phoneSetup.mjs";
 import { handleForgotGet, handleForgotPost, handleResetGet, handleResetPost } from "./passwordReset.mjs";
 import { handleGoogleStart, handleGoogleCallback } from "./googleAuth.mjs";
@@ -62,6 +62,7 @@ const ROUTES = [
   ["GET", "/missed-call-text-back", handleSeoPage],
   ["GET", "/for/home-services", handleSeoPage],
   ["GET", "/for/makeup-and-events", handleSeoPage],
+  ["GET", "/ai-lead-caller", handleVoicePage],
   ["GET", "/dashboard", handleOverview],
   ["GET", "/leads", handleDashboard],
   ["GET", "/lead", handleLeadDetail],

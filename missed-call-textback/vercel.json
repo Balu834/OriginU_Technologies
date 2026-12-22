@@ -242,6 +242,10 @@
     {
       "source": "/for/makeup-and-events",
       "destination": "/api/app"
+    },
+    {
+      "source": "/ai-lead-caller",
+      "destination": "/api/app"
     }
   ]
 }

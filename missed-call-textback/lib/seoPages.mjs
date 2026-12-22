@@ -8,6 +8,7 @@
 import { escapeHtml } from "./views.mjs";
 import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, icon, jsonLd, faqData } from "./landing.mjs";
 import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
+import { VOICE_PAGE_PATH } from "./voicePage.mjs";
 
 const EXTRA_STYLES = `
   .seo-hero { padding-top:64px; padding-bottom:40px; }
@@ -158,9 +159,9 @@ export function robotsTxt() {
   ].join("\n");
 }
 
-/** The public pages worth indexing: home, the search pages, and the legal pages. */
+/** The public pages worth indexing: home, the search pages, the AI Lead Caller page, and the legal pages. */
 export function sitemapXml() {
-  const paths = ["/", ...SEO_PAGES.map((p) => p.path), "/privacy", "/terms"];
+  const paths = ["/", ...SEO_PAGES.map((p) => p.path), VOICE_PAGE_PATH, "/privacy", "/terms"];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`).join("\n")}
