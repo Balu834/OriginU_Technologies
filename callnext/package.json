@@ -1,0 +1,14 @@
+{
+  "name": "callnext",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CallNext: an AI lead caller, its website, sign-in and call dashboard",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

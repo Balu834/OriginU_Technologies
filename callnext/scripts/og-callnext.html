@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Source of og-callnext.png, the 1200x630 picture WhatsApp, Facebook, LinkedIn
+  and X show when someone shares a CallNext link. After editing, regenerate it
+  from the missed-call-textback folder with headless Chrome (or Edge):
+
+    chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=og-callnext.png scripts/og-callnext.html
+
+  The dark gradients make a large file, and WhatsApp can drop large preview
+  pictures, so the screenshot is then cut to 255 colours (about 145 KB):
+
+    python -c "from PIL import Image; Image.open('og-callnext.png').convert('RGB').quantize(255).save('og-callnext.png', optimize=True)"
+
+  No prices or plan limits here: the picture can't update when billing changes.
+  The call shown is the same made-up sample call as on the page.
+-->
+<html lang="en"><head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", "Nirmala UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #f3f4fb;
+    background:
+      radial-gradient(760px 520px at 86% 18%, rgba(191,112,255,.30) 0%, rgba(191,112,255,0) 70%),
+      radial-gradient(600px 400px at 0% 100%, rgba(191,112,255,.12) 0%, rgba(191,112,255,0) 70%),
+      linear-gradient(160deg, #1e1745 0%, #0c0a1e 70%);
+    position: relative;
+  }
+  .grid { position: absolute; inset: 0;
+          background-image: linear-gradient(rgba(245,214,255,.055) 1px, transparent 1px),
+                            linear-gradient(90deg, rgba(245,214,255,.055) 1px, transparent 1px);
+          background-size: 46px 46px; }
+
+  .left { position: absolute; left: 72px; top: 62px; width: 600px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
+  .mark { width: 52px; height: 52px; border-radius: 14px; color: #1a0429; display: grid; place-items: center;
+          background: linear-gradient(145deg, #eca0ff 0%, #9b30d9 55%, #5b1287 100%); }
+  h1 { margin-top: 42px; font-size: 58px; line-height: 1.1; font-weight: 800; letter-spacing: -1.6px; color: #fff; }
+  h1 .hl { color: #d58cff; }
+  .sub { margin-top: 24px; font-size: 27px; line-height: 1.38; color: #c3c8e2; }
+  .url { position: absolute; left: 72px; bottom: 54px; font-size: 24px; font-weight: 600; color: #eca0ff; }
+
+  .phone { position: absolute; right: 150px; top: 40px; width: 330px; height: 550px; border-radius: 40px;
+           background: linear-gradient(180deg, #251a55 0%, #0c0a1e 80%);
+           border: 2px solid rgba(236,160,255,.45);
+           box-shadow: 0 0 0 8px rgba(255,255,255,.04), 0 40px 80px -20px rgba(0,0,0,.7), 0 0 90px -20px rgba(191,112,255,.55);
+           padding: 26px 18px 0; text-align: center; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase;
+         color: #e7b8ff; border: 1px solid rgba(236,160,255,.4); border-radius: 999px; padding: 4px 13px; }
+  .orb { width: 92px; height: 92px; border-radius: 50%; margin: 18px auto 12px; display: grid; place-items: center; color: #1a0429;
+         background: radial-gradient(circle at 35% 28%, #fbeaff, #d58cff 38%, #9b30d9 72%, #5b1287);
+         box-shadow: 0 0 0 9px rgba(191,112,255,.14), 0 0 0 20px rgba(191,112,255,.07); }
+  .who { font-size: 23px; font-weight: 700; color: #fff; }
+  .for { font-size: 16px; color: #b9bfdc; margin-top: 2px; }
+  .eq { display: flex; gap: 5px; justify-content: center; align-items: center; height: 36px; margin: 14px 0 12px; }
+  .eq i { display: block; width: 5px; border-radius: 3px; background: linear-gradient(180deg, #fbeaff, #bf70ff); }
+  .line { font-size: 17px; line-height: 1.4; padding: 9px 13px; border-radius: 14px; text-align: left; margin-top: 10px; }
+  .ai { background: rgba(191,112,255,.16); border: 1px solid rgba(236,160,255,.34); border-top-left-radius: 4px; margin-right: 34px; }
+  .them { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); border-top-right-radius: 4px; margin-left: 70px; color: #fff; }
+
+  .card { position: absolute; right: 44px; bottom: 54px; width: 262px; background: #fff; color: #0d1020; border-radius: 20px;
+          padding: 18px 20px; box-shadow: 0 30px 60px -16px rgba(0,0,0,.65), 0 0 0 1px rgba(138,31,196,.2); }
+  .card .top { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 700; }
+  .pill { background: #f6eaff; color: #8a1fc4; font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
+  .card .row { display: flex; gap: 12px; margin-top: 9px; font-size: 17px; }
+  .card .row span { width: 54px; color: #5a6078; font-size: 14px; padding-top: 2px; }
+  .card .row b { font-weight: 600; }
+
+  .langs { position: absolute; right: 44px; top: 86px; display: flex; flex-direction: column; gap: 8px; padding: 12px;
+           border-radius: 20px; background: rgba(12,10,30,.9); border: 1px solid rgba(236,160,255,.4);
+           box-shadow: 0 24px 50px -18px rgba(0,0,0,.6); }
+  .langs span { font-size: 18px; font-weight: 600; padding: 5px 18px; border-radius: 999px; background: rgba(255,255,255,.09); text-align: center; }
+  .langs span.on { background: linear-gradient(180deg, #d58cff, #9b30d9); color: #1a0429; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+
+  <div class="left">
+    <div class="brand">
+      <span class="mark">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>
+      </span>
+      CallNext
+    </div>
+    <h1>You get leads. <span class="hl">The AI calls them all.</span></h1>
+    <p class="sub">It phones them in Telugu, Hindi or English and sends you a summary of each call.</p>
+  </div>
+  <div class="url">callnext.originutech.in</div>
+
+  <div class="phone">
+    <span class="tag">Sample call</span>
+    <div class="orb">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>
+    </div>
+    <div class="who">Calling Ravi</div>
+    <div class="for">for City Dental Clinic</div>
+    <div class="eq"><i style="height:12px"></i><i style="height:26px"></i><i style="height:18px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:30px"></i><i style="height:14px"></i><i style="height:27px"></i><i style="height:11px"></i></div>
+    <div class="line ai" lang="te">మీకు ఏ సమస్య ఉంది?</div>
+    <div class="line them" lang="te">పంటి నొప్పి ఉంది.</div>
+  </div>
+
+  <div class="langs"><span class="on" lang="te">తెలుగు</span><span lang="hi">हिन्दी</span><span>English</span></div>
+
+  <div class="card">
+    <div class="top">Call summary <span class="pill">Interested</span></div>
+    <div class="row"><span>Need</span><b>Tooth pain</b></div>
+    <div class="row"><span>Time</span><b>Tomorrow evening</b></div>
+  </div>
+</body></html>
