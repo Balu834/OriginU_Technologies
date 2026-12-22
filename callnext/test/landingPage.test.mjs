@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { dispatch } from "../routes/router.mjs";
 import { CHAT_GREETING } from "../lib/support.mjs";
 import { VOICE_PAGE_PATH, VOICE_PLANS, VOICE_EXTRA_MINUTE, VOICE_NAME, VOICE_URL } from "../lib/landingPage.mjs";
+import { CALL_LANGUAGES } from "../lib/languages.mjs";
+import { SEARCH_PAGES } from "../lib/searchPages.mjs";
 
 const quietly = async (fn) => {
   const original = console.log;
@@ -73,7 +75,7 @@ test("its FAQ is also valid FAQPage structured data", async () => {
 
 test("it uses the words people search for: in the title, the description, a heading and the FAQ", async () => {
   const html = await pageHtml();
-  assert.match(html.match(/<title>(.*?)<\/title>/)[1], /AI Calling Agent/);
+  assert.equal(html.match(/<title>(.*?)<\/title>/)[1], `${VOICE_NAME}: AI Calling Agent in 11 Indian Languages`);
   assert.match(html.match(/<meta name="description" content="([^"]*)">/)[1], /AI calling agent for businesses in India/);
   assert.ok(html.includes('<h2>How the AI calling agent <span class="it">works</span></h2>'));
   assert.ok(html.includes("<summary>Is CallNext an AI calling agent or an AI voice agent?</summary>"));
@@ -110,9 +112,12 @@ test("the home page links to log in, in the menu and in the footer", async () =>
   assert.equal(html.match(/href="\/login"/g)?.length, 3);
 });
 
-test("search engines get the home page and are kept off the private pages", async () => {
+test("search engines get the home page and every search page, and are kept off the private pages", async () => {
   const sitemap = await get("/sitemap.xml");
-  assert.deepEqual([...sitemap.rawText.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]), [`${VOICE_URL}/`]);
+  assert.deepEqual(
+    [...sitemap.rawText.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]),
+    [`${VOICE_URL}/`, ...SEARCH_PAGES.map((page) => `${VOICE_URL}${page.path}`)],
+  );
   const robots = (await get("/robots.txt")).rawText;
   assert.ok(robots.includes(`Sitemap: ${VOICE_URL}/sitemap.xml`));
   for (const path of ["/dashboard", "/call", "/login", "/webhook"]) assert.ok(robots.includes(`Disallow: ${path}\n`), path);
@@ -186,11 +191,11 @@ test("the headline keeps its words in one h1, with the second phrase in the acce
   assert.match(html, /<div class="wave" aria-hidden="true"><i style="--h:\d+px;/);
 });
 
-test("the greetings strip shows only the three languages the caller speaks, and hides its repeat", async () => {
+test("the greetings strip shows only the languages the caller speaks, and hides its repeat", async () => {
   const html = await pageHtml();
   const strip = html.match(/<div class="greet">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)[0];
   const tracks = strip.match(/<div class="greet-track"[^>]*>/g);
   assert.deepEqual(tracks, ['<div class="greet-track">', '<div class="greet-track" aria-hidden="true">']);
   const names = new Set([...strip.matchAll(/<small>(.*?)<\/small>/g)].map((m) => m[1]));
-  assert.deepEqual([...names].sort(), ["English", "Hindi", "Telugu"]);
+  assert.deepEqual([...names].sort(), CALL_LANGUAGES.map((l) => l.name).sort());
 });

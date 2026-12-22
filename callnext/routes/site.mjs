@@ -1,8 +1,9 @@
 /**
- * The public pages: the home page, Privacy, Terms, the "chat with us" link,
- * and the two files search engines read.
+ * The public pages: the home page, the search pages, Privacy, Terms, the
+ * "chat with us" link, and the two files search engines read.
  */
 import { voicePage, VOICE_URL } from "../lib/landingPage.mjs";
+import { SEARCH_PAGES, MORE_PAGES, searchPage } from "../lib/searchPages.mjs";
 import { privacyPage, termsPage } from "../lib/legalPages.mjs";
 import { withAnalytics } from "../lib/analytics.mjs";
 import { contactLink } from "../lib/support.mjs";
@@ -12,7 +13,16 @@ import { log } from "../lib/logger.mjs";
 const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800";
 const publicPage = (html) => ({ status: 200, headers: { "Cache-Control": PUBLIC_PAGE_CACHE }, html });
 
-export const handleHome = (ctx, deps) => publicPage(withAnalytics(voicePage(), deps.config));
+export const handleHome = (ctx, deps) => publicPage(withAnalytics(voicePage({ more: MORE_PAGES }), deps.config));
+
+/** The addresses of the search pages, for the router. */
+export const SEARCH_PAGE_PATHS = SEARCH_PAGES.map((page) => page.path);
+
+/** A search page. The router only sends its own addresses here, so the page is always found. */
+export function handleSearchPage(ctx, deps) {
+  const page = SEARCH_PAGES.find((p) => p.path === ctx.pathname);
+  return publicPage(withAnalytics(searchPage(page), deps.config));
+}
 export const handlePrivacy = (ctx, deps) => publicPage(privacyPage({ supportEmail: deps.config.SUPPORT_EMAIL }));
 export const handleTerms = (ctx, deps) => publicPage(termsPage({ supportEmail: deps.config.SUPPORT_EMAIL }));
 
@@ -46,6 +56,7 @@ export function handleSitemap() {
     rawText: `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${VOICE_URL}/</loc></url>
+${SEARCH_PAGE_PATHS.map((path) => `  <url><loc>${VOICE_URL}${path}</loc></url>`).join("\n")}
 </urlset>
 `,
   };
