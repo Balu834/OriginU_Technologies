@@ -6,8 +6,8 @@
  * It is in early access: each business is set up by hand, and the page says
  * so. Every statement here has to stay true of what we can deliver today.
  * In particular the page never states a response time, a result, a customer
- * or a number of calls, and it says plainly who the AI may call: only
- * people who gave the business their number and asked to be contacted.
+ * or a number of calls, and it says plainly who the AI may call: the leads
+ * the business collected itself, never bought lists or strangers.
  *
  * The call shown in the hero and in the "sample call" panel is made up, and
  * both are labelled as a sample. The AI's lines in it follow the same rules
@@ -41,16 +41,16 @@ const COMPANY_URL = "https://originutech.in/";
 const LANGUAGES = "Telugu, Hindi or English";
 
 const TITLE = `${VOICE_NAME}: AI Lead Caller for Your Business`;
-const DESCRIPTION = `${VOICE_NAME} is an AI caller that phones the people who asked you to call, in ${LANGUAGES}, and sends you a summary of each call. From ${VOICE_PLANS[0].price} a month.`;
+const DESCRIPTION = `${VOICE_NAME} is an AI caller that phones all your leads in ${LANGUAGES} and sends you a summary of each call. From ${VOICE_PLANS[0].price} a month.`;
 
 const STEPS = [
-  ["A lead asks you to call", "Someone fills your form, replies to your ad or sends an enquiry, and leaves their number."],
+  ["Your leads come in", "New enquiries, ad leads, old leads and past customers: everyone whose number your business collected."],
   ["The AI calls them for you", `It says it is calling for your business, speaks in ${LANGUAGES}, and asks the few questions you chose.`],
   ["You get a short summary", "What they need, their area and when they want a call back. You call the ones who are ready."],
 ];
 
 const RULES = [
-  "It calls only people who gave you their number and asked to be contacted. No bought lists, no strangers.",
+  "It calls the leads your business collected: enquiries, ad leads, old leads and past customers. No bought lists, no strangers.",
   "It never says it is a human. If someone asks, it says truthfully that it is an AI assistant.",
   "It says only the facts you give us. It does not invent prices, offers or promises.",
   "It never asks for an OTP, a password, card or bank details, and never takes payment on a call.",
@@ -72,7 +72,7 @@ const FAQS = [
   ],
   [
     "Who does the AI call?",
-    "Only people who gave your business their number and asked to be contacted, for example through a form, an ad or an enquiry. It is not for cold calling, and we do not call lists of strangers.",
+    "All the leads your business collected itself: new enquiries, people who filled a form or replied to an ad, old leads and past customers. It is not for bought lists, and we do not call strangers.",
   ],
   [
     "Which languages does it speak?",
@@ -183,6 +183,121 @@ const EXTRA_STYLES = `
     }
     @keyframes cn-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
   }
+
+  /* ---------- Hero: words on the left, the call scene beside them on the first screen ---------- */
+  .cn-hero {
+    color:var(--ink); padding:50px 0 64px;
+    background:
+      radial-gradient(ellipse 46% 62% at 76% 44%, rgba(37,211,102,.20), transparent 70%),
+      radial-gradient(ellipse 40% 45% at 4% 0%, rgba(37,211,102,.12), transparent 70%),
+      var(--bg);
+  }
+  .cn-hero::before { opacity:1; background-image:radial-gradient(rgba(11,21,17,.10) 1px, transparent 1.5px); background-size:26px 26px; }
+  /* The floor: the grid that runs back to the horizon under the phone. */
+  .cn-hero::after { opacity:.6; height:38%; }
+  .cn-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); gap:44px; align-items:center; }
+  .cn-top { position:relative; z-index:2; }
+  .cn-hero h1 { color:var(--ink); font-size:clamp(36px,4.7vw,68px); line-height:1.04; letter-spacing:-.045em; text-wrap:balance; }
+  /* The accent phrase: an italic serif in the brand colour, in the hero and in each section heading. */
+  .it { font-family:"Fraunces",Georgia,"Times New Roman",serif; font-style:italic; font-weight:500;
+        letter-spacing:-.02em; color:var(--accent); }
+  .cn-hero h1 .it { display:block; font-size:1.06em; padding-bottom:.1em; text-wrap:balance; }
+  .demo-sec .it, .final .it { color:var(--accent-bright); }
+  .cn-hero p.lede { color:var(--muted); max-width:56ch; margin-top:24px; }
+  .cn-hero .reassure { color:var(--muted); }
+  .cn-hero .tick { color:var(--accent); }
+  .cn-hero .badge { color:var(--accent); background:var(--accent-soft);
+                    border-color:color-mix(in srgb, var(--accent) 24%, transparent); }
+  .cn-hero .btn-primary {
+    background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff) 0%, var(--accent) 100%); color:var(--accent-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 14px 34px -12px color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+  .cn-hero .btn-primary:hover { background:var(--accent-deep); }
+  .cn-hero .btn-ghost { background:var(--card); color:var(--ink); border-color:var(--line); }
+  .cn-hero .btn-ghost:hover { background:var(--card); color:var(--accent);
+                              border-color:color-mix(in srgb, var(--accent) 40%, var(--line)); }
+  .cn-hero .made-by { border-top:0; padding-top:0; margin-top:26px; color:var(--muted); }
+  .cn-hero .made-by a { color:var(--ink); }
+
+  /* The scene keeps turning a little, and its cards float, so the first screen is never still. */
+  .scene { position:relative; }
+  .cn-hero .mock { --sc:.84; margin-right:0; animation:cn-sway 9s ease-in-out infinite; }
+  .cn-hero .f-alert { right:-116px; }
+  @keyframes cn-sway { 0%, 100% { rotate:0 1 0 -3deg; } 50% { rotate:0 1 0 4deg; } }
+  @keyframes cn-bob { 50% { translate:0 -9px; } }
+  .cn-hero .stage.go .float, .cn-hero .stage.go .leadcard {
+    animation-name:scene-drop, cn-bob; animation-duration:.65s, 6s; animation-iteration-count:1, infinite;
+    animation-timing-function:cubic-bezier(.2,.9,.3,1.15), ease-in-out; animation-fill-mode:both, none;
+  }
+  .cn-hero .stage.go .f-lang { animation-duration:.65s, 7.2s; }
+  .cn-hero .stage.go .f-alert { animation-duration:.65s, 5.4s; }
+  .cn-hero .stage.go .leadcard { animation-duration:.65s, 6.6s; }
+  @media (min-width: 1280px) { .cn-hero .mock { --sc:.94; } .cn-hero .f-alert { right:-168px; } }
+  /* A big monitor: more room for both the words and the scene. */
+  @media (min-width: 1500px) { .cn-grid { max-width:1300px; } .cn-hero h1 { font-size:74px; } .cn-hero .mock { --sc:1; } }
+  /* A short laptop screen: a smaller scene, so the whole phone still shows without scrolling. */
+  @media (min-width: 1001px) and (max-height: 860px) { .cn-hero { padding-top:30px; } .cn-hero .mock { --sc:.84; } }
+  @media (min-width: 1001px) and (max-height: 760px) { .cn-hero .mock { --sc:.76; } }
+  @media (max-width: 1000px) {
+    .cn-hero { text-align:center; padding:60px 0 56px; }
+    .cn-grid { grid-template-columns:1fr; gap:36px; }
+    .cn-top { max-width:760px; margin:0 auto; }
+    .cn-hero p.lede { margin-left:auto; margin-right:auto; }
+    .cn-hero .cta-row, .cn-hero .reassure { justify-content:center; }
+    .cn-hero .mock { --sc:1; }
+    .cn-hero .f-alert { right:-178px; }
+    .scene { padding-bottom:60px; }
+  }
+  @media (max-width: 720px) { .cn-hero .mock { --sc:.8; } }
+  @media (max-width: 560px) {
+    .cn-hero { padding-top:44px; } .cn-hero .mock { --sc:1; } .cn-hero .f-alert { right:-16px; } .scene { padding-bottom:0; }
+  }
+
+  /* The sound-wave band stands behind the phone in the same 3D space, so it turns with the scene. */
+  .wave {
+    position:absolute; left:50%; top:46%; width:1500px; height:300px; margin:-150px 0 0 -750px;
+    display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+    transform:translateZ(-180px);
+    -webkit-mask-image:linear-gradient(90deg, transparent 12%, #000 30%, #000 70%, transparent 88%);
+    mask-image:linear-gradient(90deg, transparent 12%, #000 30%, #000 70%, transparent 88%);
+  }
+  /* Beside the words, the band fades out before it reaches them. */
+  @media (min-width: 1001px) {
+    .wave { -webkit-mask-image:linear-gradient(90deg, transparent 27%, #000 40%, #000 84%, transparent 100%);
+            mask-image:linear-gradient(90deg, transparent 27%, #000 40%, #000 84%, transparent 100%); }
+  }
+  .wave i {
+    display:block; flex:none; width:9px; height:var(--h); border-radius:999px; opacity:var(--o);
+    background:linear-gradient(180deg, #5df0a0, #25d366 55%, #12a86b);
+    animation:cn-wave var(--d) ease-in-out var(--l) infinite alternate;
+  }
+  @keyframes cn-wave { from { transform:scaleY(.38); } }
+  @media (max-width: 900px) { .wave i:nth-child(2n) { display:none; } }
+  @media (max-width: 560px) { .wave { height:220px; top:38%; } .wave i { width:7px; } }
+
+  /* ---------- The three languages, passing by ---------- */
+  .greet { padding:30px 0 34px; background:var(--card); border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+           overflow:hidden; text-align:center; }
+  .greet > p { font-size:13.5px; color:var(--muted); margin-bottom:16px; }
+  .greet-run { display:flex; overflow:hidden;
+               -webkit-mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+               mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .greet-track { display:flex; flex:none; align-items:baseline; gap:64px; padding-right:64px;
+                 animation:cn-marquee 44s linear infinite; }
+  .greet-run:hover .greet-track { animation-play-state:paused; }
+  .greet-track span { display:inline-flex; align-items:baseline; gap:10px; white-space:nowrap; }
+  .greet-track b { font-family:var(--display); font-weight:600; font-size:clamp(21px,2.5vw,31px); letter-spacing:-.02em; }
+  .greet-track small { font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  @keyframes cn-marquee { to { transform:translateX(-100%); } }
+
+  /* A glowing dot runs along the line that joins the three steps. */
+  .flow::after {
+    content:""; position:absolute; top:48px; left:6%; width:10px; height:10px; border-radius:50%;
+    background:#25d366; box-shadow:0 0 0 5px rgba(37,211,102,.18), 0 0 18px 4px rgba(37,211,102,.5);
+    animation:cn-run 4.5s cubic-bezier(.5,0,.5,1) infinite;
+  }
+  @keyframes cn-run { from { left:6%; opacity:0; } 8%, 92% { opacity:1; } to { left:calc(94% - 10px); opacity:0; } }
+  @media (max-width: 1080px) { .flow::after { display:none; } }
 
   /* ---------- Hero scene: a phone on a live call ---------- */
   .brand .mark.cn { background:linear-gradient(145deg, #5df0a0 0%, #12a86b 50%, #075e41 100%); }
@@ -347,7 +462,7 @@ const EXTRA_STYLES = `
     .c-bar { flex-wrap:wrap; gap:8px 12px; }
   }
 
-  /* ---------- Examples by kind of business ---------- */
+  /* ---------- Examples by kind of business: words on the left, a sample card on a dotted panel ---------- */
   .use-tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:28px; }
   .use-tabs label {
     display:inline-flex; align-items:center; gap:9px; cursor:pointer; padding:11px 18px; border-radius:999px;
@@ -360,25 +475,40 @@ const EXTRA_STYLES = `
   }
   ${uses((i) => `#use-${i}:focus-visible ~ .use-tabs [for="use-${i}"]`)} { outline:2px solid var(--accent); outline-offset:3px; }
   .use {
-    display:none; grid-template-columns:1fr 1.2fr 1fr; max-width:1040px; margin:0 auto; overflow:hidden;
+    display:none; grid-template-columns:1fr 1.05fr; max-width:1040px; margin:0 auto; overflow:hidden; text-align:left;
     background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
     transform-origin:50% 0; animation:cn-flip .5s cubic-bezier(.2,.8,.3,1) both;
   }
   ${uses((i) => `#use-${i}:checked ~ .use[data-use="${i}"]`)} { display:grid; }
-  .use-step { padding:28px 26px; border-left:1px solid var(--line); }
-  .use-step:first-child { border-left:0; }
-  .use-step small { display:block; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.14em;
-                    text-transform:uppercase; color:var(--accent); margin-bottom:12px; }
-  .use-step p { font-size:15.5px; line-height:1.55; }
-  .use-step.ask { background:var(--wash); }
-  .use-step ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
-  .use-step li { align-self:flex-start; font-size:14.5px; line-height:1.4; padding:9px 14px; border-radius:14px;
+  .use-text { padding:36px 34px; display:flex; flex-direction:column; justify-content:center; gap:22px; }
+  .use-text h3 { font-family:var(--display); font-size:26px; letter-spacing:-.03em; }
+  .use-text small { display:block; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.14em;
+                    text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+  .use-text p { font-size:15.5px; line-height:1.55; }
+  .use-panel {
+    padding:36px 28px; display:grid; place-items:center; border-left:1px solid var(--line); perspective:900px;
+    background-color:var(--wash); background-size:18px 18px;
+    background-image:radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.5px);
+  }
+  .use-card {
+    width:min(100%, 360px); background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px;
+    box-shadow:var(--shadow-lg); transform:rotateY(-8deg) rotateX(3deg); transition:transform .45s ease;
+  }
+  .use:hover .use-card { transform:none; }
+  .use-card-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;
+                  font-size:13px; font-weight:650; color:var(--muted); }
+  .use-card-top span:first-child { display:inline-flex; align-items:center; gap:8px; }
+  .use-card ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
+  .use-card li { align-self:flex-start; font-size:14.5px; line-height:1.4; padding:9px 14px; border-radius:14px;
                  border-top-left-radius:4px; background:var(--accent-soft);
-                 border:1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+                 border:1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+                 animation:scene-pop .4s ease-out calc(.35s + var(--i) * .28s) both; }
+  .use-card-out { display:flex; align-items:center; gap:8px; margin-top:14px; padding-top:12px;
+                  border-top:1px dashed var(--line); font-size:13px; font-weight:650; color:var(--accent); }
   @media (max-width: 820px) {
     .use { grid-template-columns:1fr; }
-    .use-step { border-left:0; border-top:1px solid var(--line); padding:22px 20px; }
-    .use-step:first-child { border-top:0; }
+    .use-text { padding:26px 22px; }
+    .use-panel { border-left:0; border-top:1px solid var(--line); padding:26px 18px; }
   }
 
   /* ---------- Rules, early access, plans ---------- */
@@ -405,8 +535,13 @@ const EXTRA_STYLES = `
   .sister a { color:var(--accent); font-weight:650; }
 
   /* Cards lean toward the pointer; the script sets the angles and adds the class. */
-  .tilt { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); }
-  .tilt:hover { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.015); }
+  .tilt { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--arc,0deg))); }
+  .tilt:hover { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--arc,0deg))) scale(1.015); }
+  /* On wide screens the cards of a row stand on a gentle curve, like a wall that bends towards you. */
+  @media (min-width: 1081px) {
+    .flow .card:nth-child(1), #features .card:nth-child(3n+1), .price-grid.three .plan:nth-child(1) { --arc:7deg; }
+    .flow .card:nth-child(3), #features .card:nth-child(3n), .price-grid.three .plan:nth-child(3) { --arc:-7deg; }
+  }
   .tilt::after {
     content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .2s ease;
     background:radial-gradient(260px circle at var(--gx,50%) var(--gy,50%), rgba(93,240,160,.17), transparent 70%);
@@ -414,7 +549,7 @@ const EXTRA_STYLES = `
   .tilt:hover::after { opacity:1; }
 
   @supports (animation-timeline: view()) {
-    .rule, .plan, .early, .use-tabs {
+    .rule, .plan, .early, .use-tabs, .greet-run {
       animation:tip-in linear backwards; animation-timeline:view(); animation-range:entry 0% entry 55%;
     }
     .console { animation:lay-flat linear backwards; animation-timeline:view(); animation-range:entry 0% cover 30%; }
@@ -422,10 +557,10 @@ const EXTRA_STYLES = `
 `;
 
 /**
- * CallNext wears the shared layout in its own colours: warm orange on
- * midnight blue, where MissedCall is green. The other AI calling sites are
- * white with black buttons and a blue, violet or teal accent, so a warm
- * colour on a dark page is the one none of them uses.
+ * CallNext wears the shared layout in its own colours: a red-leaning purple
+ * with pink highlights on a light page, and deep indigo for the dark
+ * sections, where MissedCall is green. Another calling product uses a
+ * blue-violet (#5e17eb); this purple is kept clearly apart from that shade.
  *
  * Each pair is [MissedCall's colour, CallNext's]. The rgb triplets cover the
  * rgba() glows. The styles above are written in MissedCall's colours too and
@@ -433,14 +568,14 @@ const EXTRA_STYLES = `
  */
 const PALETTE = [
   // The brand colour, from pale to deep.
-  ["37,211,102", "255,138,31"], ["93,240,160", "255,196,107"], ["182,247,207", "255,224,178"], ["12,127,87", "194,65,12"],
-  ["#d6ffe6", "#fff3dc"], ["#bff3d6", "#ffe3c2"], ["#b6f7cf", "#ffe0b2"], ["#8fe9bb", "#ffcf99"], ["#8ff0b8", "#ffcf99"],
-  ["#5df0a0", "#ffc46b"], ["#4be38e", "#ffa63d"], ["#2ee07a", "#ffa63d"], ["#25d366", "#ff8a1f"], ["#1fbf62", "#f97316"],
-  ["#12a86b", "#f97316"], ["#0c7f57", "#c2410c"], ["#086444", "#9a3412"], ["#075e41", "#9a3412"], ["#e1f4ea", "#fff1e3"],
+  ["37,211,102", "191,112,255"], ["93,240,160", "236,160,255"], ["182,247,207", "245,214,255"], ["12,127,87", "138,31,196"],
+  ["#d6ffe6", "#fbeaff"], ["#bff3d6", "#f3d9ff"], ["#b6f7cf", "#f5d6ff"], ["#8fe9bb", "#e7b8ff"], ["#8ff0b8", "#e7b8ff"],
+  ["#5df0a0", "#eca0ff"], ["#4be38e", "#d58cff"], ["#2ee07a", "#d58cff"], ["#25d366", "#bf70ff"], ["#1fbf62", "#a855f7"],
+  ["#12a86b", "#9b30d9"], ["#0c7f57", "#8a1fc4"], ["#086444", "#5b1287"], ["#075e41", "#5b1287"], ["#e1f4ea", "#f6eaff"],
   // The same in dark mode.
-  ["#2fc98a", "#ff9a3d"], ["#1fa86f", "#f97316"], ["#12281e", "#2a1a10"], ["#04150e", "#1c0d02"],
+  ["#2fc98a", "#cf8cff"], ["#1fa86f", "#bf70ff"], ["#12281e", "#24123a"], ["#04150e", "#1a0429"],
   // Text on the bright colour, and the night sections.
-  ["#03170c", "#1c0d02"], ["#04130d", "#0a0e1c"], ["#071d15", "#121735"], ["#07261b", "#171d42"], ["4,19,13", "10,14,28"],
+  ["#03170c", "#1a0429"], ["#04130d", "#0c0a1e"], ["#071d15", "#171236"], ["#07261b", "#1e1745"], ["4,19,13", "12,10,30"],
   ["#f2f8f5", "#f1f2fa"], ["#eafff3", "#f3f4fb"], ["#dff7ea", "#eceef8"], ["#dbe8e1", "#dfe2f2"], ["#d7efe3", "#dfe2f2"],
   ["#9fd9bb", "#b9bfdc"], ["#9fb6ab", "#9aa3c0"],
   // The greys, which lean green on MissedCall and blue here.
@@ -466,7 +601,7 @@ const WHATSAPP_STYLES = `
 const CSS = recolor(STYLES + EXTRA_STYLES) + WHATSAPP_STYLES;
 
 /** The browser-tab icon, drawn here so the page needs no file of its own. */
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M16 28v8M24 20v24M32 13v38M40 22v20M48 28v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eca0ff"/><stop offset=".5" stop-color="#9b30d9"/><stop offset="1" stop-color="#5b1287"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M16 28v8M24 20v24M32 13v38M40 22v20M48 28v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
 const ICON = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(ICON_SVG)}">`;
 
 const tick = `<span class="tick" aria-hidden="true">✓</span>`;
@@ -521,7 +656,7 @@ if(btn&&!still){
 }
 
 if(!still&&matchMedia('(hover: hover) and (pointer: fine)').matches){
-  [].forEach.call(document.querySelectorAll('.plan, #features .card'),function(el){
+  [].forEach.call(document.querySelectorAll('.plan, #features .card, #how .card'),function(el){
     el.classList.add('tilt');
     el.addEventListener('pointermove',function(ev){
       var r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
@@ -564,10 +699,11 @@ function heroScene() {
   const bars = [.35, .7, .5, .95, .6, .85, .4, .75, .3];
   return `<div class="stage">
         <div class="mock" role="img"
-             aria-label="Sample call: a new enquiry comes in, ${VOICE_NAME} phones the person in Telugu and asks what they need, and a call summary is ready for the owner.">
+             aria-label="Sample call: a new lead comes in, ${VOICE_NAME} phones the person in Telugu and asks what they need, and a call summary is ready for the owner.">
+          <div class="wave" aria-hidden="true">${waveBars()}</div>
           <div class="float f-call" aria-hidden="true">
             <span class="fi">${icon.list}</span>
-            <span><b>New enquiry</b><small>Website form · just now</small></span>
+            <span><b>New lead</b><small>Website form · just now</small></span>
           </div>
           <div class="float f-lang" aria-hidden="true">
             <span class="on" lang="te">తెలుగు</span><span lang="hi">हिन्दी</span><span>English</span>
@@ -655,11 +791,49 @@ function useCases() {
         ${USE_CASES.map((_, i) => `<input type="radio" name="use" id="use-${i}"${i ? "" : " checked"}>`).join("")}
         <div class="use-tabs">${USE_CASES.map((u, i) => `<label for="use-${i}">${USE_ICONS[i]} ${escapeHtml(u.label)}</label>`).join("")}</div>
         ${USE_CASES.map((u, i) => `<article class="use" data-use="${i}">
-          <div class="use-step"><small>01 · The lead</small><p>${escapeHtml(u.from)}</p></div>
-          <div class="use-step ask"><small>02 · The AI asks</small><ul>${u.asks.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul></div>
-          <div class="use-step"><small>03 · You get</small><p>${escapeHtml(u.gets)}</p></div>
+          <div class="use-text">
+            <h3>${escapeHtml(u.label)}</h3>
+            <div><small>The lead</small><p>${escapeHtml(u.from)}</p></div>
+            <div><small>You get</small><p>${escapeHtml(u.gets)}</p></div>
+          </div>
+          <div class="use-panel">
+            <div class="use-card">
+              <div class="use-card-top"><span>${icon.phone} The AI asks</span><span class="pill">Example</span></div>
+              <ul>${u.asks.map((q, n) => `<li style="--i:${n}">${escapeHtml(q)}</li>`).join("")}</ul>
+              <div class="use-card-out">${tick} Then a short summary for you</div>
+            </div>
+          </div>
         </article>`).join("\n        ")}
       </div>`;
+}
+
+/** The sound-wave band behind the hero's phone: bars tallest in the middle, each moving at its own pace. */
+function waveBars(count = 72) {
+  return Array.from({ length: count }, (_, i) => {
+    const x = (i - (count - 1) / 2) / ((count - 1) / 2);
+    const swell = Math.cos((x * Math.PI) / 2) ** 1.3;
+    const ripple = 0.5 + 0.5 * Math.abs(Math.sin(i * 1.7) + Math.sin(i * 0.63)) / 2;
+    const h = Math.round(26 + 250 * swell * ripple);
+    const o = (0.22 + 0.5 * swell).toFixed(2);
+    return `<i style="--h:${h}px;--o:${o};--d:${(0.8 + ((i * 37) % 7) * 0.13).toFixed(2)}s;--l:-${(((i * 53) % 10) * 0.11).toFixed(2)}s"></i>`;
+  }).join("");
+}
+
+/** A few of the call's phrases in each language, for the strip that scrolls under the hero. */
+const GREETINGS = [
+  ["te", "నమస్తే", "Telugu"], ["hi", "नमस्ते", "Hindi"], ["en", "Hello", "English"],
+  ["te", "మీకు ఏ సమస్య ఉంది?", "Telugu"], ["hi", "आपको क्या परेशानी है?", "Hindi"], ["en", "What do you need help with?", "English"],
+  ["te", "ధన్యవాదాలు", "Telugu"], ["hi", "धन्यवाद", "Hindi"], ["en", "Thank you", "English"],
+];
+
+function greetings() {
+  const track = (hidden) => `<div class="greet-track"${hidden ? ' aria-hidden="true"' : ""}>${GREETINGS.map(
+    ([lang, text, name]) => `<span><b lang="${lang}">${text}</b><small>${name}</small></span>`,
+  ).join("")}</div>`;
+  return `<div class="greet">
+    <p>Speaks to your leads in ${LANGUAGES}</p>
+    <div class="greet-run">${track(false)}${track(true)}</div>
+  </div>`;
 }
 
 /** `home` is where the name in the header leads: "/" on the product's own address. */
@@ -684,6 +858,7 @@ ${OG_TAGS}
 ${ICON}
 <script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(FAQS) })}</script>
 ${FONT_LINKS}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap">
 <style>${CSS}</style>
 </head>
 <body class="has-chat">
@@ -709,11 +884,11 @@ ${FONT_LINKS}
 <main id="main">
 
   <section class="hero cn-hero" id="top">
-    <div class="wrap hero-grid">
-      <div>
+    <div class="wrap cn-grid">
+      <div class="cn-top">
         <span class="badge"><span class="dot" aria-hidden="true"></span> Early access · set up with you on WhatsApp</span>
-        <h1>An AI caller for the leads <span class="hl">who asked you to call</span></h1>
-        <p class="lede">When someone leaves their number and asks for a call, the AI phones them for you in ${LANGUAGES}, asks your questions and sends you a short summary. You call back the ones who are ready.</p>
+        <h1>You get leads. <span class="it">The AI calls them all.</span></h1>
+        <p class="lede">New enquiries, ad leads, old leads and past customers: the AI phones them all for you in ${LANGUAGES}, asks your questions and sends you a short summary. You call back the ones who are ready.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
           <a class="btn btn-ghost btn-lg" href="#sample">See a sample call</a>
@@ -725,11 +900,14 @@ ${FONT_LINKS}
         </p>
         <p class="made-by">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
       </div>
-
-      ${heroScene()}
+      <div class="scene">
+        ${heroScene()}
+      </div>
     </div>
   </section>
   <script>${HERO_SCRIPT}</script>
+
+  ${greetings()}
 
   <div class="facts">
     <div class="wrap">
@@ -744,7 +922,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">The process</span>
-        <h2>How it works</h2>
+        <h2>How it <span class="it">works</span></h2>
         <p class="lede">Three steps. The AI makes the first call, you make the one that matters.</p>
       </div>
       <div class="grid g3 flow">${stepCard("01", icon.list, STEPS[0])}${stepCard("02", icon.phone, STEPS[1])}${stepCard("03", ic.doc, STEPS[2])}
@@ -756,7 +934,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Sample call</span>
-        <h2>How a call goes, turn by turn</h2>
+        <h2>How a call goes, <span class="it">turn by turn</span></h2>
         <p class="lede">A made-up call for a dental clinic, in all three languages. See what the AI does when it is asked the fee.</p>
       </div>
       ${sampleCall()}
@@ -768,7 +946,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Your business</span>
-        <h2>One caller, your questions</h2>
+        <h2>One caller, <span class="it">your questions</span></h2>
         <p class="lede">Four examples of what the AI can ask. Your own script is written with you, for your business.</p>
       </div>
       ${useCases()}
@@ -780,7 +958,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">What you get</span>
-        <h2>Included in every plan</h2>
+        <h2>Included in <span class="it">every plan</span></h2>
         <p class="lede">The plans differ only in how many call minutes you get each month.</p>
       </div>
       <div class="grid g3">${featureCard(ic.pen, "Your own call script", "Written with you: why the AI is calling, the questions it asks and the facts it may say.")}${featureCard(ic.globe, LANGUAGES, "You choose the language it starts in. It can change to another of the three during the call.")}${featureCard(ic.hash, "A phone number for the AI's calls", "Every plan comes with a number that the AI uses for your business's calls.")}${featureCard(ic.doc, "A summary of every call", "What the person needs, when they want a call back, and any question they asked you.")}${featureCard(ic.stop, "It stops when asked", "If someone says they are not interested or asks not to be called, it thanks them and ends the call.")}${featureCard(icon.chat, "Setup done with you", "We set up each business by hand, together with the owner on WhatsApp.")}
@@ -793,7 +971,7 @@ ${FONT_LINKS}
       <div>
         <div class="head">
           <span class="eyebrow">The rules</span>
-          <h2>What the AI will and will not do</h2>
+          <h2>What the AI will and <span class="it">will not do</span></h2>
           <p class="lede">Five rules it follows on every call, for every business.</p>
         </div>
         <div class="early">
@@ -831,7 +1009,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Pricing</span>
-        <h2>Three monthly plans</h2>
+        <h2>Three <span class="it">monthly plans</span></h2>
         <p class="lede">Pick by how many minutes of calls you need each month. Extra minutes are ${VOICE_EXTRA_MINUTE} each.</p>
       </div>
       <div class="price-grid three">
@@ -849,7 +1027,7 @@ ${FONT_LINKS}
   <div class="wrap foot">
     <div class="foot-about">
       ${brand}
-      <p>An AI caller for the leads who asked you to call.</p>
+      <p>An AI caller for all your leads.</p>
       <p class="co">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
     </div>
     <nav aria-label="Footer">
