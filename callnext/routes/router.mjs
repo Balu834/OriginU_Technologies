@@ -5,7 +5,9 @@
  * has its own function (api/webhook.js), because it is called by an outside
  * system and should not share a failure with the pages.
  */
-import { handleHome, handlePrivacy, handleTerms, handleChat, handleRobots, handleSitemap, handleHealth } from "./site.mjs";
+import {
+  handleHome, handleSearchPage, SEARCH_PAGE_PATHS, handlePrivacy, handleTerms, handleChat, handleRobots, handleSitemap, handleHealth,
+} from "./site.mjs";
 import {
   handleLoginGet, handleLoginPost, handleLogout, handleSignupGet, handleSignupPost, handleOnboardingGet, handleOnboardingPost,
 } from "./auth.mjs";
@@ -18,6 +20,7 @@ export const WEBHOOK_PATH = "/webhook";
 
 const ROUTES = [
   ["GET", "/", handleHome],
+  ...SEARCH_PAGE_PATHS.map((path) => ["GET", path, handleSearchPage]),
   ["GET", "/privacy", handlePrivacy],
   ["GET", "/terms", handleTerms],
   ["GET", "/chat", handleChat],

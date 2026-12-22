@@ -16,6 +16,9 @@
  */
 import { escapeHtml } from "./html.mjs";
 import { STYLES, FONT_LINKS, HERO_SCRIPT, icon, jsonLd, faqData } from "./design.mjs";
+import {
+  CALL_LANGUAGES, INDIAN_LANGUAGES, SAMPLE_BUSINESS, LANGUAGES, LANGUAGES_COUNT, LANGUAGES_SHORT, ALL_LANGUAGE_NAMES, languagePath,
+} from "./languages.mjs";
 /** The sister product, linked once in the footer. */
 const SITE_URL = "https://missedcall.originutech.in";
 
@@ -36,15 +39,14 @@ export const VOICE_PLANS = [
 /** The price of each call minute beyond the plan's included minutes. */
 export const VOICE_EXTRA_MINUTE = "₹8";
 
-const CHAT_URL = "/chat?from=voice";
-const COMPANY_URL = "https://originutech.in/";
-const LANGUAGES = "Telugu, Hindi or English";
+export const CHAT_URL = "/chat?from=voice";
+export const COMPANY_URL = "https://originutech.in/";
 
 // "AI calling agent" and "AI voice agent" are the words people in India type
 // into Google for this (thousands of searches a month, against about ten for
 // "AI lead caller"), so the title, description and FAQ use them.
-const TITLE = `${VOICE_NAME}: AI Calling Agent in Telugu, Hindi & English`;
-const DESCRIPTION = `${VOICE_NAME} is an AI calling agent for businesses in India. It phones all your leads in ${LANGUAGES} and sends a call summary. From ${VOICE_PLANS[0].price} a month.`;
+const TITLE = `${VOICE_NAME}: AI Calling Agent in ${LANGUAGES_COUNT.replace("languages", "Languages")}`;
+const DESCRIPTION = `${VOICE_NAME} is an AI calling agent for businesses in India. It phones all your leads in ${LANGUAGES_SHORT} and sends a summary. From ${VOICE_PLANS[0].price} a month.`;
 
 /** What the product is and what it costs, for search engines. No ratings: there are no reviews yet. */
 const APP_DATA = {
@@ -77,7 +79,7 @@ const RULES = [
 
 const INCLUDED = [
   "Your own call script, written with you",
-  `Calls in ${LANGUAGES}`,
+  `Calls in ${LANGUAGES_SHORT}`,
   "A phone number for the AI's calls",
   "A summary of every call",
   "Setup done with you on WhatsApp",
@@ -102,7 +104,7 @@ const FAQS = [
   ],
   [
     "Which languages does it speak?",
-    `${LANGUAGES}. You choose the language it starts in, and it can change to another of the three during the call.`,
+    `${ALL_LANGUAGE_NAMES}. You choose the language it starts in and the other languages it may change to during the call. You hear it in your language in the demo, before you pay.`,
   ],
   [
     "Does it tell people it is an AI?",
@@ -123,7 +125,6 @@ const FAQS = [
  * is [who speaks, the line, what it means in English]. The same made-up
  * call is the one playing on the hero's phone.
  */
-const SAMPLE_BUSINESS = "City Dental Clinic";
 const SAMPLE_CALL = [
   { id: "te", label: "తెలుగు", name: "Telugu", turns: [
     ["ai", `నమస్తే! ${SAMPLE_BUSINESS} నుంచి కాల్ చేస్తున్నాను. రెండు నిమిషాలు మాట్లాడగలరా?`, `Namaste! I am calling from ${SAMPLE_BUSINESS}. Can you talk for two minutes?`],
@@ -175,7 +176,7 @@ const USE_CASES = [
 ];
 
 /** A few more inline icons, drawn like the ones in landing.mjs. */
-const ic = {
+export const ic = {
   wave: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>`,
   waveBig: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
   doc: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7V3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v4h4M10 12h5M10 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -301,7 +302,7 @@ const EXTRA_STYLES = `
   @media (max-width: 900px) { .wave i:nth-child(2n) { display:none; } }
   @media (max-width: 560px) { .wave { height:220px; top:38%; } .wave i { width:7px; } }
 
-  /* ---------- The three languages, passing by ---------- */
+  /* ---------- The languages, passing by ---------- */
   .greet { padding:30px 0 34px; background:var(--card); border-top:1px solid var(--line); border-bottom:1px solid var(--line);
            overflow:hidden; text-align:center; }
   .greet > p { font-size:13.5px; color:var(--muted); margin-bottom:16px; }
@@ -560,6 +561,37 @@ const EXTRA_STYLES = `
   .sister { margin-top:44px; }
   .sister a { color:var(--accent); font-weight:650; }
 
+  /* ---------- Links to the search pages: chips in a section, a quiet row in the footer ---------- */
+  .tongue-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; max-width:940px; margin:0 auto; }
+  .note + .tongue-links { margin-top:16px; }
+  .tongue-links a {
+    display:inline-flex; align-items:baseline; gap:8px; padding:10px 16px; border-radius:999px; text-decoration:none;
+    font-weight:650; font-size:14.5px; color:var(--ink); background:var(--card); border:1px solid var(--line);
+    box-shadow:var(--shadow-sm); transition:color .2s ease, border-color .2s ease, transform .2s ease;
+  }
+  .tongue-links a:hover { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 40%, var(--line)); transform:translateY(-2px); }
+  .tongue-links a small { font-weight:500; font-size:13px; color:var(--muted); }
+  .tongue-links a[aria-current] { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }
+  .tongue-links a[aria-current] small { color:inherit; opacity:.85; }
+  .more { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 18px; margin-top:34px; padding-top:22px;
+          border-top:1px solid var(--line); }
+  .more b { font-size:13.5px; font-weight:650; color:var(--ink); }
+  .more a { color:var(--muted); text-decoration:none; font-size:14px; }
+  .more a:hover { color:var(--accent); }
+  .more .gap { flex-basis:100%; height:0; }
+
+  /* ---------- A search page's hero: the words, and one sample card where the home page has the phone ---------- */
+  .crumbs { font-size:13.5px; color:var(--muted); margin-bottom:18px; }
+  .crumbs a { color:var(--muted); text-decoration:none; }
+  .crumbs a:hover { color:var(--accent); }
+  .sp-scene { perspective:900px; display:grid; place-items:center; padding:10px 0; }
+  .sp-scene .use-card { width:min(100%, 430px); text-align:left; }
+  .sp-scene:hover .use-card { transform:none; }
+  /* The card is the first thing read here, so its lines are there from the start rather than popping in. */
+  .sp-scene .use-card li { font-size:16.5px; line-height:1.55; animation:none; }
+  .sp-en { margin-top:12px; font-size:13.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width: 1000px) { .scene.sp-scene { padding-bottom:0; } }
+
   /* Cards lean toward the pointer; the script sets the angles and adds the class. */
   .tilt { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--arc,0deg))); }
   .tilt:hover { transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--arc,0deg))) scale(1.015); }
@@ -632,7 +664,7 @@ const CSS = recolor(STYLES + EXTRA_STYLES) + WHATSAPP_STYLES;
 export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eca0ff"/><stop offset=".5" stop-color="#9b30d9"/><stop offset="1" stop-color="#5b1287"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M16 28v8M24 20v24M32 13v38M40 22v20M48 28v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
 export const ICON = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(ICON_SVG)}">`;
 
-const tick = `<span class="tick" aria-hidden="true">✓</span>`;
+export const tick = `<span class="tick" aria-hidden="true">✓</span>`;
 
 const NAV = [
   ["#how", "How it works"],
@@ -704,7 +736,7 @@ const stepCard = (n, ico, [title, body]) => `
           <p>${escapeHtml(body)}</p>
         </article>`;
 
-const featureCard = (ico, title, body) => `
+export const featureCard = (ico, title, body) => `
         <article class="card">
           <div class="ico">${ico}</div>
           <h3>${escapeHtml(title)}</h3>
@@ -847,12 +879,8 @@ function waveBars(count = 72) {
   }).join("");
 }
 
-/** A few of the call's phrases in each language, for the strip that scrolls under the hero. */
-const GREETINGS = [
-  ["te", "నమస్తే", "Telugu"], ["hi", "नमस्ते", "Hindi"], ["en", "Hello", "English"],
-  ["te", "మీకు ఏ సమస్య ఉంది?", "Telugu"], ["hi", "आपको क्या परेशानी है?", "Hindi"], ["en", "What do you need help with?", "English"],
-  ["te", "ధన్యవాదాలు", "Telugu"], ["hi", "धन्यवाद", "Hindi"], ["en", "Thank you", "English"],
-];
+/** How the caller says hello in each language, for the strip that scrolls under the hero. */
+const GREETINGS = CALL_LANGUAGES.map(({ code, hello, name }) => [code, hello, name]);
 
 function greetings() {
   const track = (hidden) => `<div class="greet-track"${hidden ? ' aria-hidden="true"' : ""}>${GREETINGS.map(
@@ -864,28 +892,36 @@ function greetings() {
   </div>`;
 }
 
-/** `home` is where the name in the header leads: "/" on the product's own address. */
-export function voicePage({ home = VOICE_PAGE_PATH } = {}) {
-  const url = `${VOICE_URL}/`;
-  const brand = `<a class="brand" href="${home}"><span class="mark cn" aria-hidden="true">${ic.wave}</span> ${VOICE_NAME}</a>`;
-  const navLinks = NAV.map(([href, label]) => `<a href="${href}">${escapeHtml(label)}</a>`).join("");
+/**
+ * The parts every public page shares: the <head>, the header, the sections
+ * that say the same thing everywhere, and the footer. The home page below
+ * and the search pages (searchPages.mjs) are both built from them, so they
+ * cannot drift apart.
+ */
+
+/** The menu as links. A page other than the home page passes "/", so each link leads to the home page's section. */
+export const navLinks = (base = "") => NAV.map(([href, label]) => `<a href="${base}${href}">${escapeHtml(label)}</a>`).join("");
+
+const brandHtml = (home) => `<a class="brand" href="${home}"><span class="mark cn" aria-hidden="true">${ic.wave}</span> ${VOICE_NAME}</a>`;
+
+/** The page up to its header. `data` is the page's structured data, one object for each block. */
+export function pageHead({ title, description, url, data = [] }) {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escapeHtml(TITLE)}</title>
-<meta name="description" content="${escapeHtml(DESCRIPTION)}">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${url}">
-<meta property="og:title" content="${escapeHtml(TITLE)}">
-<meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="${VOICE_NAME}">
 ${OG_TAGS}
 ${ICON}
-<script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...faqData(FAQS) })}</script>
-<script type="application/ld+json">${jsonLd(APP_DATA)}</script>
+${data.map((d) => `<script type="application/ld+json">${jsonLd(d)}</script>`).join("\n")}
 ${FONT_LINKS}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap">
 <style>${CSS}</style>
@@ -893,12 +929,16 @@ ${FONT_LINKS}
 <body class="has-chat">
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"></div>
+`;
+}
 
-<header>
+/** `home` is where the name in the header leads: "/" on the product's own address. */
+export function pageHeader({ home = VOICE_PAGE_PATH, links }) {
+  return `<header>
   <input type="checkbox" id="nav-toggle" aria-label="Open navigation menu">
   <div class="wrap bar">
-    ${brand}
-    <nav class="links" aria-label="Primary">${navLinks}</nav>
+    ${brandHtml(home)}
+    <nav class="links" aria-label="Primary">${links}</nav>
     <div class="actions">
       <a class="nav-login desktop-only" href="/login">Log in</a>
       <a class="btn btn-primary desktop-only" href="${CHAT_URL}">Ask for a demo</a>
@@ -906,10 +946,121 @@ ${FONT_LINKS}
     </div>
   </div>
   <div class="mobile-nav">
-    <nav aria-label="Mobile">${navLinks}<a href="/login">Log in</a></nav>
+    <nav aria-label="Mobile">${links}<a href="/login">Log in</a></nav>
     <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
   </div>
-</header>
+</header>`;
+}
+
+export const howSection = () => `  <section id="how" style="background:var(--wash);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">The process</span>
+        <h2>How the AI calling agent <span class="it">works</span></h2>
+        <p class="lede">Three steps. The AI makes the first call, you make the one that matters.</p>
+      </div>
+      <div class="grid g3 flow">${stepCard("01", icon.list, STEPS[0])}${stepCard("02", icon.phone, STEPS[1])}${stepCard("03", ic.doc, STEPS[2])}
+      </div>
+    </div>
+  </section>`;
+
+export const rulesSection = () => `  <section id="rules">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="head">
+          <span class="eyebrow">The rules</span>
+          <h2>What the AI will and <span class="it">will not do</span></h2>
+          <p class="lede">Five rules it follows on every call, for every business.</p>
+        </div>
+        <div class="early">
+          <b>Early access</b>
+          <p>This product is new. We are setting up the first businesses now, one at a time, with the owner on WhatsApp. Ask for a demo first; you pay only after you have heard it and we have confirmed it fits your leads.</p>
+          <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo</a>
+        </div>
+      </div>
+      <div>
+        ${RULES.map((r) => `<div class="rule"><span class="ico" aria-hidden="true">${ic.shield}</span><p>${escapeHtml(r)}</p></div>`).join("\n        ")}
+      </div>
+    </div>
+  </section>`;
+
+/** `faqs` is a list of [question, answer] pairs: the same list the page gives as FAQPage structured data. */
+export const faqSection = (faqs) => `  <section id="faq" style="background:var(--wash);border-top:1px solid var(--line)">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="head">
+          <span class="eyebrow">FAQ</span>
+          <h2>Questions</h2>
+          <p class="lede">Straight answers about what ${VOICE_NAME} does and what it costs.</p>
+        </div>
+        <div class="help">
+          <b>Something else?</b>
+          <p><a href="${CHAT_URL}">Message us on WhatsApp</a>. A real person replies.</p>
+        </div>
+      </div>
+      <div>
+        ${faqs.map(([q, a]) => `<details class="faq"><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join("")}
+      </div>
+    </div>
+  </section>`;
+
+export const pricingSection = () => `  <section id="pricing" class="final">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Pricing</span>
+        <h2>Three <span class="it">monthly plans</span></h2>
+        <p class="lede">Pick by how many minutes of calls you need each month. Extra minutes are ${VOICE_EXTRA_MINUTE} each.</p>
+      </div>
+      <div class="price-grid three">
+        ${VOICE_PLANS.map(planHtml).join("\n        ")}
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
+      </div>
+      <p class="assure"><span>${tick} Billed monthly</span><span>${tick} Prices in rupees</span><span>${tick} Pay only after your demo</span></p>
+    </div>
+  </section>`;
+
+/** One chip for each Indian language, leading to that language's page. `current` marks the page being read. */
+export const languageChips = (current = "") => `<div class="tongue-links">${INDIAN_LANGUAGES.map((l) => {
+  const path = languagePath(l);
+  return `<a href="${path}"${path === current ? ' aria-current="page"' : ""}>${l.name} <small lang="${l.code}">${l.native}</small></a>`;
+}).join("")}</div>`;
+
+/**
+ * The page from its footer to its end. `more` is the row of links to the
+ * search pages; the caller passes it in, so this file needs no list of them.
+ */
+export function pageFooter({ home = VOICE_PAGE_PATH, links, more = "" }) {
+  return `<footer>
+  <div class="wrap foot">
+    <div class="foot-about">
+      ${brandHtml(home)}
+      <p>An AI caller for all your leads.</p>
+      <p class="co">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="${home}">Home</a>
+      ${links}
+      <a href="${CHAT_URL}">Ask for a demo</a>
+      <a href="/login">Log in</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+  </div>${more ? `\n  ${more}` : ""}
+  <div class="wrap"><p class="fine sister">Also from us: <a href="${SITE_URL}/">MissedCall: turn missed calls into WhatsApp leads</a>. WhatsApp is a trademark of Meta Platforms, Inc.</p></div>
+</footer>
+<a class="wa-float" href="${CHAT_URL}">${icon.chat}<span>Chat with us</span></a>
+<script>${PAGE_SCRIPT}</script>
+</body></html>`;
+}
+
+/** The home page. `more` is the footer's row of links to the search pages. */
+export function voicePage({ home = VOICE_PAGE_PATH, more = "" } = {}) {
+  const url = `${VOICE_URL}/`;
+  const links = navLinks();
+  return `${pageHead({ title: TITLE, description: DESCRIPTION, url, data: [{ "@context": "https://schema.org", ...faqData(FAQS) }, APP_DATA] })}
+${pageHeader({ home, links })}
 
 <main id="main">
 
@@ -924,7 +1075,7 @@ ${FONT_LINKS}
           <a class="btn btn-ghost btn-lg" href="#sample">See a sample call</a>
         </div>
         <p class="reassure">
-          <span>${tick} ${LANGUAGES}</span>
+          <span>${tick} ${LANGUAGES_SHORT}</span>
           <span>${tick} Pay only after your demo</span>
           <span>${tick} Plans from ${VOICE_PLANS[0].price} a month</span>
         </p>
@@ -941,31 +1092,21 @@ ${FONT_LINKS}
 
   <div class="facts">
     <div class="wrap">
-      <div class="fact"><b>3 languages</b><span>${LANGUAGES}, and it can change during the call</span></div>
+      <div class="fact"><b>${CALL_LANGUAGES.length} languages</b><span>${LANGUAGES}; it can change during the call</span></div>
       <div class="fact"><b>Your script</b><span>it asks the questions you chose and says only your facts</span></div>
       <div class="fact"><b>Every call</b><span>ends with a short summary for you</span></div>
       <div class="fact"><b>${VOICE_PLANS[0].price}</b><span>a month to start, with ${VOICE_PLANS[0].minutes} call minutes included</span></div>
     </div>
   </div>
 
-  <section id="how" style="background:var(--wash);border-bottom:1px solid var(--line)">
-    <div class="wrap">
-      <div class="head">
-        <span class="eyebrow">The process</span>
-        <h2>How the AI calling agent <span class="it">works</span></h2>
-        <p class="lede">Three steps. The AI makes the first call, you make the one that matters.</p>
-      </div>
-      <div class="grid g3 flow">${stepCard("01", icon.list, STEPS[0])}${stepCard("02", icon.phone, STEPS[1])}${stepCard("03", ic.doc, STEPS[2])}
-      </div>
-    </div>
-  </section>
+${howSection()}
 
   <section id="sample" class="demo-sec">
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Sample call</span>
         <h2>How a call goes, <span class="it">turn by turn</span></h2>
-        <p class="lede">A made-up call for a dental clinic, in all three languages. See what the AI does when it is asked the fee.</p>
+        <p class="lede">A made-up call for a dental clinic, shown in Telugu, Hindi and English. See what the AI does when it is asked the fee.</p>
       </div>
       ${sampleCall()}
       <p class="note">This is a sample. The clinic, the person and the details are made up.</p>
@@ -991,87 +1132,19 @@ ${FONT_LINKS}
         <h2>Included in <span class="it">every plan</span></h2>
         <p class="lede">The plans differ only in how many call minutes you get each month.</p>
       </div>
-      <div class="grid g3">${featureCard(ic.pen, "Your own call script", "Written with you: why the AI is calling, the questions it asks and the facts it may say.")}${featureCard(ic.globe, LANGUAGES, "You choose the language it starts in. It can change to another of the three during the call.")}${featureCard(ic.hash, "A phone number for the AI's calls", "Every plan comes with a number that the AI uses for your business's calls.")}${featureCard(ic.doc, "A summary of every call", "What the person needs, when they want a call back, and any question they asked you.")}${featureCard(ic.stop, "It stops when asked", "If someone says they are not interested or asks not to be called, it thanks them and ends the call.")}${featureCard(icon.chat, "Setup done with you", "We set up each business by hand, together with the owner on WhatsApp.")}
+      <div class="grid g3">${featureCard(ic.pen, "Your own call script", "Written with you: why the AI is calling, the questions it asks and the facts it may say.")}${featureCard(ic.globe, LANGUAGES_SHORT, `${ALL_LANGUAGE_NAMES}. You choose the language it starts in and the others it may change to during the call.`)}${featureCard(ic.hash, "A phone number for the AI's calls", "Every plan comes with a number that the AI uses for your business's calls.")}${featureCard(ic.doc, "A summary of every call", "What the person needs, when they want a call back, and any question they asked you.")}${featureCard(ic.stop, "It stops when asked", "If someone says they are not interested or asks not to be called, it thanks them and ends the call.")}${featureCard(icon.chat, "Setup done with you", "We set up each business by hand, together with the owner on WhatsApp.")}
       </div>
+      <p class="note">The AI calling agent, language by language:</p>
+      ${languageChips()}
     </div>
   </section>
 
-  <section id="rules">
-    <div class="wrap faq-grid">
-      <div>
-        <div class="head">
-          <span class="eyebrow">The rules</span>
-          <h2>What the AI will and <span class="it">will not do</span></h2>
-          <p class="lede">Five rules it follows on every call, for every business.</p>
-        </div>
-        <div class="early">
-          <b>Early access</b>
-          <p>This product is new. We are setting up the first businesses now, one at a time, with the owner on WhatsApp. Ask for a demo first; you pay only after you have heard it and we have confirmed it fits your leads.</p>
-          <a class="btn btn-primary" href="${CHAT_URL}">Ask for a demo</a>
-        </div>
-      </div>
-      <div>
-        ${RULES.map((r) => `<div class="rule"><span class="ico" aria-hidden="true">${ic.shield}</span><p>${escapeHtml(r)}</p></div>`).join("\n        ")}
-      </div>
-    </div>
-  </section>
+${rulesSection()}
 
-  <section id="faq" style="background:var(--wash);border-top:1px solid var(--line)">
-    <div class="wrap faq-grid">
-      <div>
-        <div class="head">
-          <span class="eyebrow">FAQ</span>
-          <h2>Questions</h2>
-          <p class="lede">Straight answers about what ${VOICE_NAME} does and what it costs.</p>
-        </div>
-        <div class="help">
-          <b>Something else?</b>
-          <p><a href="${CHAT_URL}">Message us on WhatsApp</a>. A real person replies.</p>
-        </div>
-      </div>
-      <div>
-        ${FAQS.map(([q, a]) => `<details class="faq"><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join("")}
-      </div>
-    </div>
-  </section>
+${faqSection(FAQS)}
 
-  <section id="pricing" class="final">
-    <div class="wrap">
-      <div class="head">
-        <span class="eyebrow">Pricing</span>
-        <h2>Three <span class="it">monthly plans</span></h2>
-        <p class="lede">Pick by how many minutes of calls you need each month. Extra minutes are ${VOICE_EXTRA_MINUTE} each.</p>
-      </div>
-      <div class="price-grid three">
-        ${VOICE_PLANS.map(planHtml).join("\n        ")}
-      </div>
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" href="${CHAT_URL}">Ask for a demo on WhatsApp</a>
-      </div>
-      <p class="assure"><span>${tick} Billed monthly</span><span>${tick} Prices in rupees</span><span>${tick} Pay only after your demo</span></p>
-    </div>
-  </section>
+${pricingSection()}
 </main>
 
-<footer>
-  <div class="wrap foot">
-    <div class="foot-about">
-      ${brand}
-      <p>An AI caller for all your leads.</p>
-      <p class="co">A product of <a href="${COMPANY_URL}" rel="noopener">OriginU Technologies</a>, Hyderabad</p>
-    </div>
-    <nav aria-label="Footer">
-      <a href="${home}">Home</a>
-      ${navLinks}
-      <a href="${CHAT_URL}">Ask for a demo</a>
-      <a href="/login">Log in</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
-    </nav>
-  </div>
-  <div class="wrap"><p class="fine sister">Also from us: <a href="${SITE_URL}/">MissedCall: turn missed calls into WhatsApp leads</a>. WhatsApp is a trademark of Meta Platforms, Inc.</p></div>
-</footer>
-<a class="wa-float" href="${CHAT_URL}">${icon.chat}<span>Chat with us</span></a>
-<script>${PAGE_SCRIPT}</script>
-</body></html>`;
+${pageFooter({ home, links, more })}`;
 }
