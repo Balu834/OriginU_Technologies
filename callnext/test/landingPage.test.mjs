@@ -183,10 +183,12 @@ test("CallNext has its own tab icon, carried in the page", async () => {
   assert.ok(!html.includes('href="/favicon.svg"'));
 });
 
-test("the headline keeps its words in one h1, with the second phrase in the accent style", async () => {
+test("the headline keeps its words in one h1, with the second phrase in the accent colour and the heading's own font", async () => {
   const html = await pageHtml();
   assert.ok(html.includes('<h1>You get leads. <span class="it">The AI calls them all.</span></h1>'));
-  assert.match(html, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Fraunces:[^"]+">/);
+  // The accent phrase is the same font as the rest of the headline: no italic serif anywhere on the page.
+  assert.doesNotMatch(html, /Fraunces|font-style:\s*italic|Georgia/);
+  assert.match(html, /\.it \{ color:var\(--accent\); \}/);
   // The band of sound-wave bars behind the phone is decoration only.
   assert.match(html, /<div class="wave" aria-hidden="true"><i style="--h:\d+px;/);
 });

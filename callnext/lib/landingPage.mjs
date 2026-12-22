@@ -225,10 +225,9 @@ const EXTRA_STYLES = `
   .cn-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); gap:44px; align-items:center; }
   .cn-top { position:relative; z-index:2; }
   .cn-hero h1 { color:var(--ink); font-size:clamp(36px,4.7vw,68px); line-height:1.04; letter-spacing:-.045em; text-wrap:balance; }
-  /* The accent phrase: an italic serif in the brand colour, in the hero and in each section heading. */
-  .it { font-family:"Fraunces",Georgia,"Times New Roman",serif; font-style:italic; font-weight:500;
-        letter-spacing:-.02em; color:var(--accent); }
-  .cn-hero h1 .it { display:block; font-size:1.06em; padding-bottom:.1em; text-wrap:balance; }
+  /* The accent phrase: the heading's own font in the brand colour, in the hero and in each section heading. */
+  .it { color:var(--accent); }
+  .cn-hero h1 .it { display:block; text-wrap:balance; }
   .demo-sec .it, .final .it { color:var(--accent-bright); }
   .cn-hero p.lede { color:var(--muted); max-width:56ch; margin-top:24px; }
   .cn-hero .reassure { color:var(--muted); }
@@ -923,7 +922,6 @@ ${OG_TAGS}
 ${ICON}
 ${data.map((d) => `<script type="application/ld+json">${jsonLd(d)}</script>`).join("\n")}
 ${FONT_LINKS}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&display=swap">
 <style>${CSS}</style>
 </head>
 <body class="has-chat">
