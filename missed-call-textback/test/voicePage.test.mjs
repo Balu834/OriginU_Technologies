@@ -65,7 +65,7 @@ test("it shows every plan with its price and minutes, and the extra-minute price
 test("it says it is early access, who the AI calls, and that it is truthful about being an AI", async () => {
   const html = await pageHtml();
   assert.match(html, /early access/i);
-  assert.match(html, /only people who gave you their number and asked to be contacted/);
+  assert.match(html, /It calls the leads your business collected: enquiries, ad leads, old leads and past customers/);
   assert.match(html, /No bought lists, no strangers/);
   assert.match(html, /If someone asks, it says truthfully that it is an AI assistant/);
 });
@@ -160,16 +160,33 @@ test("CallNext has its own colours: none of MissedCall's green is left, except o
   for (const green of [/37,\s*211,\s*102/, /#25d366/i, /#0c7f57/i, /#2ee07a/i, /#1fbf62/i, /#5df0a0/i, /#04130d/i, /#e1f4ea/i]) {
     assert.doesNotMatch(ours, green);
   }
-  assert.match(css, /--accent:#c2410c;/);
+  assert.match(css, /--accent:#8a1fc4;/);
   assert.match(css, /\.wa-float \{ background:#25d366;/);
   // The MissedCall home page keeps its own.
   const home = String((await get("/")).html);
   assert.match(home, /--accent:#0c7f57;/);
-  assert.doesNotMatch(home, /--accent:#c2410c;/);
+  assert.doesNotMatch(home, /--accent:#8a1fc4;/);
 });
 
 test("CallNext has its own tab icon, carried in the page", async () => {
   const html = await pageHtml();
   assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
   assert.ok(!html.includes('href="/favicon.svg"'));
+});
+
+test("the headline keeps its words in one h1, with the second phrase in the accent style", async () => {
+  const html = await pageHtml();
+  assert.ok(html.includes('<h1>You get leads. <span class="it">The AI calls them all.</span></h1>'));
+  assert.match(html, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Fraunces:[^"]+">/);
+  // The band of sound-wave bars behind the phone is decoration only.
+  assert.match(html, /<div class="wave" aria-hidden="true"><i style="--h:\d+px;/);
+});
+
+test("the greetings strip shows only the three languages the caller speaks, and hides its repeat", async () => {
+  const html = await pageHtml();
+  const strip = html.match(/<div class="greet">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)[0];
+  const tracks = strip.match(/<div class="greet-track"[^>]*>/g);
+  assert.deepEqual(tracks, ['<div class="greet-track">', '<div class="greet-track" aria-hidden="true">']);
+  const names = new Set([...strip.matchAll(/<small>(.*?)<\/small>/g)].map((m) => m[1]));
+  assert.deepEqual([...names].sort(), ["English", "Hindi", "Telugu"]);
 });
