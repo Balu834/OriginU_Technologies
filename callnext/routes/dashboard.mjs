@@ -1,5 +1,5 @@
 /**
- * GET /dashboard   the signed-in person's calls.
+ * GET /dashboard   the signed-in person's calls, with what is waiting in their leads today.
  * GET /call?id=    one of them.
  *
  * Whose calls are shown is decided only by the stored account of whoever is
@@ -9,13 +9,14 @@
 import { actorFor } from "../lib/accounts.mjs";
 import { CALL_LIST_LIMIT } from "../lib/store.mjs";
 import { exampleCalls } from "../lib/calls.mjs";
+import { followUpsOf, freshLeads, dayKey } from "../lib/leads.mjs";
 import { dashboardPage, callPage, callNotFoundPage } from "../lib/dashboardViews.mjs";
 import { setupLink } from "../lib/support.mjs";
 import { redirect } from "./auth.mjs";
 
-const HELP_URL = "/chat?from=dashboard";
+export const HELP_URL = "/chat?from=dashboard";
 
-async function signedIn(ctx, deps) {
+export async function signedIn(ctx, deps) {
   const actor = await actorFor(ctx, deps.store);
   if (!actor) return { away: redirect("/login") };
   if (!actor.workspace) return { away: redirect("/onboarding") };
@@ -26,12 +27,14 @@ export async function handleDashboard(ctx, deps) {
   const { away, user, workspace } = await signedIn(ctx, deps);
   if (away) return away;
 
-  const calls = await deps.store.listCalls(workspace.id, CALL_LIST_LIMIT);
+  const [calls, leads] = await Promise.all([deps.store.listCalls(workspace.id, CALL_LIST_LIMIT), deps.store.listLeads(workspace.id)]);
   const example = calls.length === 0;
+  const due = followUpsOf(leads, dayKey(workspace.timezone));
   return {
     status: 200,
     html: dashboardPage({
       workspace, user,
+      todo: { due: due.overdue.length + due.today.length, overdue: due.overdue.length, fresh: freshLeads(leads).length },
       calls: example ? exampleCalls() : calls,
       example,
       capped: calls.length === CALL_LIST_LIMIT,

@@ -15,6 +15,10 @@
  *   callrow:<workspace>:<id>  the same call without the transcript, so a
  *                             whole dashboard list is one small read
  *   calls:<workspace>         sorted set of call ids by time, per business
+ *   leads:<workspace>         hash: lead id -> the lead, so a whole list is one read
+ *   leadphone:<workspace>     hash: phone number -> lead id; written with
+ *                             HSETNX so one number can never get two leads
+ *   leadlog:<workspace>       hash: lead id -> what has happened with that lead
  */
 import { callTime, callRow, CALL_LIST_LIMIT } from "./store.mjs";
 
@@ -88,5 +92,56 @@ export function createRedisStore(env = process.env, fetchImpl = globalThis.fetch
       const raws = await command("MGET", ...ids.map((id) => `callrow:${workspaceId}:${id}`));
       return raws.filter(Boolean).map((r) => JSON.parse(r));
     },
+
+    async saveLead(workspaceId, lead) {
+      await command("HSET", `leads:${workspaceId}`, lead.id, JSON.stringify(lead));
+    },
+    async saveLeads(workspaceId, leads) {
+      // A few hundred at a time keeps each request well under Redis's size limit.
+      for (let i = 0; i < leads.length; i += LEADS_PER_WRITE) {
+        const batch = leads.slice(i, i + LEADS_PER_WRITE);
+        await command("HSET", `leads:${workspaceId}`, ...batch.flatMap((lead) => [lead.id, JSON.stringify(lead)]));
+        const numbered = batch.filter((lead) => lead.phone);
+        if (numbered.length) await command("HSET", `leadphone:${workspaceId}`, ...numbered.flatMap((lead) => [lead.phone, lead.id]));
+      }
+    },
+    async getLead(workspaceId, id) {
+      const raw = await command("HGET", `leads:${workspaceId}`, id);
+      return raw ? JSON.parse(raw) : null;
+    },
+    async listLeads(workspaceId) {
+      return ((await command("HVALS", `leads:${workspaceId}`)) ?? []).map((raw) => JSON.parse(raw));
+    },
+    async deleteLead(workspaceId, id) {
+      await command("HDEL", `leads:${workspaceId}`, id);
+      await command("HDEL", `leadlog:${workspaceId}`, id);
+    },
+
+    async claimLeadPhone(workspaceId, phone, id) {
+      if ((await command("HSETNX", `leadphone:${workspaceId}`, phone, id)) === 1) return true;
+      return (await command("HGET", `leadphone:${workspaceId}`, phone)) === id;
+    },
+    async releaseLeadPhone(workspaceId, phone) {
+      await command("HDEL", `leadphone:${workspaceId}`, phone);
+    },
+    async getLeadIdByPhone(workspaceId, phone) {
+      return (await command("HGET", `leadphone:${workspaceId}`, phone)) ?? null;
+    },
+
+    async getLeadLog(workspaceId, id) {
+      const raw = await command("HGET", `leadlog:${workspaceId}`, id);
+      return raw ? JSON.parse(raw) : [];
+    },
+    async saveLeadLog(workspaceId, id, entries) {
+      await command("HSET", `leadlog:${workspaceId}`, id, JSON.stringify(entries));
+    },
+    async saveLeadLogs(workspaceId, logsById) {
+      const pairs = Object.entries(logsById);
+      for (let i = 0; i < pairs.length; i += LEADS_PER_WRITE) {
+        await command("HSET", `leadlog:${workspaceId}`, ...pairs.slice(i, i + LEADS_PER_WRITE).flatMap(([id, entries]) => [id, JSON.stringify(entries)]));
+      }
+    },
   };
 }
+
+const LEADS_PER_WRITE = 200;

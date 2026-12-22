@@ -8,9 +8,12 @@
  * A delivery we cannot use is still answered 200, so Sarvam does not keep
  * sending it again. Only a bad signature or a body we cannot read is
  * refused. See lib/calls.mjs for what is kept.
+ *
+ * A saved call is also written onto the lead with that phone number
+ * (lib/leads.mjs), making the lead when the number is new.
  */
 import { verifySarvamSignature, callFromSarvam } from "../lib/calls.mjs";
-import { log } from "../lib/logger.mjs";
+import { log, logError } from "../lib/logger.mjs";
 
 const header = (headers, name) => {
   const value = headers?.[name];
@@ -47,12 +50,20 @@ export async function handleWebhook(ctx, deps) {
     log("webhook_ignored", { why: "no workspace or call id" });
     return { status: 200, body: { ok: true, saved: false } };
   }
-  if (!(await deps.store.getWorkspace(parsed.workspaceId))) {
+  const workspace = await deps.store.getWorkspace(parsed.workspaceId);
+  if (!workspace) {
     log("webhook_ignored", { why: "unknown workspace" });
     return { status: 200, body: { ok: true, saved: false } };
   }
 
   await deps.store.saveCall(parsed.workspaceId, parsed.call);
   log("call_saved", { direction: parsed.call.direction, connected: parsed.call.connected });
+  // The call is safe by now. If writing it onto its lead fails, the call
+  // still shows on the dashboard, and Sarvam is not asked to send it again.
+  try {
+    await deps.leads.recordCall(parsed.workspaceId, parsed.call, { timezone: workspace.timezone });
+  } catch (err) {
+    logError("lead_not_updated", err, {});
+  }
   return { status: 200, body: { ok: true, saved: true } };
 }

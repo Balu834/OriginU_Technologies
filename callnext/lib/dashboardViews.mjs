@@ -19,11 +19,15 @@ const OUTCOME_ORDER = ["interested", "callback", "talked", "not_interested", "mi
 const SHORT = { interested: "Interested", callback: "Call back", talked: "Spoke", not_interested: "Not interested", missed: "No answer" };
 const NOT_CONNECTED = { busy: "The line was busy.", no_answer: "Nobody picked up.", failed: "The call could not be placed." };
 
-const DASH_STYLES = `
+export const DASH_STYLES = `
   .top { background:var(--night); color:var(--night-ink); border-bottom:1px solid var(--night-line); }
   .top-in { display:flex; align-items:center; gap:16px; min-height:64px; }
   .top .ws { margin-left:auto; font-size:14px; color:var(--night-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .top form { margin:0; }
+  .menu { display:flex; gap:4px; margin-left:12px; min-width:0; }
+  .menu a { padding:8px 12px; border-radius:10px; font-size:14.5px; font-weight:600; color:var(--night-muted); text-decoration:none; white-space:nowrap; }
+  .menu a:hover { color:var(--night-ink); background:rgba(255,255,255,.07); }
+  .menu a[aria-current="page"] { color:var(--night-ink); background:rgba(207,140,255,.22); }
 
   .stage { padding:36px 0 44px; }
   .eyebrow { font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#e7b8ff; }
@@ -32,6 +36,8 @@ const DASH_STYLES = `
   .example-bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:20px; padding:12px 16px; border-radius:14px;
                  border:1px dashed rgba(231,184,255,.55); background:rgba(231,184,255,.10); font-size:14.5px; }
   .example-bar .tag { background:#e7b8ff; color:#1a0429; }
+  .today-bar { border-style:solid; }
+  .today-bar a { margin-left:auto; color:#f0d2ff; font-weight:650; }
 
   .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-top:28px; perspective:1400px; }
   .tile { position:relative; padding:20px 20px 18px; border-radius:20px; border:1px solid rgba(255,255,255,.14);
@@ -166,9 +172,19 @@ const DASH_STYLES = `
     .grid2, .grid-main, .grid-call { grid-template-columns:minmax(0,1fr); }
     .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 860px) {
+    /* The menu drops to its own row and scrolls sideways when it does not fit. */
+    .top-in { flex-wrap:wrap; row-gap:0; }
     .top .ws { display:none; }
     .top form { margin-left:auto; }
+    .menu { order:3; flex:0 0 100%; margin:0 0 10px; overflow-x:auto; scrollbar-width:none; }
+    .menu::-webkit-scrollbar { display:none; }
+  }
+  @media (max-width: 420px) {
+    .menu { gap:2px; }
+    .menu a { padding:8px 7px; font-size:13.5px; }
+  }
+  @media (max-width: 640px) {
     .stage { padding:26px 0 32px; }
     .tile { padding:16px; }
     .bars { height:190px; gap:8px; padding-right:12px; }
@@ -196,18 +212,31 @@ const ICONS = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
 };
 
-const pill = (outcome, label = SHORT[outcome]) => `<span class="pill" style="--c:var(--o-${outcome})"><i></i>${escapeHtml(label)}</span>`;
+export const pill = (outcome, label = SHORT[outcome]) => `<span class="pill" style="--c:var(--o-${outcome})"><i></i>${escapeHtml(label)}</span>`;
 const exampleTag = (example) => (example ? `<span class="tag">Example</span>` : "");
 
-function topBar(workspace) {
+/** The pages of the signed-in area, in menu order. */
+const MENU = [
+  ["calls", "/dashboard", "Calls"],
+  ["leads", "/leads", "Leads"],
+  ["pipeline", "/pipeline", "Pipeline"],
+  ["followups", "/followups", "Follow-ups"],
+  ["reports", "/reports", "Reports"],
+];
+
+/** The bar across the top of every signed-in page. `active` is the MENU key of the page being shown. */
+export function topBar(workspace, active = "calls") {
+  const links = MENU.map(([key, href, label]) =>
+    `<a href="${href}"${key === active ? ` aria-current="page"` : ""}>${label}</a>`).join("");
   return `<header class="top"><div class="wrap top-in">
   ${brandHtml("/dashboard")}
+  <nav class="menu" aria-label="Main">${links}</nav>
   <span class="ws">${escapeHtml(workspace.name)}</span>
   <form method="post" action="/logout"><button class="btn btn-night btn-sm" type="submit">Log out</button></form>
 </div></header>`;
 }
 
-const footer = (helpUrl) => `<footer class="wrap foot">
+export const footer = (helpUrl) => `<footer class="wrap foot">
   <span>CallNext, a product of OriginU Technologies, Hyderabad</span>
   ${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
 </footer>`;
@@ -329,7 +358,16 @@ function accountPanel(workspace, user) {
  * `calls` are the business's own calls, or the example calls when `example`
  * is true. `setupUrl` and `helpUrl` open a chat with us, and may be "".
  */
-export function dashboardPage({ workspace, user, calls, example = false, capped = false, setupUrl = "", helpUrl = "", now = Date.now() }) {
+/** What is waiting in the leads today, said in one line on the calls page. Nothing waiting, no line. */
+function todayBar(todo) {
+  if (!todo || !(todo.due || todo.fresh)) return "";
+  const parts = [];
+  if (todo.due) parts.push(`${todo.due} ${todo.due === 1 ? "follow-up" : "follow-ups"} to do${todo.overdue ? `, ${todo.overdue} overdue` : ""}`);
+  if (todo.fresh) parts.push(`${todo.fresh} new ${todo.fresh === 1 ? "lead" : "leads"} not contacted yet`);
+  return `<p class="example-bar today-bar"><span class="tag">Today</span><span>${parts.join(" · ")}</span><a href="/followups">Open follow-ups</a></p>`;
+}
+
+export function dashboardPage({ workspace, user, calls, todo = null, example = false, capped = false, setupUrl = "", helpUrl = "", now = Date.now() }) {
   const timezone = workspace.timezone;
   const stats = summarise(calls, { now, timezone });
   return appPage({
@@ -343,6 +381,7 @@ export function dashboardPage({ workspace, user, calls, example = false, capped 
   <p class="lede">Every call your AI caller makes or answers is written down here when it ends.</p>
   ${example ? `<p class="example-bar"><span class="tag">Example</span>You have no calls yet. Everything below is made up, to show how your dashboard will look.</p>` : ""}
   ${capped ? `<p class="example-bar">Showing your latest ${calls.length} calls. The numbers below count these calls.</p>` : ""}
+  ${todayBar(todo)}
   ${tiles(stats)}
 </div></section>
 <main class="wrap body">
