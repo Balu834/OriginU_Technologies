@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleChat, chatLink, CHAT_GREETING } from "../routes/chat.mjs";
+import { handleChat, chatLink, CHAT_GREETING, VOICE_GREETING } from "../routes/chat.mjs";
 import { handleLanding } from "../routes/dashboard.mjs";
 import { landingPage } from "../lib/landing.mjs";
 import { dispatch } from "../routes/router.mjs";
@@ -20,6 +20,13 @@ test("/chat opens a WhatsApp chat with the support number and a typed greeting",
   assert.equal(result.status, 302);
   assert.equal(result.headers.Location, `https://wa.me/919000000001?text=${encodeURIComponent(CHAT_GREETING)}`);
   assert.equal(result.headers["Cache-Control"], "no-store");
+});
+
+test("/chat?from=voice types a greeting about the AI lead caller, other links keep theirs", () => {
+  const open = (from) => captureLogs(() => handleChat(ctxFor(`from=${from}`), { config: CONFIG })).result.headers.Location;
+  assert.equal(open("voice"), `https://wa.me/919000000001?text=${encodeURIComponent(VOICE_GREETING)}`);
+  assert.equal(open("site"), `https://wa.me/919000000001?text=${encodeURIComponent(CHAT_GREETING)}`);
+  assert.notEqual(VOICE_GREETING, CHAT_GREETING);
 });
 
 test("/chat logs where the link was shared, and anything unknown as other", () => {

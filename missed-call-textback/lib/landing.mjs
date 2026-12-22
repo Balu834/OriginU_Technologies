@@ -703,7 +703,7 @@ export const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=86400, stale-while
  * less motion get none of it, and with no script at all the finished scene
  * simply shows. Phones get the story only: no tilt.
  */
-export const HERO_SCRIPT = `(function(){
+const HERO_SCRIPT = `(function(){
 var st=document.querySelector('.stage'),m=st&&st.querySelector('.mock');
 if(!m||!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 st.classList.add('wait');

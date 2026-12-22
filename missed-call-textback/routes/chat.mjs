@@ -9,8 +9,10 @@
  *
  * ?from= says where the link was shared. It is logged, so the logs show
  * which channel brings chats, and anything outside the list is logged as
- * "other". One value changes what the visitor sees: ?from=voice, the link
- * on the AI Lead Caller page, types a greeting about that product instead.
+ * "other". One value changes what the visitor sees: ?from=voice types a
+ * greeting about the AI lead caller instead. That product's page has moved
+ * to its own site (callnext.originutech.in, the callnext/ project), which
+ * has its own /chat; this value stays for links that were already shared.
  */
 import { supportWhatsAppDigits } from "./whatsappAssist.mjs";
 import { log } from "../lib/logger.mjs";
@@ -21,7 +23,7 @@ export const CHAT_SOURCES = new Set([
 
 export const CHAT_GREETING = "Hi, I'd like to know about MissedCall for my business.";
 
-/** The greeting for ?from=voice, the link on the AI Lead Caller page. */
+/** The greeting for ?from=voice. */
 export const VOICE_GREETING = "Hi, I'd like to know about the AI lead caller for my business.";
 
 /** The wa.me link the route sends people to, or "" without a usable support number. */

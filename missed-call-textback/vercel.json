@@ -40,6 +40,11 @@
       "source": "/templates.json",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/ai-lead-caller",
+      "destination": "https://callnext.originutech.in/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -241,10 +246,6 @@
     },
     {
       "source": "/for/makeup-and-events",
-      "destination": "/api/app"
-    },
-    {
-      "source": "/ai-lead-caller",
       "destination": "/api/app"
     }
   ]
