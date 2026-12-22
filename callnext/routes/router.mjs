@@ -1,0 +1,69 @@
+/**
+ * Every address on the site, in one table.
+ *
+ * POST /webhook is here for the local server and the tests. On Vercel it
+ * has its own function (api/webhook.js), because it is called by an outside
+ * system and should not share a failure with the pages.
+ */
+import { handleHome, handlePrivacy, handleTerms, handleChat, handleRobots, handleSitemap, handleHealth } from "./site.mjs";
+import {
+  handleLoginGet, handleLoginPost, handleLogout, handleSignupGet, handleSignupPost, handleOnboardingGet, handleOnboardingPost,
+} from "./auth.mjs";
+import { handleGoogleStart, handleGoogleCallback } from "./google.mjs";
+import { handleForgotGet, handleForgotPost, handleResetGet, handleResetPost } from "./passwordReset.mjs";
+import { handleDashboard, handleCall } from "./dashboard.mjs";
+import { handleWebhook } from "./webhook.mjs";
+
+export const WEBHOOK_PATH = "/webhook";
+
+const ROUTES = [
+  ["GET", "/", handleHome],
+  ["GET", "/privacy", handlePrivacy],
+  ["GET", "/terms", handleTerms],
+  ["GET", "/chat", handleChat],
+  ["GET", "/robots.txt", handleRobots],
+  ["GET", "/sitemap.xml", handleSitemap],
+  ["GET", "/health", handleHealth],
+
+  ["GET", "/login", handleLoginGet],
+  ["POST", "/login", handleLoginPost],
+  ["POST", "/logout", handleLogout],
+  ["GET", "/signup", handleSignupGet],
+  ["POST", "/signup", handleSignupPost],
+  ["GET", "/onboarding", handleOnboardingGet],
+  ["POST", "/onboarding", handleOnboardingPost],
+  ["GET", "/auth/google", handleGoogleStart],
+  ["GET", "/auth/google/callback", handleGoogleCallback],
+  ["GET", "/forgot-password", handleForgotGet],
+  ["POST", "/forgot-password", handleForgotPost],
+  ["GET", "/reset-password", handleResetGet],
+  ["POST", "/reset-password", handleResetPost],
+
+  ["GET", "/dashboard", handleDashboard],
+  ["GET", "/call", handleCall],
+
+  ["POST", WEBHOOK_PATH, handleWebhook],
+];
+
+/** True when a browser says the form was sent from another site. */
+function fromAnotherSite(ctx) {
+  const origin = ctx.headers?.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== ctx.headers.host;
+  } catch {
+    return true;
+  }
+}
+
+/** Runs the route for this request. Null when there is none. */
+export async function dispatch(ctx, deps) {
+  const route = ROUTES.find(([method, path]) => method === ctx.method && path === ctx.pathname);
+  if (!route) return null;
+  // Our forms are only ever sent from our own pages. The webhook is not a
+  // form and proves itself with a signature instead.
+  if (ctx.method === "POST" && ctx.pathname !== WEBHOOK_PATH && fromAnotherSite(ctx)) {
+    return { status: 403, body: { error: "forbidden" } };
+  }
+  return route[2](ctx, deps);
+}
