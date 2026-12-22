@@ -105,6 +105,16 @@ test("source files are redirected away instead of served", () => {
   }
 });
 
+test("the AI lead caller's old address leads to CallNext's own site, and is no longer a page here", async () => {
+  const vercel = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(
+    vercel.redirects.find((r) => r.source === "/ai-lead-caller"),
+    { source: "/ai-lead-caller", destination: "https://callnext.originutech.in/", permanent: true },
+  );
+  assert.equal(await get("/ai-lead-caller"), null);
+  assert.ok(!(await get("/sitemap.xml")).rawText.includes("ai-lead-caller"));
+});
+
 test("shared links get a preview picture: every page names og-image.png, and the file is a 1200x630 PNG", async () => {
   const pages = [["/", landingPage()]];
   for (const page of SEO_PAGES) pages.push([page.path, (await get(page.path)).html]);
