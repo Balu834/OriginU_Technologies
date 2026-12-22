@@ -4,6 +4,7 @@
  * early-access product can honestly say.
  */
 import test from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { dispatch } from "../routes/router.mjs";
 import { handleChat, CHAT_GREETING, VOICE_GREETING } from "../routes/chat.mjs";
@@ -107,4 +108,68 @@ test("each address has its own sitemap: CallNext lists its home page, the main s
   assert.ok(main.rawText.includes(`<loc>${SITE_URL}/</loc>`));
   assert.ok(!main.rawText.includes(VOICE_PAGE_PATH) && !main.rawText.includes(VOICE_HOST));
   assert.ok((await get("/robots.txt")).rawText.includes(`Sitemap: ${SITE_URL}/sitemap.xml`));
+});
+
+test("shared links get CallNext's own preview picture, a 1200x630 PNG small enough for WhatsApp", async () => {
+  const html = await pageHtml();
+  assert.ok(html.includes(`<meta property="og:image" content="${VOICE_URL}/og-callnext.png">`));
+  assert.ok(html.includes(`<meta name="twitter:card" content="summary_large_image">`));
+  const png = fs.readFileSync(new URL("../og-callnext.png", import.meta.url));
+  assert.equal(png.subarray(1, 4).toString("ascii"), "PNG");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300 * 1024, "keep it small: WhatsApp can drop large preview images");
+});
+
+test("the sample call is labelled as made up, and reads in all three languages without any script", async () => {
+  const html = await pageHtml();
+  assert.match(html, /This is a sample\. The clinic, the person and the details are made up\./);
+  // The languages are radio buttons, so the tabs work with scripts off; the first is chosen.
+  assert.equal(html.match(/<input type="radio" name="lang" id="lang-(te|hi|en)"/g)?.length, 3);
+  assert.match(html, /<input type="radio" name="lang" id="lang-te" checked>/);
+  for (const id of ["te", "hi", "en"]) {
+    assert.ok(html.includes(`<label for="lang-${id}"`), id);
+    const panel = html.match(new RegExp(`<div class="turns" data-lang="${id}">([\\s\\S]*?)</div>\\s*(?=<div class="turns"|</div>\\s*<div class="sum">)`));
+    assert.ok(panel, `the ${id} call is on the page`);
+    assert.equal(panel[1].match(/<div class="turn (ai|them)">/g)?.length, 7, id);
+  }
+  // The play button is the only part that needs a script, so it starts hidden.
+  assert.match(html, /<button class="play" type="button" hidden>/);
+});
+
+test("in the sample call the AI keeps the page's own rules: it gives no price and confirms no time", async () => {
+  const html = await pageHtml();
+  const aiLines = [...html.matchAll(/<div class="turn ai">[\s\S]*?<\/div>/g)].map((m) => m[0].replace(/<[^>]+>/g, " "));
+  assert.equal(aiLines.length, 12, "four AI turns in each of three languages");
+  for (const line of aiLines) assert.doesNotMatch(line, /₹|\brupees?\b|Rs\.?\s*\d|\b\d{2,}\b/i, line);
+  // In English, the answer to "What is the fee?" hands the question to the business.
+  assert.match(html, /The clinic will tell you that\. I have noted your question\./);
+  assert.match(html, /The clinic team will confirm the time\./);
+});
+
+test("the examples by kind of business are tabs that work without script, and are called examples", async () => {
+  const html = await pageHtml();
+  assert.equal(html.match(/<input type="radio" name="use" id="use-\d"/g)?.length, 4);
+  assert.equal(html.match(/<article class="use" data-use="\d">/g)?.length, 4);
+  assert.match(html, /These are examples\. We write your questions with you during setup\./);
+});
+
+test("CallNext has its own colours: none of MissedCall's green is left, except on the WhatsApp button", async () => {
+  const html = await pageHtml();
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  const ours = css.replace(/\.wa-float[^{]*\{[^}]*\}/g, "");
+  for (const green of [/37,\s*211,\s*102/, /#25d366/i, /#0c7f57/i, /#2ee07a/i, /#1fbf62/i, /#5df0a0/i, /#04130d/i, /#e1f4ea/i]) {
+    assert.doesNotMatch(ours, green);
+  }
+  assert.match(css, /--accent:#c2410c;/);
+  assert.match(css, /\.wa-float \{ background:#25d366;/);
+  // The MissedCall home page keeps its own.
+  const home = String((await get("/")).html);
+  assert.match(home, /--accent:#0c7f57;/);
+  assert.doesNotMatch(home, /--accent:#c2410c;/);
+});
+
+test("CallNext has its own tab icon, carried in the page", async () => {
+  const html = await pageHtml();
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
+  assert.ok(!html.includes('href="/favicon.svg"'));
 });
