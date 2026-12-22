@@ -8,6 +8,7 @@
  */
 import { loadConfig } from "../config.mjs";
 import { createAccountService } from "./accounts.mjs";
+import { createLeadService } from "./leads.mjs";
 
 /** Larger than any call Sarvam sends, small enough that nobody can fill memory. */
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -64,9 +65,11 @@ export function createDeps({ env = process.env, dir, makeStore }) {
   const config = loadConfig(env, dir);
   let store;
   let accounts;
+  let leads;
   return {
     config,
     get store() { return (store ??= makeStore()); },
     get accounts() { return (accounts ??= createAccountService(this.store)); },
+    get leads() { return (leads ??= createLeadService(this.store)); },
   };
 }

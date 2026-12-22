@@ -12,6 +12,11 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/onboarding` | Business name, owner's name and WhatsApp number, asked once |
 | `/dashboard` | The business's calls: totals, last 7 days, how the calls went, the list |
 | `/call?id=…` | One call: summary, what the AI noted, the conversation |
+| `/leads`, `/lead?id=…` | The business's leads, and one lead: stage, next step, notes, history |
+| `/leads/new`, `/leads/import`, `/leads/export.csv` | Add one lead, bring a list in from Excel, take the list out |
+| `/pipeline` | The leads by stage. Each card has a "move to" box; a mouse can also drag |
+| `/followups` | What is due: overdue, today, new leads nobody has contacted, coming up |
+| `/reports` | Counts from the business's own leads and calls |
 | `/webhook` | Where the calling platform (Sarvam) delivers each finished call |
 | `/privacy`, `/terms` | Plain-language pages. The owner approves their wording |
 
@@ -66,10 +71,31 @@ the call's page as a note.
    `metadata: { "workspace_id": "<their Account ID>" }`.
 4. Their next call appears on their dashboard, and the examples disappear.
 
+## Leads
+
+A lead is one person, known by their phone number, inside one business. Leads
+come in three ways: added by hand, imported from a pasted sheet or a file, or
+made by a call.
+
+When a call arrives at `/webhook` the lead with that number is found or made,
+its empty name and need are filled from the call, and the call is written into
+its history. An interested call or a call-back request leaves a follow-up for
+today. A call never moves a lead that a person has already marked booked, won
+or not interested. `do_not_call = yes` marks the lead, and a marked lead has no
+Call or WhatsApp button on any page. Calls saved before leads existed are read
+onto leads once, the first time a lead page is opened.
+
+The WhatsApp buttons open the owner's own WhatsApp with words typed in. Nothing
+is sent by this project, and nothing here starts an outgoing AI call.
+
+Limits: 5,000 leads a business, 2,000 rows an import, 30 open follow-ups a lead.
+
 ## Where things are
 
 - `routes/` one file per group of pages; `routes/router.mjs` lists every address
 - `lib/calls.mjs` the signature check, what is kept from a call, the totals
+- `lib/leads.mjs` leads, stages, follow-ups, what a call does to a lead, the report numbers
+- `lib/leadImport.mjs` reading pasted rows and files; writing the export
 - `lib/accounts.mjs`, `lib/auth.mjs` accounts, passwords, sessions
 - `lib/store.mjs` (local file) and `lib/store.redis.mjs` (production): same functions
 - `lib/*Views.mjs`, `lib/appShell.mjs` the pages; `lib/landingPage.mjs` the home page

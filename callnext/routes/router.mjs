@@ -14,6 +14,10 @@ import {
 import { handleGoogleStart, handleGoogleCallback } from "./google.mjs";
 import { handleForgotGet, handleForgotPost, handleResetGet, handleResetPost } from "./passwordReset.mjs";
 import { handleDashboard, handleCall } from "./dashboard.mjs";
+import {
+  handleLeads, handleLeadNewGet, handleLeadNewPost, handleLead, handleLeadUpdate, handleLeadStage, handleLeadNote, handleLeadTask,
+  handleLeadTaskDone, handleLeadDelete, handlePipeline, handleFollowUps, handleImportGet, handleImportPost, handleExport, handleReports,
+} from "./leads.mjs";
 import { handleWebhook } from "./webhook.mjs";
 
 export const WEBHOOK_PATH = "/webhook";
@@ -44,6 +48,23 @@ const ROUTES = [
 
   ["GET", "/dashboard", handleDashboard],
   ["GET", "/call", handleCall],
+
+  ["GET", "/leads", handleLeads],
+  ["GET", "/leads/new", handleLeadNewGet],
+  ["POST", "/leads/new", handleLeadNewPost],
+  ["GET", "/leads/import", handleImportGet],
+  ["POST", "/leads/import", handleImportPost],
+  ["GET", "/leads/export.csv", handleExport],
+  ["GET", "/lead", handleLead],
+  ["POST", "/lead/update", handleLeadUpdate],
+  ["POST", "/lead/stage", handleLeadStage],
+  ["POST", "/lead/note", handleLeadNote],
+  ["POST", "/lead/task", handleLeadTask],
+  ["POST", "/lead/task/done", handleLeadTaskDone],
+  ["POST", "/lead/delete", handleLeadDelete],
+  ["GET", "/pipeline", handlePipeline],
+  ["GET", "/followups", handleFollowUps],
+  ["GET", "/reports", handleReports],
 
   ["POST", WEBHOOK_PATH, handleWebhook],
 ];

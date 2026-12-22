@@ -4,14 +4,17 @@
  * (or only in memory with `filePath: null`), for local runs and tests.
  * Production uses lib/store.redis.mjs, which has exactly the same functions.
  *
- * Calls are always read and written with a workspace id. There is no
- * function that lists calls across workspaces, so one business can never be
- * shown another's calls by a forgotten filter.
+ * Calls and leads are always read and written with a workspace id. There is
+ * no function that lists either across workspaces, so one business can never
+ * be shown another's by a forgotten filter.
  */
 import fs from "node:fs";
 import path from "node:path";
 
-const EMPTY = () => ({ sessions: {}, rateLimits: {}, users: {}, userByEmail: {}, workspaces: {}, calls: {} });
+const EMPTY = () => ({
+  sessions: {}, rateLimits: {}, users: {}, userByEmail: {}, workspaces: {}, calls: {},
+  leads: {}, leadPhones: {}, leadLogs: {},
+});
 
 function readExpiring(bucket, key) {
   const entry = bucket[key];
@@ -103,6 +106,68 @@ export function createStore(filePath = null) {
         .sort((a, b) => callTime(b) - callTime(a))
         .slice(0, limit)
         .map(callRow);
+    },
+
+    /** One lead. Saving the same id again replaces it. */
+    async saveLead(workspaceId, lead) {
+      (data.leads[workspaceId] ??= {})[lead.id] = lead;
+      persist();
+    },
+    /** Many leads at once, each with its number pointing at it. For an import that has already left out repeats. */
+    async saveLeads(workspaceId, leads) {
+      const rows = (data.leads[workspaceId] ??= {});
+      const phones = (data.leadPhones[workspaceId] ??= {});
+      for (const lead of leads) {
+        rows[lead.id] = lead;
+        if (lead.phone) phones[lead.phone] = lead.id;
+      }
+      persist();
+    },
+    async getLead(workspaceId, id) {
+      return data.leads[workspaceId]?.[id] ?? null;
+    },
+    /** Every lead of one business, in no particular order. */
+    async listLeads(workspaceId) {
+      return Object.values(data.leads[workspaceId] ?? {});
+    },
+    /** Removes a lead and its history. Its number is released separately. */
+    async deleteLead(workspaceId, id) {
+      delete data.leads[workspaceId]?.[id];
+      delete data.leadLogs[workspaceId]?.[id];
+      persist();
+    },
+
+    /**
+     * One number belongs to one lead. True when `id` now holds the number (or
+     * already did); false when another lead has it.
+     */
+    async claimLeadPhone(workspaceId, phone, id) {
+      const phones = (data.leadPhones[workspaceId] ??= {});
+      if (phones[phone] && phones[phone] !== id) return false;
+      phones[phone] = id;
+      persist();
+      return true;
+    },
+    async releaseLeadPhone(workspaceId, phone) {
+      delete data.leadPhones[workspaceId]?.[phone];
+      persist();
+    },
+    async getLeadIdByPhone(workspaceId, phone) {
+      return data.leadPhones[workspaceId]?.[phone] ?? null;
+    },
+
+    /** What has happened with one lead, newest first. */
+    async getLeadLog(workspaceId, id) {
+      return data.leadLogs[workspaceId]?.[id] ?? [];
+    },
+    async saveLeadLog(workspaceId, id, entries) {
+      (data.leadLogs[workspaceId] ??= {})[id] = entries;
+      persist();
+    },
+    /** Many histories at once: { leadId: entries }. */
+    async saveLeadLogs(workspaceId, logsById) {
+      Object.assign((data.leadLogs[workspaceId] ??= {}), logsById);
+      persist();
     },
   };
 }
