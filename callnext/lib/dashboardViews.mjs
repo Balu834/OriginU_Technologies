@@ -7,6 +7,9 @@
  *
  * All text that came from outside (names, numbers, what was said on a call)
  * is escaped before it reaches the page.
+ *
+ * The words are written here in English and shown through t() in the
+ * reader's language (lib/i18n.mjs). What a call said is shown as it came.
  */
 import { escapeHtml } from "./html.mjs";
 import { appPage, brandHtml } from "./appShell.mjs";
@@ -14,6 +17,7 @@ import {
   OUTCOMES, outcomeOf, summaryOf, asksNotToBeCalled, notesOf, summarise,
   formatPhone, formatDuration, formatTalkTime, formatWhen,
 } from "./calls.mjs";
+import { t, tn, lang, reader, LANGS } from "./i18n.mjs";
 
 const OUTCOME_ORDER = ["interested", "callback", "talked", "not_interested", "missed"];
 const SHORT = { interested: "Interested", callback: "Call back", talked: "Spoke", not_interested: "Not interested", missed: "No answer" };
@@ -148,6 +152,13 @@ export const DASH_STYLES = `
   .idline code { font:500 12.5px/1.4 var(--mono); overflow-wrap:anywhere; padding:4px 8px; border-radius:8px; background:var(--wash); border:1px solid var(--line); }
   .foot { padding:22px 0 40px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; display:flex; gap:8px 18px; flex-wrap:wrap; }
   .foot a { color:inherit; }
+  .langs { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0; }
+  .langs > span { margin-right:4px; }
+  .langs button { min-height:34px; padding:0 12px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+                  font:600 14px/1 var(--sans); cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .foot .langs { flex-basis:100%; }
+  .pick-lang { padding:8px 0; background:var(--accent-soft); border-bottom:1px solid var(--line); font-size:14.5px; }
 
   /* One call */
   .back { display:inline-flex; gap:6px; font-size:14.5px; text-decoration:none; color:var(--night-muted); }
@@ -213,8 +224,8 @@ const ICONS = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
 };
 
-export const pill = (outcome, label = SHORT[outcome]) => `<span class="pill" style="--c:var(--o-${outcome})"><i></i>${escapeHtml(label)}</span>`;
-const exampleTag = (example) => (example ? `<span class="tag">Example</span>` : "");
+export const pill = (outcome, label = SHORT[outcome]) => `<span class="pill" style="--c:var(--o-${outcome})"><i></i>${escapeHtml(t(label))}</span>`;
+const exampleTag = (example) => (example ? `<span class="tag">${t("Example")}</span>` : "");
 
 /** The pages of the signed-in area, in menu order. */
 const MENU = [
@@ -225,21 +236,35 @@ const MENU = [
   ["reports", "/reports", "Reports"],
 ];
 
+/**
+ * The language buttons. Pressing one keeps the reader on the page they are
+ * on. `first` is the strip shown until a language has been picked once, so
+ * its label is written in all three.
+ */
+function languageButtons(first = false) {
+  const { lang: now, back } = reader();
+  const label = first ? `Language · <span lang="te">భాష</span> · <span lang="hi">भाषा</span>` : t("Language");
+  return `<form class="langs" method="post" action="/lang"><input type="hidden" name="back" value="${escapeHtml(back)}">
+    <span>${label}</span>${Object.entries(LANGS).map(([key, name]) =>
+    `<button type="submit" name="to" value="${key}" lang="${key}" aria-pressed="${key === now}">${name}</button>`).join("")}</form>`;
+}
+
 /** The bar across the top of every signed-in page. `active` is the MENU key of the page being shown. */
 export function topBar(workspace, active = "calls") {
   const links = MENU.map(([key, href, label]) =>
-    `<a href="${href}"${key === active ? ` aria-current="page"` : ""}>${label}</a>`).join("");
+    `<a href="${href}"${key === active ? ` aria-current="page"` : ""}>${t(label)}</a>`).join("");
   return `<header class="top"><div class="wrap top-in">
   ${brandHtml("/dashboard")}
-  <nav class="menu" aria-label="Main">${links}</nav>
-  <a class="ws" href="/team" title="Team">${escapeHtml(workspace.name)}</a>
-  <form method="post" action="/logout"><button class="btn btn-night btn-sm" type="submit">Log out</button></form>
-</div></header>`;
+  <nav class="menu" aria-label="${t("Main")}">${links}</nav>
+  <a class="ws" href="/team" title="${t("Team")}">${escapeHtml(workspace.name)}</a>
+  <form method="post" action="/logout"><button class="btn btn-night btn-sm" type="submit">${t("Log out")}</button></form>
+</div></header>${reader().chosen ? "" : `<div class="pick-lang"><div class="wrap">${languageButtons(true)}</div></div>`}`;
 }
 
 export const footer = (helpUrl) => `<footer class="wrap foot">
-  <span>CallNext, a product of OriginU Technologies, Hyderabad</span>
-  <a href="/alerts">Alerts</a><a href="/team">Team</a>${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+  <span>${t("CallNext, a product of OriginU Technologies, Hyderabad")}</span>
+  <a href="/alerts">${t("Alerts")}</a><a href="/team">${t("Team")}</a>${helpUrl ? `<a href="${escapeHtml(helpUrl)}">${t("Help")}</a>` : ""}<a href="/privacy">${t("Privacy")}</a><a href="/terms">${t("Terms")}</a>
+  ${languageButtons()}
 </footer>`;
 
 function tile(i, key, icon, number, sub, count) {
@@ -255,10 +280,10 @@ function tiles(stats) {
   const percent = stats.total ? Math.round((stats.connected / stats.total) * 100) : 0;
   const minutes = Math.round(stats.talkSeconds / 60);
   return `<div class="tiles">
-    ${tile(0, "Calls", ICONS.calls, String(stats.total), stats.total === 1 ? "call so far" : "calls so far", { value: stats.total })}
-    ${tile(1, "Picked up", ICONS.picked, String(stats.connected), stats.total ? `${percent}% of all calls` : "no calls yet", { value: stats.connected })}
-    ${tile(2, "Interested", ICONS.star, String(stats.counts.interested), `${stats.counts.callback} asked for a call back`, { value: stats.counts.interested })}
-    ${tile(3, "Talk time", ICONS.clock, formatTalkTime(stats.talkSeconds), "on calls that were picked up", minutes < 60 ? { value: minutes, tail: " min" } : null)}
+    ${tile(0, t("Calls"), ICONS.calls, String(stats.total), tn(stats.total, "call so far", "calls so far"), { value: stats.total })}
+    ${tile(1, t("Picked up"), ICONS.picked, String(stats.connected), stats.total ? t("{percent}% of all calls", { percent }) : t("no calls yet"), { value: stats.connected })}
+    ${tile(2, t("Interested"), ICONS.star, String(stats.counts.interested), t("{n} asked for a call back", { n: stats.counts.callback }), { value: stats.counts.interested })}
+    ${tile(3, t("Talk time"), ICONS.clock, formatTalkTime(stats.talkSeconds), t("on calls that were picked up"), minutes < 60 ? { value: minutes, tail: ` ${t("min")}` } : null)}
   </div>`;
 }
 
@@ -268,14 +293,15 @@ function barsPanel(stats, example) {
   const bars = stats.days.map((day, i) => {
     const height = day.count ? Math.max(8, Math.round((day.count / max) * 80)) : 0;
     const today = i === stats.days.length - 1;
-    return `<div class="bar${day.count ? "" : " zero"}${today ? " today" : ""}" role="listitem" aria-label="${escapeHtml(day.label)}: ${day.count} ${day.count === 1 ? "call" : "calls"}">
+    const label = t(day.label);
+    return `<div class="bar${day.count ? "" : " zero"}${today ? " today" : ""}" role="listitem" aria-label="${escapeHtml(label)}: ${tn(day.count, "{n} call", "{n} calls")}">
         <div class="bar-col"><b aria-hidden="true">${day.count}</b><i style="--h:${height}%;--i:${i}"></i></div>
-        <span aria-hidden="true">${today ? "Today" : escapeHtml(day.label)}</span>
+        <span aria-hidden="true">${today ? t("Today") : escapeHtml(label)}</span>
       </div>`;
   }).join("");
   return `<section class="card panel">
-    <div class="panel-head"><h2>Last 7 days</h2>${exampleTag(example)}</div>
-    <p class="sub">${total} ${total === 1 ? "call" : "calls"} in the last 7 days</p>
+    <div class="panel-head"><h2>${t("Last 7 days")}</h2>${exampleTag(example)}</div>
+    <p class="sub">${tn(total, "{n} call in the last 7 days", "{n} calls in the last 7 days")}</p>
     <div class="bars" role="list">${bars}</div>
   </section>`;
 }
@@ -290,98 +316,103 @@ function ringPanel(stats, example) {
   });
   const percent = stats.total ? Math.round((stats.connected / stats.total) * 100) : 0;
   const legend = OUTCOME_ORDER.map((key) =>
-    `<li><span class="dot" style="--c:var(--o-${key})"></span><span>${OUTCOMES[key]}</span><b>${stats.counts[key]}</b></li>`).join("");
+    `<li><span class="dot" style="--c:var(--o-${key})"></span><span>${t(OUTCOMES[key])}</span><b>${stats.counts[key]}</b></li>`).join("");
   return `<section class="card panel">
-    <div class="panel-head"><h2>How the calls went</h2>${exampleTag(example)}</div>
+    <div class="panel-head"><h2>${t("How the calls went")}</h2>${exampleTag(example)}</div>
     <div class="ring-box">
       <div>
         <div class="ring-area" aria-hidden="true">
           <div class="ring-wrap"><div class="ring" style="background:conic-gradient(${stops.length ? stops.join(", ") : "var(--line) 0 100%"})"></div></div>
           <div class="ring-mid">${percent}%</div>
         </div>
-        <p class="ring-cap">picked up</p>
+        <p class="ring-cap">${t("picked up")}</p>
       </div>
       <ul class="legend">${legend}</ul>
     </div>
   </section>`;
 }
 
+/** Why a call has no summary to show. */
+const noSummary = (call, connectedWords) => (call.connected ? t(connectedWords) : t(NOT_CONNECTED[call.notConnected] ?? "The call did not connect."));
+const whoCalled = (call) => t(call.direction === "incoming" ? "They called" : "AI called");
+
 function callRow(call, i, timezone, now) {
   const outcome = outcomeOf(call);
-  const summary = summaryOf(call) || (call.connected ? "No summary for this call." : NOT_CONNECTED[call.notConnected] ?? "The call did not connect.");
-  const detail = [formatDuration(call.durationSeconds), call.direction === "incoming" ? "They called" : "AI called"].filter(Boolean).join(" · ");
+  const summary = summaryOf(call) || noSummary(call, "No summary for this call.");
+  const detail = [formatDuration(call.durationSeconds), whoCalled(call)].filter(Boolean).join(" · ");
   return `<a class="row" href="/call?id=${encodeURIComponent(call.id)}" data-outcome="${outcome}" style="--i:${Math.min(i, 12)}">
       ${pill(outcome)}
-      <span class="who"><b>${escapeHtml(formatPhone(call.leadNumber))}</b><small>${escapeHtml(summary)}</small>${asksNotToBeCalled(call) ? `<span class="dnc">Asked not to be called</span>` : ""}</span>
+      <span class="who"><b>${escapeHtml(formatPhone(call.leadNumber))}</b><small>${escapeHtml(summary)}</small>${asksNotToBeCalled(call) ? `<span class="dnc">${t("Asked not to be called")}</span>` : ""}</span>
       <span class="meta">${escapeHtml(formatWhen(call.startedAt, { timezone, now }))}<small>${escapeHtml(detail)}</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </a>`;
 }
 
 function callsPanel(calls, stats, example, timezone, now) {
-  const chips = [`<button class="chip" type="button" data-filter="all" aria-pressed="true">All ${stats.total}</button>`]
+  const chips = [`<button class="chip" type="button" data-filter="all" aria-pressed="true">${t("All {n}", { n: stats.total })}</button>`]
     .concat(OUTCOME_ORDER.filter((key) => stats.counts[key]).map((key) =>
-      `<button class="chip" type="button" data-filter="${key}" aria-pressed="false">${SHORT[key]} ${stats.counts[key]}</button>`));
+      `<button class="chip" type="button" data-filter="${key}" aria-pressed="false">${t(SHORT[key])} ${stats.counts[key]}</button>`));
   return `<section class="card panel">
-    <div class="panel-head"><h2>Calls</h2>${exampleTag(example)}</div>
-    <p class="sub">Newest first. Open a call to read what was said.</p>
-    <div class="chips" role="group" aria-label="Show calls by how they went">${chips.join("")}</div>
+    <div class="panel-head"><h2>${t("Calls")}</h2>${exampleTag(example)}</div>
+    <p class="sub">${t("Newest first. Open a call to read what was said.")}</p>
+    <div class="chips" role="group" aria-label="${t("Show calls by how they went")}">${chips.join("")}</div>
     <div class="rows">${calls.map((call, i) => callRow(call, i, timezone, now)).join("")}</div>
   </section>`;
 }
 
 function setupPanel(setupUrl) {
   return `<section class="card panel">
-    <div class="panel-head"><h2>Get your AI caller</h2></div>
+    <div class="panel-head"><h2>${t("Get your AI caller")}</h2></div>
     <ol class="steps">
-      <li class="done"><div><b>Account created</b><p>This dashboard is yours.</p></div></li>
-      <li><div><b>We set it up with you</b><p>Tell us about your business and your leads. We set up what the AI says and which language it speaks.</p>
-        ${setupUrl ? `<a class="btn btn-wa btn-sm" href="${escapeHtml(setupUrl)}">Set up on WhatsApp</a>` : ""}</div></li>
-      <li><div><b>Calls appear here</b><p>After each call ends, its summary, the answers and the full conversation show up on this page by themselves.</p></div></li>
+      <li class="done"><div><b>${t("Account created")}</b><p>${t("This dashboard is yours.")}</p></div></li>
+      <li><div><b>${t("We set it up with you")}</b><p>${t("Tell us about your business and your leads. We set up what the AI says and which language it speaks.")}</p>
+        ${setupUrl ? `<a class="btn btn-wa btn-sm" href="${escapeHtml(setupUrl)}">${t("Set up on WhatsApp")}</a>` : ""}</div></li>
+      <li><div><b>${t("Calls appear here")}</b><p>${t("After each call ends, its summary, the answers and the full conversation show up on this page by themselves.")}</p></div></li>
     </ol>
   </section>`;
 }
 
 function accountPanel(workspace, user) {
   return `<section class="card panel">
-    <div class="panel-head"><h2>Your account</h2></div>
+    <div class="panel-head"><h2>${t("Your account")}</h2></div>
     <dl class="kv">
-      <div><dt>Business</dt><dd>${escapeHtml(workspace.name)}</dd></div>
-      <div><dt>Login email</dt><dd>${escapeHtml(user.email)}</dd></div>
+      <div><dt>${t("Business")}</dt><dd>${escapeHtml(workspace.name)}</dd></div>
+      <div><dt>${t("Login email")}</dt><dd>${escapeHtml(user.email)}</dd></div>
       <div><dt>WhatsApp</dt><dd>${escapeHtml(formatPhone(workspace.whatsapp))}</dd></div>
-      <div><dt>Account ID</dt><dd class="idline"><code>${escapeHtml(workspace.id)}</code>
-        <button class="btn btn-line btn-sm" type="button" data-copy="${escapeHtml(workspace.id)}">Copy</button></dd></div>
+      <div><dt>${t("Account ID")}</dt><dd class="idline"><code>${escapeHtml(workspace.id)}</code>
+        <button class="btn btn-line btn-sm" type="button" data-copy="${escapeHtml(workspace.id)}">${t("Copy")}</button></dd></div>
     </dl>
   </section>`;
+}
+
+/** What is waiting in the leads today, said in one line on the calls page. Nothing waiting, no line. */
+function todayBar(todo) {
+  if (!todo || !(todo.due || todo.fresh)) return "";
+  const parts = [];
+  if (todo.due) parts.push(`${tn(todo.due, "{n} follow-up to do", "{n} follow-ups to do")}${todo.overdue ? t(", {n} overdue", { n: todo.overdue }) : ""}`);
+  if (todo.fresh) parts.push(tn(todo.fresh, "{n} new lead not contacted yet", "{n} new leads not contacted yet"));
+  return `<p class="example-bar today-bar"><span class="tag">${t("Today")}</span><span>${parts.join(" · ")}</span><a href="/followups">${t("Open follow-ups")}</a></p>`;
 }
 
 /**
  * `calls` are the business's own calls, or the example calls when `example`
  * is true. `setupUrl` and `helpUrl` open a chat with us, and may be "".
  */
-/** What is waiting in the leads today, said in one line on the calls page. Nothing waiting, no line. */
-function todayBar(todo) {
-  if (!todo || !(todo.due || todo.fresh)) return "";
-  const parts = [];
-  if (todo.due) parts.push(`${todo.due} ${todo.due === 1 ? "follow-up" : "follow-ups"} to do${todo.overdue ? `, ${todo.overdue} overdue` : ""}`);
-  if (todo.fresh) parts.push(`${todo.fresh} new ${todo.fresh === 1 ? "lead" : "leads"} not contacted yet`);
-  return `<p class="example-bar today-bar"><span class="tag">Today</span><span>${parts.join(" · ")}</span><a href="/followups">Open follow-ups</a></p>`;
-}
-
 export function dashboardPage({ workspace, user, calls, todo = null, example = false, capped = false, setupUrl = "", helpUrl = "", now = Date.now() }) {
   const timezone = workspace.timezone;
   const stats = summarise(calls, { now, timezone });
   return appPage({
-    title: "Dashboard",
+    title: t("Dashboard"),
+    lang: lang(),
     styles: DASH_STYLES,
     script: FILTER_SCRIPT,
     body: `${topBar(workspace)}
 <section class="stage night"><div class="wrap">
-  <p class="eyebrow">Your calls</p>
+  <p class="eyebrow">${t("Your calls")}</p>
   <h1>${escapeHtml(workspace.name)}</h1>
-  <p class="lede">Every call your AI caller makes or answers is written down here when it ends.</p>
-  ${example ? `<p class="example-bar"><span class="tag">Example</span>You have no calls yet. Everything below is made up, to show how your dashboard will look.</p>` : ""}
-  ${capped ? `<p class="example-bar">Showing your latest ${calls.length} calls. The numbers below count these calls.</p>` : ""}
+  <p class="lede">${t("Every call your AI caller makes or answers is written down here when it ends.")}</p>
+  ${example ? `<p class="example-bar"><span class="tag">${t("Example")}</span>${t("You have no calls yet. Everything below is made up, to show how your dashboard will look.")}</p>` : ""}
+  ${capped ? `<p class="example-bar">${t("Showing your latest {n} calls. The numbers below count these calls.", { n: calls.length })}</p>` : ""}
   ${todayBar(todo)}
   ${tiles(stats)}
 </div></section>
@@ -401,11 +432,11 @@ const langOf = (text) => (LANG_HINT.test(text) ? "te" : /[\u0900-\u097F]/.test(t
 
 function transcriptHtml(call) {
   if (!call.transcript?.length) {
-    return `<p class="empty">${call.connected ? "There is no written conversation for this call." : "Nothing was said, because the call did not connect."}</p>`;
+    return `<p class="empty">${call.connected ? t("There is no written conversation for this call.") : t("Nothing was said, because the call did not connect.")}</p>`;
   }
   return `<div class="talk">${call.transcript.map((turn, i) => `
       <div class="turn ${turn.role === "lead" ? "lead" : "ai"}" style="--i:${Math.min(i, 14)}">
-        <small>${turn.role === "lead" ? "Lead" : "AI caller"}</small>
+        <small>${turn.role === "lead" ? t("Lead") : t("AI caller")}</small>
         <p lang="${langOf(turn.text)}">${escapeHtml(turn.text)}</p>
         ${turn.english ? `<p class="en" lang="en">${escapeHtml(turn.english)}</p>` : ""}
       </div>`).join("")}</div>`;
@@ -419,25 +450,26 @@ export function callPage({ workspace, call, example = false, helpUrl = "", now =
   const number = /^\+\d{8,15}$/.test(call.leadNumber) ? call.leadNumber : "";
   // No buttons for an example call (its number is not real) or for someone who asked not to be called.
   const actions = number && !example && !dnc
-    ? `<div class="acts"><a class="btn btn-primary" href="tel:${number}">Call back</a><a class="btn btn-wa" href="https://wa.me/${number.slice(1)}">WhatsApp</a></div>`
+    ? `<div class="acts"><a class="btn btn-primary" href="tel:${number}">${t("Call back")}</a><a class="btn btn-wa" href="https://wa.me/${number.slice(1)}">WhatsApp</a></div>`
     : "";
   const facts = [
     pill(outcome, OUTCOMES[outcome]),
     formatDuration(call.durationSeconds) ? `<span class="pill">${escapeHtml(formatDuration(call.durationSeconds))}</span>` : "",
-    call.attempt > 1 ? `<span class="pill">Try ${call.attempt}</span>` : "",
-    dnc ? `<span class="pill" style="--c:var(--o-callback)"><i></i>Asked not to be called</span>` : "",
+    call.attempt > 1 ? `<span class="pill">${t("Try {n}", { n: call.attempt })}</span>` : "",
+    dnc ? `<span class="pill" style="--c:var(--o-callback)"><i></i>${t("Asked not to be called")}</span>` : "",
   ].join("");
 
   return appPage({
-    title: "Call",
+    title: t("Call|page"),
+    lang: lang(),
     styles: DASH_STYLES,
     body: `${topBar(workspace)}
 <section class="stage night"><div class="wrap">
-  <a class="back" href="/dashboard">← All calls</a>
-  ${example ? `<p class="example-bar"><span class="tag">Example</span>This call is made up, to show what a call page looks like.</p>` : ""}
+  <a class="back" href="/dashboard">← ${t("All calls")}</a>
+  ${example ? `<p class="example-bar"><span class="tag">${t("Example")}</span>${t("This call is made up, to show what a call page looks like.")}</p>` : ""}
   <div class="call-head">
     <div>
-      <p class="eyebrow">${call.direction === "incoming" ? "They called" : "AI called"} · ${escapeHtml(formatWhen(call.startedAt, { timezone: workspace.timezone, now }))}</p>
+      <p class="eyebrow">${whoCalled(call)} · ${escapeHtml(formatWhen(call.startedAt, { timezone: workspace.timezone, now }))}</p>
       <h1>${escapeHtml(formatPhone(call.leadNumber))}</h1>
       <div class="facts">${facts}</div>
     </div>
@@ -448,16 +480,16 @@ export function callPage({ workspace, call, example = false, helpUrl = "", now =
   <div class="grid-call">
     <div class="side">
       <section class="card panel lift" data-tilt="3">
-        <div class="panel-head"><h2>Summary</h2>${exampleTag(example)}</div>
-        <p class="summary">${escapeHtml(summary || (call.connected ? "No summary was written for this call." : NOT_CONNECTED[call.notConnected] ?? "The call did not connect."))}</p>
+        <div class="panel-head"><h2>${t("Summary")}</h2>${exampleTag(example)}</div>
+        <p class="summary">${escapeHtml(summary || noSummary(call, "No summary was written for this call."))}</p>
       </section>
       ${notes.length ? `<section class="card panel">
-        <div class="panel-head"><h2>What the AI noted</h2>${exampleTag(example)}</div>
+        <div class="panel-head"><h2>${t("What the AI noted")}</h2>${exampleTag(example)}</div>
         <dl class="kv">${notes.map(([label, words]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(words)}</dd></div>`).join("")}</dl>
       </section>` : ""}
     </div>
     <section class="card panel">
-      <div class="panel-head"><h2>What was said</h2>${exampleTag(example)}</div>
+      <div class="panel-head"><h2>${t("What was said")}</h2>${exampleTag(example)}</div>
       ${transcriptHtml(call)}
     </section>
   </div>
@@ -469,13 +501,14 @@ ${footer(helpUrl)}`,
 /** For a call id that is not this business's, or does not exist. */
 export function callNotFoundPage({ workspace, helpUrl = "" }) {
   return appPage({
-    title: "Call not found",
+    title: t("Call not found"),
+    lang: lang(),
     styles: DASH_STYLES,
     body: `${topBar(workspace)}
 <section class="stage night"><div class="wrap">
-  <a class="back" href="/dashboard">← All calls</a>
-  <h1>We could not find that call</h1>
-  <p class="lede">It may have been removed, or the link is not complete.</p>
+  <a class="back" href="/dashboard">← ${t("All calls")}</a>
+  <h1>${t("We could not find that call")}</h1>
+  <p class="lede">${t("It may have been removed, or the link is not complete.")}</p>
 </div></section>
 ${footer(helpUrl)}`,
   });

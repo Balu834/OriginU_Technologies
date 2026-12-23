@@ -5,7 +5,7 @@
  * GET  /sw.js                  the service worker that shows an alert.
  * GET  /manifest.webmanifest   lets a phone keep the site on its Home Screen (an iPhone needs that for alerts).
  */
-import { alertsPage, SERVICE_WORKER, MANIFEST } from "../lib/alertViews.mjs";
+import { alertsPage, serviceWorker, MANIFEST } from "../lib/alertViews.mjs";
 import { signedIn, HELP_URL } from "./dashboard.mjs";
 import { formOf } from "./auth.mjs";
 
@@ -40,7 +40,7 @@ export async function handleAlertsTest(ctx, deps) {
 }
 
 export const handleServiceWorker = async () => ({
-  status: 200, rawText: SERVICE_WORKER, contentType: "text/javascript; charset=utf-8", headers: { "Cache-Control": "no-cache" },
+  status: 200, rawText: serviceWorker(), contentType: "text/javascript; charset=utf-8", headers: { "Cache-Control": "no-cache" },
 });
 
 export const handleManifest = async () => ({
