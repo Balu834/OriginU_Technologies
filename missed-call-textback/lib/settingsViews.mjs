@@ -178,7 +178,7 @@ export function onboardingPage({ error, values = {} } = {}) {
     <p class="sub">This is what customers see and how leads reach you.</p>
     <form class="card" method="POST" action="/onboarding" style="margin-top:22px">
       <label for="name">Business name</label>
-      <input id="name" name="name" required placeholder="Planet Electrical" value="${v("name")}">
+      <input id="name" name="name" required placeholder="Sunrise Electricals" value="${v("name")}">
 
       <label for="industry">Industry</label>
       <input id="industry" name="industry" list="industry-options" placeholder="Electrical" value="${v("industry")}">
@@ -193,7 +193,7 @@ export function onboardingPage({ error, values = {} } = {}) {
       <input id="businessPhone" name="businessPhone" placeholder="+91…" value="${v("businessPhone")}">
 
       <label for="ownerName">Owner name</label>
-      <input id="ownerName" name="ownerName" required placeholder="Mohamed" value="${v("ownerName")}">
+      <input id="ownerName" name="ownerName" required placeholder="Sameer" value="${v("ownerName")}">
       <p class="hint">Customers are told this person will call them back.</p>
 
       <label for="ownerWhatsApp">Where should leads be sent?</label>

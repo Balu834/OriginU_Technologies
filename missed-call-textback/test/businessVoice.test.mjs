@@ -120,7 +120,7 @@ test("a configured greeting wins; assistant name is the fallback", () => {
   // on that basis would change the opening line of every conversation
   // already running. Introducing is opt-in.
   assert.equal(greetingLine({ name: "Alpha Electrical" }), "");
-  assert.equal(greetingLine({ name: "Planet Electrical", ownerName: "Mohamed" }), "");
+  assert.equal(greetingLine({ name: "Sunrise Electricals", ownerName: "Sameer" }), "");
 });
 
 test("lists read naturally and stay short", () => {

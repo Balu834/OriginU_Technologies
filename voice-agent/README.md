@@ -1,8 +1,8 @@
-# Voice reception agent — Planet Electrical
+# Voice reception agent
 
 Answers calls a contractor can't pick up while on site: takes the problem,
 the area, the urgency and a callback number, then texts/emails him a two-line
-summary. Built first for Mohamed Ubedulla, Planet Electrical, Bangalore.
+summary. Built first for one electrical contractor.
 
 ## What's here
 
@@ -23,7 +23,7 @@ is what makes it usable by a working electrician rather than a generic bot.
 | A 90-second call | ~2p / ₹2 |
 | US number for outbound | ~$2/month |
 
-A demo call to Mohamed costs cents. Running this in production for one
+A demo call to the owner costs cents. Running this in production for one
 contractor taking ~20 calls a day is single-digit dollars a month in usage.
 Price the setup work, not the minutes.
 
@@ -32,7 +32,7 @@ Price the setup work, not the minutes.
 The demo works today. **Production inbound does not, yet.**
 
 Vapi hands you a US (+1) number instantly, and dialling *out* to +91 from it
-is fine. But for this to actually answer Mohamed's business calls, his callers
+is fine. But for this to actually answer the owner's business calls, his callers
 must reach a number he owns — and getting an Indian (+91) DID means TRAI/DoT
 regulatory approval, a business address proof and a KYC bundle. Twilio and
 every other provider enforce it. Days to weeks, not minutes.
@@ -68,7 +68,7 @@ node setup.mjs --call +919110819125
 Re-running is safe: it updates the existing assistant by name rather than
 creating duplicates.
 
-## Demoing it to Mohamed
+## Demoing it to the owner
 
 Don't ask him to ring a US number — international rates, and he won't.
 Instead the agent calls **him**, and he plays the customer. Tell him up front:

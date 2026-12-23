@@ -104,7 +104,7 @@ test("a failed WhatsApp send does not block an immediate retry", async () => {
   assert.equal(second.body.sent, true);
 });
 
-test("Mohamed's own number is ignored", async () => {
+test("The owner's own number is ignored", async () => {
   const deps = createTestDeps();
   const res = await handleMissedCall(
     jsonCtx({

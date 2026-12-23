@@ -3,7 +3,7 @@
 Someone rings a contractor who's up a ladder. He can't answer. Within seconds
 they get a WhatsApp asking what they need — so they reply instead of dialling
 the next electrician in the search results. The reply is turned into a
-structured lead through a short, natural conversation, and Mohamed gets a
+structured lead through a short, natural conversation, and the owner gets a
 two-line notification on his own WhatsApp.
 
 Built as the cheaper, faster-to-ship sibling of `../voice-agent`, and for
@@ -13,10 +13,10 @@ sidesteps the +91 phone-number wall that blocks inbound voice.
 ## What it does
 
 ```
-missed call ──► WhatsApp template ──► conversation ──► lead ──► notify Mohamed
+missed call ──► WhatsApp template ──► conversation ──► lead ──► notify the owner
 ```
 
-1. Mohamed misses a call.
+1. The owner misses a call.
 2. Phone automation on his Android POSTs the caller's number to `/missed-call`.
 3. The service sends an approved WhatsApp utility template — the *only* thing
    allowed as a first message, since a missed call doesn't open a messaging
@@ -24,12 +24,12 @@ missed call ──► WhatsApp template ──► conversation ──► lead �
 4. The customer replies. A short, natural back-and-forth fills in name, area,
    problem, and urgency — never more than one question at a time, never a
    question for something already given.
-5. Once the lead is complete (or an emergency signal fires), Mohamed gets a
+5. Once the lead is complete (or an emergency signal fires), the owner gets a
    concise WhatsApp notification.
 
 ```
                  ┌────────────────────┐
-                 │ Mohamed's Android  │
+                 │ Owner's Android    │
                  └─────────┬──────────┘
                       Missed Call
                            ▼
@@ -61,7 +61,7 @@ missed call ──► WhatsApp template ──► conversation ──► lead �
                  └─────────┬──────────┘
                            ▼
                  ┌────────────────────┐
-                 │ Mohamed's WhatsApp │
+                 │ Owner's WhatsApp   │
                  └────────────────────┘
 ```
 
@@ -240,7 +240,7 @@ service in [`qr-gateway/`](qr-gateway/README.md) running on Fly.io (Singapore; F
    developers.facebook.com.
 2. Add a WhatsApp phone number to the app. **This number cannot also be used
    in the regular WhatsApp app** — it becomes a dedicated API number. Budget
-   for a second SIM/number if Mohamed wants to keep using his own WhatsApp.
+   for a second SIM/number if the owner wants to keep using his own WhatsApp.
 3. Copy the Phone Number ID and a permanent access token into `.env`
    (`META_PHONE_NUMBER_ID`, `META_ACCESS_TOKEN`).
 4. Copy the App Secret from App Settings → Basic into `META_APP_SECRET` —
@@ -285,7 +285,7 @@ request" — no call forwarding, no Indian DID required.
 
 1. Trigger: **Missed Call** (or **Call Ended, not answered**).
 2. Extract the caller's number.
-3. Skip if the number is Mohamed's own (the backend also ignores it as a
+3. Skip if the number is the owner's own (the backend also ignores it as a
    safety net, but filtering at the source saves a request).
 4. HTTP POST to `${WEBHOOK_BASE_URL}/missed-call`:
 
@@ -309,7 +309,7 @@ Content-Type: application/json
 `/` serves a password-protected dashboard of captured leads — name, number
 (tap to call), problem, area, urgency, time — newest first, with emergency
 leads outlined in red. It's server-rendered with no client-side JS, sized
-for a phone, since that's where Mohamed will read it.
+for a phone, since that's where the owner will read it.
 
 Set a password before it will serve anything:
 
@@ -332,7 +332,7 @@ Security notes, because this is a public URL holding customer data:
 - Failed logins are rate limited per IP (10 per 15 minutes).
 - **Every lead field is escaped before rendering.** Names, problems and
   areas are customer-controlled text arriving over WhatsApp, so a customer
-  whose "name" is `<script>…` is a stored-XSS attempt against Mohamed's
+  whose "name" is `<script>…` is a stored-XSS attempt against the owner's
   browser. `lib/views.mjs` escapes all of it; `test/dashboard.test.mjs`
   covers that specifically.
 
@@ -373,7 +373,7 @@ power outage. On a hit, the system:
 - Never diagnoses the fault or suggests a fix.
 - Sends basic safety guidance only (switch off at the mains if safe to
   reach, don't touch anything else).
-- Marks the lead urgent and notifies Mohamed immediately, even if the lead
+- Marks the lead urgent and notifies the owner immediately, even if the lead
   is otherwise incomplete — safety over lead qualification.
 
 ## Referral links (marketers)
@@ -428,9 +428,9 @@ message can go out.
 
 **24-hour messaging windows apply.** Once a customer replies, free-form
 text is allowed for 24 hours. The owner-notification message sent to
-Mohamed is free-form text — if Mohamed hasn't messaged the business number
+the owner is free-form text — if the owner hasn't messaged the business number
 within the last 24 hours, Meta may reject it. Simplest fix for a solo
-operator: have Mohamed send the business number one message
+operator: have the owner send the business number one message
 ("hi") to open a standing window, or configure an approved template for
 notifications if that's not acceptable.
 
