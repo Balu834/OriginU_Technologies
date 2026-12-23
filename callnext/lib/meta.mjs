@@ -40,11 +40,13 @@ const DIALOG = "https://www.facebook.com/v27.0/dialog/oauth";
 
 /**
  * What Meta's documentation asks for to hear about a Page's leads and to read
- * them. Nothing here posts or messages. A new Meta app chooses these in its
- * login configuration, in the dashboard; they are sent from here only when no
- * configuration id is set.
+ * them. Nothing here posts or messages. business_management is here because
+ * Meta leaves a Page that belongs to a business portfolio out of the list of
+ * Pages without it (seen on the first real connection). A new Meta app chooses
+ * these in its login configuration, in the dashboard; they are sent from here
+ * only when no configuration id is set.
  */
-export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "ads_management"];
+export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "ads_management", "business_management"];
 
 export const STATE_TTL_SECONDS = 10 * 60;
 export const STATE_COOKIE = "cn_mstate";
