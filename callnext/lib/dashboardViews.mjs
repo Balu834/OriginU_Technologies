@@ -22,7 +22,8 @@ const NOT_CONNECTED = { busy: "The line was busy.", no_answer: "Nobody picked up
 export const DASH_STYLES = `
   .top { background:var(--night); color:var(--night-ink); border-bottom:1px solid var(--night-line); }
   .top-in { display:flex; align-items:center; gap:16px; min-height:64px; }
-  .top .ws { margin-left:auto; font-size:14px; color:var(--night-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .top .ws { margin-left:auto; font-size:14px; color:var(--night-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-decoration:none; }
+  .top a.ws:hover { color:var(--night-ink); }
   .top form { margin:0; }
   .menu { display:flex; gap:4px; margin-left:12px; min-width:0; }
   .menu a { padding:8px 12px; border-radius:10px; font-size:14.5px; font-weight:600; color:var(--night-muted); text-decoration:none; white-space:nowrap; }
@@ -231,14 +232,14 @@ export function topBar(workspace, active = "calls") {
   return `<header class="top"><div class="wrap top-in">
   ${brandHtml("/dashboard")}
   <nav class="menu" aria-label="Main">${links}</nav>
-  <span class="ws">${escapeHtml(workspace.name)}</span>
+  <a class="ws" href="/team" title="Team">${escapeHtml(workspace.name)}</a>
   <form method="post" action="/logout"><button class="btn btn-night btn-sm" type="submit">Log out</button></form>
 </div></header>`;
 }
 
 export const footer = (helpUrl) => `<footer class="wrap foot">
   <span>CallNext, a product of OriginU Technologies, Hyderabad</span>
-  ${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+  <a href="/team">Team</a>${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
 </footer>`;
 
 function tile(i, key, icon, number, sub, count) {

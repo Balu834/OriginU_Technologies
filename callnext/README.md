@@ -16,6 +16,8 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/leads/new`, `/leads/import`, `/leads/export.csv` | Add one lead, bring a list in from Excel, take the list out |
 | `/leads/form` | The owner's enquiry form: switch it on or off, copy its link |
 | `/enquiry?b=…` | The public enquiry form of one business. Open only while the owner has it on |
+| `/team` | Who can log in to the business. The owner makes an invite link or removes a staff login |
+| `/join?b=…&k=…` | What an invite link opens: the invited person creates their own login and joins |
 | `/pipeline` | The leads by stage. Each card has a "move to" box; a mouse can also drag |
 | `/followups` | What is due: overdue, today, new leads nobody has contacted, coming up |
 | `/reports` | Counts from the business's own leads and calls |
@@ -85,7 +87,16 @@ name and three boxes, and nothing else of theirs. A new number becomes a new
 lead with the source "Enquiry form" and today as its enquiry day. A number
 that is already a lead keeps its lead, gets the enquiry in its history and a
 follow-up for today. One visitor can send 10 enquiries an hour and one
-business can take 300 a day; a hidden box catches simple programs.
+business can take 300 a day; a hidden box catches simple programs. The form
+can be shown in English, Telugu or Hindi: the owner picks the language the
+link opens in, and the person filling it in can change it.
+
+A leads file downloaded from Meta (Facebook and Instagram lead ads) is picked
+on the import page as it comes. The page reads its UTF-16 text; `created_time`
+becomes the lead's enquiry day and `platform` with `campaign_name` becomes the
+source, for example "Facebook ad: Checkup offer". This is a file the owner
+downloads and picks. Nothing here is connected to Meta, so new ad leads do
+not arrive by themselves.
 
 When a call arrives at `/webhook` the lead with that number is found or made,
 its empty name and need are filled from the call, and the call is written into
@@ -99,6 +110,28 @@ The WhatsApp buttons open the owner's own WhatsApp with words typed in. Nothing
 is sent by this project, and nothing here starts an outgoing AI call.
 
 Limits: 5,000 leads a business, 2,000 rows an import, 30 open follow-ups a lead.
+
+## Staff logins
+
+The owner makes an invite link on `/team` and sends it to one person. The
+link holds the business's id and a random key; it works once, for seven days,
+and a new link replaces the one before it. Whoever opens it creates their own
+login (or logs in), types their name and joins. A login belongs to one
+business, so a login that already has a business cannot join another.
+
+A staff login is never created from an email address alone, because sign-up
+does not prove who owns an email.
+
+Staff see and work on all leads, calls and follow-ups, and their notes carry
+their name. Only the owner can export the leads, delete a lead, change the
+enquiry form, and add or remove people. A removed login is out on its next
+click: the business's own record lists its people, and that list is checked
+on every request. A business has at most 10 staff logins.
+
+The login cookie is `SameSite=Strict`, so it is not sent when a link is opened
+from WhatsApp or email. The invite link's first stop therefore only remembers
+the invite in a one-hour cookie and moves on to the same address from inside
+the site.
 
 ## Where things are
 

@@ -14,6 +14,7 @@ import { readLeadRows, toCsv } from "../lib/leadImport.mjs";
 import { formatPhone, summarise } from "../lib/calls.mjs";
 import { leadsPage, leadFormPage, leadPage, leadNotFoundPage } from "../lib/leadViews.mjs";
 import { pipelinePage, followUpsPage, importPage, reportsPage } from "../lib/crmViews.mjs";
+import { isOwner } from "../lib/accounts.mjs";
 import { redirect, formOf } from "./auth.mjs";
 import { signedIn, HELP_URL } from "./dashboard.mjs";
 
@@ -59,6 +60,7 @@ export async function handleLeads(ctx, deps) {
   return {
     status: 200,
     html: leadsPage({
+      owner: isOwner(actor),
       workspace, leads: found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), found: found.length, total: all.length,
       filters, page, pages, today, message: ctx.query?.get("m") ?? "",
       sources: [...new Set(all.map((l) => l.source).filter(Boolean))].sort(),
@@ -113,7 +115,7 @@ export async function handleLead(ctx, deps) {
     status: 200,
     html: leadPage({
       workspace, lead, history: await deps.leads.history(workspace.id, lead.id),
-      today: dayKey(workspace.timezone), message: ctx.query?.get("m") ?? "", helpUrl: HELP_URL,
+      today: dayKey(workspace.timezone), message: ctx.query?.get("m") ?? "", helpUrl: HELP_URL, owner: isOwner(found),
     }),
   };
 }
@@ -132,7 +134,7 @@ export async function handleLeadUpdate(ctx, deps) {
     status: result.duplicate ? 409 : 400,
     html: leadPage({
       workspace, lead, history: await deps.leads.history(workspace.id, lead.id), today: dayKey(workspace.timezone),
-      editing: Object.fromEntries(form), error: result.error ?? "", duplicate: result.duplicate ?? null, helpUrl: HELP_URL,
+      editing: Object.fromEntries(form), error: result.error ?? "", duplicate: result.duplicate ?? null, helpUrl: HELP_URL, owner: isOwner(found),
     }),
   };
 }
@@ -162,6 +164,7 @@ export async function handleLeadDelete(ctx, deps) {
   const found = await leadFor(ctx, deps, form.get("id"));
   if (found.away) return found.away;
   if (!found.lead) return notFound(found.workspace);
+  if (!isOwner(found)) return redirect(`/lead?id=${found.lead.id}&m=owneronly`);
   await deps.leads.remove(found.workspace.id, found.lead.id);
   return redirect("/leads?m=deleted");
 }
@@ -202,7 +205,7 @@ export async function handleImportPost(ctx, deps) {
   const form = formOf(ctx);
   const text = String(form.get("text") ?? "");
   const source = String(form.get("source") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
-  const read = readLeadRows(text);
+  const read = readLeadRows(text, { timezone: workspace.timezone });
   const page = (more) => importPage({ workspace, text, source, read, helpUrl: HELP_URL, ...more });
 
   if (!read.rows.length) {
@@ -221,6 +224,7 @@ export async function handleImportPost(ctx, deps) {
 export async function handleExport(ctx, deps) {
   const actor = await signedIn(ctx, deps);
   if (actor.away) return actor.away;
+  if (!isOwner(actor)) return redirect("/leads?m=owneronly");
   const { workspace } = actor;
   const all = filterLeads(await leadsOf(workspace, deps), {});
   const rows = [["Name", "Phone", "Email", "Need", "Area", "Source", "Stage", "Value (Rs)", "Tags", "Do not call", "Next follow-up", "Follow-up day", "Last call", "Last enquiry", "Added on"]];

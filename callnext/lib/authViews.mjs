@@ -85,7 +85,7 @@ const STAGE = `
 
 const note = (text, kind) => (text ? `<p class="note note-${kind}" role="${kind === "error" ? "alert" : "status"}">${escapeHtml(text)}</p>` : "");
 
-function authPage({ title, heading, lede, error, notice, content }) {
+export function authPage({ title, heading, lede, error, notice, content }) {
   return appPage({
     title,
     styles: AUTH_STYLES,
