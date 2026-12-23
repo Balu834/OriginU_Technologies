@@ -14,20 +14,42 @@ const OTHER = { id: "2020202020", name: "City Dental Kids", access_token: "page-
 
 const answer = (status, body) => ({ ok: status < 400, status, json: async () => body });
 
-/** Facebook, as far as these pages talk to it. It remembers every request it got. */
-function fakeFacebook({ pages = [PAGE, OTHER], leads = {}, subscribes = true } = {}) {
+/**
+ * Facebook, as far as these pages talk to it. It remembers every request it
+ * got. `webhooks` is where the app's lead news is sent: like Meta, it calls
+ * the address with our word before it agrees to send anything there.
+ */
+function fakeFacebook({ pages = [PAGE, OTHER], leads = {}, subscribes = true, hears = true } = {}) {
   const calls = [];
-  const fetchImpl = async (url, options = {}) => {
+  const webhooks = [];
+  const facebook = { calls, leads, webhooks, app: null, readsOf: (id) => calls.filter((call) => call.path === `/${id}`).length };
+  facebook.fetchImpl = async (url, options = {}) => {
     const at = new URL(url);
     const call = { method: options.method ?? "GET", path: at.pathname.replace(/^\/v[\d.]+/, ""), params: options.body ? new URLSearchParams(options.body) : at.searchParams };
     calls.push(call);
+    if (call.path === `/${META.META_APP_ID}/subscriptions`) {
+      if (call.params.get("access_token") !== `${META.META_APP_ID}|${META.META_APP_SECRET}`) return answer(400, { error: { code: 190 } });
+      if (call.method === "GET") return answer(200, { data: webhooks });
+      const check = hears && facebook.app
+        ? await facebook.app.get("/meta/webhook", { query: { "hub.mode": "subscribe", "hub.verify_token": call.params.get("verify_token"), "hub.challenge": "424242" } })
+        : null;
+      if (check?.status !== 200 || check.rawText !== "424242") return answer(400, { error: { code: 2200 } });
+      webhooks.push({ object: call.params.get("object"), callback_url: call.params.get("callback_url"), fields: [{ name: call.params.get("fields"), version: "v27.0" }], active: true });
+      return answer(200, { success: true });
+    }
     if (call.path === "/oauth/access_token") return answer(200, { access_token: call.params.get("code") ? "user-token-short" : "user-token-long" });
     if (call.path === "/me/accounts") return answer(200, { data: pages });
     if (call.path.endsWith("/subscribed_apps")) return subscribes ? answer(200, { success: true }) : answer(403, { error: { code: 200 } });
     const lead = leads[call.path.slice(1)];
     return typeof lead === "function" ? lead() : (lead ? answer(200, lead) : answer(404, { error: { code: 100 } }));
   };
-  return { calls, leads, fetchImpl, readsOf: (id) => calls.filter((call) => call.path === `/${id}`).length };
+  return facebook;
+}
+
+/** From here on, this app talks to this Facebook. */
+function meet(app, facebook) {
+  facebook.app = app;
+  app.deps.fetchImpl = facebook.fetchImpl;
 }
 
 /** A lead the way Meta's Graph API describes one. */
@@ -58,14 +80,43 @@ async function toFacebookAndBack(app, owner, query = {}) {
 
 /** The whole connection: Facebook, back, pick the Page. */
 async function connect(app, owner, facebook, pageId = PAGE.id) {
-  app.deps.fetchImpl = facebook.fetchImpl;
+  meet(app, facebook);
   await toFacebookAndBack(app, owner);
   return app.post("/leads/meta", { page: pageId }, { cookie: owner.cookie });
 }
 
 const leadsOf = (app, owner) => app.deps.leads.list(owner.workspace.id);
 
-test("Meta's one-time check of the address gets its number back only with our word", async () => {
+test("the lead news is set up with Meta by itself, with a word nobody has to type", async () => {
+  // No word in the settings: the only one that works is the one we make when a Page is connected.
+  const app = makeApp({ ...META, META_VERIFY_TOKEN: "" });
+  const owner = await app.owner("owner@clinic.test");
+  const ask = (word) => app.get("/meta/webhook", { query: { "hub.mode": "subscribe", "hub.verify_token": word, "hub.challenge": "99" } });
+  assert.equal((await ask("")).status, 403, "an empty word is not a word");
+  assert.equal((await ask("0".repeat(64))).status, 403, "a word we never made");
+
+  const facebook = fakeFacebook();
+  assert.equal((await connect(app, owner, facebook)).headers.Location, "/leads/meta?m=metaon");
+  assert.deepEqual(facebook.webhooks, [{ object: "page", callback_url: "https://callnext.test/meta/webhook", fields: [{ name: "leadgen", version: "v27.0" }], active: true }]);
+  const asked = facebook.calls.find((call) => call.method === "POST" && call.path.endsWith("/subscriptions"));
+  assert.match(asked.params.get("verify_token"), /^[0-9a-f]{64}$/, "a fresh random word");
+  const html = (await app.get("/leads/meta", { cookie: owner.cookie })).html;
+  assert.ok(!html.includes(asked.params.get("verify_token")), "the word is on no page");
+
+  // Once Meta is sending the news here, it is not asked again.
+  await toFacebookAndBack(app, owner);
+  await app.post("/leads/meta", { page: OTHER.id }, { cookie: owner.cookie });
+  assert.equal(facebook.calls.filter((call) => call.method === "POST" && call.path.endsWith("/subscriptions")).length, 1);
+
+  // Meta cannot reach our address, or will not agree: nothing is connected.
+  const deaf = makeApp({ ...META, META_VERIFY_TOKEN: "" });
+  const other = await deaf.owner("owner@clinic.test");
+  assert.equal((await connect(deaf, other, fakeFacebook({ hears: false }))).headers.Location, "/leads/meta?m=metafailed");
+  assert.equal((await deaf.store.getWorkspace(other.workspace.id)).metaPageId, undefined);
+  assert.equal(await deaf.store.getMetaPage(PAGE.id), null);
+});
+
+test("a webhook set up by hand in Meta's dashboard is checked with the word in the settings", async () => {
   const app = makeApp(META);
   const ask = (query) => app.get("/meta/webhook", { query });
   const good = { "hub.mode": "subscribe", "hub.verify_token": META.META_VERIFY_TOKEN, "hub.challenge": "1158201444" };
@@ -274,7 +325,7 @@ test("the owner goes to Facebook and back, picks the Page, and its token is neve
   const app = makeApp(META);
   const owner = await app.owner("owner@clinic.test");
   const facebook = fakeFacebook();
-  app.deps.fetchImpl = facebook.fetchImpl;
+  meet(app, facebook);
 
   const before = await app.get("/leads/meta", { cookie: owner.cookie });
   assert.match(before.html, /Connect your Facebook Page/);
@@ -333,7 +384,7 @@ test("an attempt that is cancelled, old, forged or refused connects nothing", as
   const app = makeApp(META);
   const owner = await app.owner("owner@clinic.test");
   const facebook = fakeFacebook();
-  app.deps.fetchImpl = facebook.fetchImpl;
+  meet(app, facebook);
   const landsOn = (res) => /url=([^"]+)"/.exec(res.html)[1];
 
   assert.equal(landsOn((await toFacebookAndBack(app, owner, { error: "access_denied" })).back), "/leads/meta?m=metacancel");

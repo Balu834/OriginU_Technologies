@@ -7,6 +7,11 @@
  * /meta/webhook with each new lead's id; we read the lead with the Page's
  * own access token and add it the way an enquiry is added.
  *
+ * Nobody sets the webhook up by hand. The first time a Page is connected we
+ * ask Meta to send this app's lead news to /meta/webhook (`hearAboutLeads`).
+ * Meta checks the address with a word we made a moment before and keep for
+ * ten minutes, so no person ever sees or types it.
+ *
  * WHAT IS TRUSTED.
  * - A delivery counts only when its X-Hub-Signature-256 is the HMAC of the
  *   raw body with our app secret.
@@ -17,12 +22,13 @@
  *   kept sealed (AES-256-GCM, key made from the app secret), so a copy of
  *   the database alone cannot be used to act on anyone's Page.
  *
- * Off unless META_APP_ID, META_APP_SECRET, META_VERIFY_TOKEN and a public
- * base URL are all set. META_LEADS_FOR says which businesses are offered it:
- * "all", or business ids separated by commas while Meta has not yet approved
- * the app for everyone's Pages. META_LOGIN_CONFIG_ID is the id of the login
+ * Off unless META_APP_ID, META_APP_SECRET and a public base URL are set.
+ * META_LEADS_FOR says which businesses are offered it: "all", or business
+ * ids separated by commas while Meta has not yet approved the app for
+ * everyone's Pages. META_LOGIN_CONFIG_ID is the id of the login
  * "configuration" saved in the Meta app (Facebook Login for Business): a
- * User access token with the permissions in SCOPES.
+ * User access token with the permissions in SCOPES. META_VERIFY_TOKEN is
+ * only for a webhook set up by hand in Meta's dashboard.
  */
 import crypto from "node:crypto";
 import { toE164 } from "./phone.mjs";
@@ -57,10 +63,11 @@ export function metaConfig(config = {}) {
   const verifyToken = String(config.META_VERIFY_TOKEN ?? "").trim();
   const base = String(config.PUBLIC_BASE_URL || "").trim().replace(/\/$/, "");
   return {
-    available: Boolean(appId && appSecret && verifyToken && base),
+    available: Boolean(appId && appSecret && base),
     appId, appSecret, verifyToken,
     loginConfig: String(config.META_LOGIN_CONFIG_ID ?? "").trim(),
     redirectUri: base ? `${base}${CALLBACK_PATH}` : "",
+    webhookUrl: base ? `${base}${META_WEBHOOK_PATH}` : "",
   };
 }
 
@@ -202,6 +209,35 @@ export async function subscribePage({ pageId, token, appSecret, fetchImpl = fetc
 /** Tells Meta to stop. Nothing depends on the answer: a Page we have forgotten is ignored anyway. */
 export async function unsubscribePage({ pageId, token, appSecret, fetchImpl = fetch }) {
   await graph(fetchImpl, `/${pageId}/subscribed_apps`, { method: "DELETE", params: signed(token, appSecret) });
+}
+
+const verifyKey = (word) => `mverify-${crypto.createHash("sha256").update(String(word)).digest("hex")}`;
+
+/** Is this a word we made, minutes ago, for Meta's check of our address? */
+export async function ourVerifyWord(store, word) {
+  if (typeof word !== "string" || !/^[0-9a-f]{64}$/.test(word)) return false;
+  return (await store.getSession(verifyKey(word)))?.purpose === "meta-verify";
+}
+
+/**
+ * Makes sure Meta sends this app's "new lead on a Page" news to our address.
+ * Asked with the app's own token. When it is not set yet, we give Meta a
+ * fresh random word; Meta calls the address with it before it agrees, and
+ * `ourVerifyWord` knows it. True when the news is coming to us.
+ */
+export async function hearAboutLeads({ store, appId, appSecret, webhookUrl, fetchImpl = fetch }) {
+  const access_token = `${appId}|${appSecret}`;
+  const now = await graph(fetchImpl, `/${appId}/subscriptions`, { params: { access_token } });
+  const list = Array.isArray(now.data?.data) ? now.data.data : [];
+  const set = list.some((sub) => sub?.object === "page" && sub.active !== false && sub.callback_url === webhookUrl
+    && (Array.isArray(sub.fields) ? sub.fields : []).some((field) => (field?.name ?? field) === "leadgen"));
+  if (set) return true;
+  const word = crypto.randomBytes(32).toString("hex");
+  await store.saveSession(verifyKey(word), { purpose: "meta-verify" }, STATE_TTL_SECONDS);
+  const made = await graph(fetchImpl, `/${appId}/subscriptions`, {
+    method: "POST", params: { object: "page", callback_url: webhookUrl, fields: "leadgen", include_values: "true", verify_token: word, access_token },
+  });
+  return made.data?.success === true;
 }
 
 /** Reads one lead: what the person filled in, and which ad it came from. */

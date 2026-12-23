@@ -148,8 +148,7 @@ What is trusted, and what is kept:
   or changes an ad.
 
 Settings (`.env.example`): `META_APP_ID`, `META_APP_SECRET`,
-`META_VERIFY_TOKEN` (any long random word), `META_LOGIN_CONFIG_ID` and
-`META_LEADS_FOR`.
+`META_LOGIN_CONFIG_ID` and `META_LEADS_FOR`.
 
 Setting it up at Meta, once:
 
@@ -158,9 +157,12 @@ Setting it up at Meta, once:
    **User access token**, with the permissions in `SCOPES`. Its id is
    `META_LOGIN_CONFIG_ID`. (People then log in with their own Facebook
    account, so a business needs no Meta business portfolio to connect.)
-2. Under Webhooks, pick **Page**, give the callback URL
-   `https://callnext.originutech.in/meta/webhook` and the same word as
-   `META_VERIFY_TOKEN`, then subscribe to the field **leadgen**.
+2. Nothing to do for the webhook. The first time a Page is connected, the
+   code asks Meta to send the app's `leadgen` news for Pages to
+   `https://callnext.originutech.in/meta/webhook`. Meta checks the address
+   with a random word the code made a moment before and keeps for ten
+   minutes, so nobody sees or types it. (To set the webhook up by hand in
+   Meta's dashboard instead, put the same word in `META_VERIFY_TOKEN`.)
 3. Set `META_LEADS_FOR` to the business ids that may connect, separated by
    commas. While the Meta app is in development, only people with a role on
    the app can connect a Page, so keep this to our own business. After Meta
