@@ -5,7 +5,7 @@
  * Every lead field is customer-controlled text that arrived over WhatsApp,
  * so it all goes through escapeHtml before it reaches the page. A customer
  * whose "name" is `<script>...` must render as text, not execute in
- * Mohamed's browser.
+ * the owner's browser.
  *
  * Design notes: this is read one-handed, on a phone, usually while deciding
  * whether to drive somewhere. So the two things that matter — who to call

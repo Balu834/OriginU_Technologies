@@ -37,7 +37,7 @@ test("the data-deletion page tells both account holders and callers what to do",
 
 test("no legal page carries the former single tenant's name", async () => {
   for (const path of ["/privacy", "/terms", "/data-deletion"]) {
-    assert.doesNotMatch(String((await get(path)).html), /Planet Electrical/);
+    assert.doesNotMatch(String((await get(path)).html), /Sunrise Electricals/);
   }
 });
 

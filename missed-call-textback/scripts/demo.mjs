@@ -12,8 +12,8 @@ import { handleInboundMessage } from "../lib/conversation.mjs";
 import templates from "../templates.json" with { type: "json" };
 
 const config = {
-  BUSINESS_NAME: "Planet Electrical",
-  OWNER_NAME: "Mohamed",
+  BUSINESS_NAME: "Sunrise Electricals",
+  OWNER_NAME: "Sameer",
   MOHAMED_WHATSAPP_NUMBER: "+919110819125",
   WHATSAPP_MISSED_CALL_TEMPLATE: "missed_call_immediate",
   WHATSAPP_TEMPLATE_LANGUAGE: "en",
@@ -36,13 +36,13 @@ async function main() {
       return Promise.resolve({ ok: true });
     },
     sendText(to, body) {
-      const who = to === config.MOHAMED_WHATSAPP_NUMBER ? "SYSTEM -> Mohamed" : "SYSTEM -> customer";
+      const who = to === config.MOHAMED_WHATSAPP_NUMBER ? "SYSTEM -> owner" : "SYSTEM -> customer";
       say(who, body);
       return Promise.resolve({ ok: true });
     },
   };
 
-  console.log(`--- Step 1: Mohamed misses a call from ${CALLER} ---`);
+  console.log(`--- Step 1: The owner misses a call from ${CALLER} ---`);
   await wa.sendTemplate(CALLER, config.WHATSAPP_MISSED_CALL_TEMPLATE);
 
   console.log("\n--- Step 2: customer replies over a few messages ---");

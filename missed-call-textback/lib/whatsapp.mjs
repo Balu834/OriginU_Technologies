@@ -56,7 +56,7 @@ export function createWhatsAppClient(config, { fetchImpl = fetch } = {}) {
     /**
      * `bodyParams` is a { variableName: value } object matching the
      * template's named variables in WhatsApp Manager (e.g.
-     * { business_name: "Planet Electrical", owner_name: "Mohamed" }) —
+     * { business_name: "Sunrise Electricals", owner_name: "Sameer" }) —
      * Meta's newer templates require each parameter to declare which
      * named variable it fills via `parameter_name`, positional {{1}}/{{2}}
      * substitution alone is no longer accepted for templates created with

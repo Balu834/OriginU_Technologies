@@ -372,7 +372,7 @@ test("the sign-in page carries the product name, not a tenant's", async () => {
   const deps = depsWithPassword();
   const res = await handleLoginPage({ headers: {} }, deps);
 
-  assert.doesNotMatch(res.html, /Planet Electrical/, "a tenant name must not appear on the shared sign-in page");
+  assert.doesNotMatch(res.html, /Sunrise Electricals/, "a tenant name must not appear on the shared sign-in page");
   assert.match(res.html, /MissedCall/);
 });
 
@@ -385,11 +385,11 @@ test("the sign-in page carries the product name, not a tenant's", async () => {
  * the condition that used to reproduce it.
  */
 test("the public landing page carries no tenant's name, even when one is configured", () => {
-  const deps = createTestDeps({ BUSINESS_NAME: "Planet Electrical" });
+  const deps = createTestDeps({ BUSINESS_NAME: "Sunrise Electricals" });
   const res = handleLanding({ headers: {} }, deps);
 
   assert.equal(res.status, 200);
-  assert.doesNotMatch(res.html, /Planet Electrical/, "a tenant name must not appear on the shared landing page");
+  assert.doesNotMatch(res.html, /Sunrise Electricals/, "a tenant name must not appear on the shared landing page");
   assert.doesNotMatch(res.html, /Run by/, "the footer must not attribute the product to one business");
   assert.match(res.html, /MissedCall/);
 });
