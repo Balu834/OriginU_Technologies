@@ -18,6 +18,7 @@ import {
   handleLeads, handleLeadNewGet, handleLeadNewPost, handleLead, handleLeadUpdate, handleLeadStage, handleLeadNote, handleLeadTask,
   handleLeadTaskDone, handleLeadDelete, handlePipeline, handleFollowUps, handleImportGet, handleImportPost, handleExport, handleReports,
 } from "./leads.mjs";
+import { handleEnquiryGet, handleEnquiryPost, handleFormLinkGet, handleFormLinkPost } from "./enquiry.mjs";
 import { handleWebhook } from "./webhook.mjs";
 
 export const WEBHOOK_PATH = "/webhook";
@@ -55,6 +56,10 @@ const ROUTES = [
   ["GET", "/leads/import", handleImportGet],
   ["POST", "/leads/import", handleImportPost],
   ["GET", "/leads/export.csv", handleExport],
+  ["GET", "/leads/form", handleFormLinkGet],
+  ["POST", "/leads/form", handleFormLinkPost],
+  ["GET", "/enquiry", handleEnquiryGet],
+  ["POST", "/enquiry", handleEnquiryPost],
   ["GET", "/lead", handleLead],
   ["POST", "/lead/update", handleLeadUpdate],
   ["POST", "/lead/stage", handleLeadStage],

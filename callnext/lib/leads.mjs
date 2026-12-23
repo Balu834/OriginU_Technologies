@@ -198,6 +198,38 @@ export function createLeadService(store) {
       return { lead };
     },
 
+    /**
+     * Someone filled in the business's enquiry form. A new number becomes a new
+     * lead. A known number keeps its lead: the enquiry is written into its
+     * history, its last-enquiry day becomes today, and it gets a follow-up for
+     * today unless one is already waiting.
+     * Returns { lead, again }, { error } with a sentence for the person who
+     * filled the form, or { full } when the business can hold no more leads.
+     */
+    async enquire(workspaceId, input, { source = "Enquiry form", now = new Date().toISOString(), timezone = "Asia/Kolkata" } = {}) {
+      const { fields, error } = leadFields(input);
+      if (error) return { error };
+      if (!fields.phone) return { error: "Enter your phone number, so they can reach you." };
+      const said = fields.need ? `: ${fields.need}` : ".";
+      const made = await service.create(workspaceId, { name: fields.name, phone: fields.phone, need: fields.need, source }, { via: "form", now, timezone });
+      if (made.error) return { full: true };
+      if (made.lead) {
+        await log(workspaceId, made.lead.id, entry("note", `Sent an enquiry through your form${said}`, { by: source, at: now }));
+        return { lead: made.lead, again: false };
+      }
+      const lead = made.duplicate;
+      const today = dayKey(timezone, Date.parse(now) || Date.now());
+      const entries = [entry("note", `Enquired again through your form${said}`, { by: source, at: now })];
+      const changes = { enquiredOn: today, name: lead.name || fields.name, need: lead.need || fields.need };
+      if (!openTasks(lead).length) {
+        const task = newTask({ title: "Enquired again: contact them", due: today, now });
+        changes.tasks = [task, ...(lead.tasks ?? [])].slice(0, MAX_TASKS);
+        entries.push(entry("task", `Follow-up set for ${plainDay(today, now)}: ${task.title}`, { by: source, at: now }));
+      }
+      await log(workspaceId, lead.id, ...entries);
+      return { lead: await touch(workspaceId, lead, changes, now), again: true };
+    },
+
     /** Changes a lead's details. Same answers as `create`, plus { missing }. */
     async update(workspaceId, id, input, { by = "", now = new Date().toISOString() } = {}) {
       const lead = await service.get(workspaceId, id);

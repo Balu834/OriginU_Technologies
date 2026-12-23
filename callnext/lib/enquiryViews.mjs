@@ -1,0 +1,125 @@
+/**
+ * The enquiry form a business shares with the public, and the owner's page
+ * that holds its link. The public form shows the business's name and nothing
+ * else of theirs.
+ */
+import { escapeHtml as e } from "./html.mjs";
+import { appPage, brandHtml } from "./appShell.mjs";
+import { crmPage, flash } from "./leadViews.mjs";
+
+const FORM_STYLES = `
+  body { background:var(--bg); }
+  .enq-top { padding:34px 22px 86px; text-align:center; }
+  .enq-top .eyebrow { letter-spacing:.14em; text-transform:uppercase; font-size:12.5px; font-weight:700; color:#e7b8ff; }
+  .enq-top h1 { margin-top:10px; font-size:clamp(26px,6vw,38px); overflow-wrap:anywhere; }
+  .enq-card { width:min(100% - 32px, 460px); margin:-58px auto 0; padding:26px 24px 24px; border-radius:20px; background:var(--card);
+              border:1px solid var(--line); box-shadow:0 24px 60px -30px rgba(20,8,40,.45); position:relative; }
+  .enq-card h2 { font-size:21px; }
+  .enq-card .lede { margin:8px 0 20px; color:var(--muted); }
+  .enq-card .fine { margin-top:16px; font-size:13.5px; color:var(--muted); }
+  .enq-card .trap { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .enq-foot { margin:26px auto 40px; text-align:center; font-size:13.5px; color:var(--muted); }
+  .enq-foot a { color:inherit; }
+  .enq-done { text-align:center; }
+  .enq-done .tick { width:54px; height:54px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); }
+`;
+
+const shell = ({ title, name, card }) => appPage({
+  title,
+  styles: FORM_STYLES,
+  body: `<header class="enq-top night"><p class="eyebrow">Enquiry</p><h1>${e(name)}</h1></header>
+<main class="enq-card">${card}</main>
+<p class="enq-foot">Form by <a href="/">CallNext</a> · <a href="/privacy">Privacy</a></p>`,
+});
+
+/** The public form. `values` holds what the person typed when it comes back with an error. */
+export function enquiryPage({ workspace, values = {}, error = "" }) {
+  return shell({
+    title: `Enquiry · ${workspace.name}`, name: workspace.name,
+    card: `<h2>Send us your enquiry</h2>
+  <p class="lede">Leave your number and what you need. We will get back to you.</p>
+  ${error ? `<p class="note note-error" role="alert">${e(error)}</p>` : ""}
+  <form method="post" action="/enquiry">
+    <input type="hidden" name="b" value="${e(workspace.id)}">
+    <div class="field"><label for="q-name">Your name</label>
+      <input id="q-name" name="name" autocomplete="name" maxlength="80" value="${e(values.name ?? "")}"></div>
+    <div class="field"><label for="q-phone">Phone number</label>
+      <input id="q-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" value="${e(values.phone ?? "")}">
+      <span class="hint">For example 98765 43210.</span></div>
+    <div class="field"><label for="q-need">What do you need?</label>
+      <input id="q-need" name="need" maxlength="200" value="${e(values.need ?? "")}"></div>
+    <div class="trap" aria-hidden="true"><label for="q-website">Leave this empty</label><input id="q-website" name="website" tabindex="-1" autocomplete="off"></div>
+    <button class="btn btn-primary btn-block" type="submit">Send enquiry</button>
+  </form>
+  <p class="fine">Your details go only to ${e(workspace.name)}, to contact you about this enquiry.</p>`,
+  });
+}
+
+export function enquiryThanksPage({ workspace, name = "" }) {
+  const first = String(name).trim().split(/\s+/)[0];
+  return shell({
+    title: `Thank you · ${workspace.name}`, name: workspace.name,
+    card: `<div class="enq-done">
+    <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2>Thank you${first ? `, ${e(first)}` : ""}</h2>
+    <p class="lede">${e(workspace.name)} has your enquiry and will get back to you.</p>
+  </div>`,
+  });
+}
+
+/** Shown for a wrong link and for a form the owner has switched off. It names no business. */
+export function enquiryClosedPage() {
+  return appPage({
+    title: "Form not available",
+    styles: FORM_STYLES,
+    body: `<header class="enq-top night">${brandHtml("/")}</header>
+<main class="enq-card enq-done"><h2>This form is not available</h2>
+  <p class="lede">The link may be wrong, or the business has closed its form. Please contact the business directly.</p></main>`,
+  });
+}
+
+const OWNER_STYLES = `
+  .linkrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .linkrow input { flex:1 1 260px; min-width:0; min-height:46px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:var(--wash); color:var(--ink); font:inherit; font-size:14.5px; }
+  .howto { margin:18px 0 0; padding-left:22px; display:grid; gap:8px; color:var(--muted); }
+  .howto li { display:list-item; }
+  .howto b { color:var(--ink); }
+`;
+
+/** The owner's page: switch the form on, copy its link, or switch it off. */
+export function formLinkPage({ workspace, link, message = "", helpUrl = "" }) {
+  const on = Boolean(workspace.enquiryForm);
+  const share = `https://wa.me/?text=${encodeURIComponent(`Send your enquiry to ${workspace.name} here: ${link}`)}`;
+  return crmPage({
+    workspace, active: "leads", title: "Enquiry form", helpUrl, styles: OWNER_STYLES,
+    head: `<a class="back" href="/leads">← All leads</a><h1 style="margin-top:14px">Enquiry form</h1>
+      <p class="lede">A link you can share. Everyone who fills it in becomes a new lead here, by itself.</p>
+      ${flash(message)}`,
+    body: on ? `<section class="card panel">
+      <div class="panel-head"><h2>Your form link</h2></div>
+      <p class="sub">Anyone with this link can send you their name, number and what they need.</p>
+      <div class="linkrow">
+        <input id="form-link" readonly value="${e(link)}" aria-label="Your form link" onfocus="this.select()">
+        <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">Copy link</button>
+        <a class="btn btn-line btn-sm" href="${e(link)}" target="_blank" rel="noopener">Open the form</a>
+        <a class="btn btn-line btn-sm" href="${e(share)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+      </div>
+      <ol class="howto">
+        <li><b>Share it</b> in your Instagram bio, WhatsApp status, Google profile or website.</li>
+        <li><b>A person fills it in.</b> They show under New leads in Follow-ups, with the day they asked.</li>
+        <li><b>You contact them.</b> If the same number asks again, the same lead gets a follow-up for that day.</li>
+      </ol>
+    </section>
+    <section class="card panel">
+      <div class="panel-head"><h2>Switch it off</h2></div>
+      <p class="sub">The link then shows nothing and takes no enquiries. Your leads stay. You can switch it on again with the same link.</p>
+      <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="no">
+        <button class="btn btn-line btn-sm" type="submit">Switch the form off</button></form>
+    </section>` : `<section class="card panel">
+      <div class="panel-head"><h2>Your form is off</h2></div>
+      <p class="sub">Switch it on to get a link. People who open the link see your business name and three boxes: name, phone number, what they need.</p>
+      <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="yes">
+        <button class="btn btn-primary" type="submit">Switch my form on</button></form>
+    </section>`,
+  });
+}
