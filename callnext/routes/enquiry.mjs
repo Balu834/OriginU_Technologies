@@ -13,6 +13,7 @@ import { signedIn, HELP_URL } from "./dashboard.mjs";
 import { redirect, formOf } from "./auth.mjs";
 import { dayKey } from "../lib/leads.mjs";
 import { isOwner } from "../lib/accounts.mjs";
+import { alertQuietly } from "../lib/alerts.mjs";
 import { enquiryPage, enquiryThanksPage, enquiryClosedPage, formLinkPage, enquiryProblem, FORM_LANGS } from "../lib/enquiryViews.mjs";
 
 const BUSINESS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,6 +58,7 @@ export async function handleEnquiryPost(ctx, deps) {
   // The form asks only for a name, a number and a need, so the one thing that can be wrong is the number.
   if (result.error) return back(400, values.phone ? "badPhone" : "needPhone");
   if (result.full) return back(503, "full");
+  await alertQuietly(deps, workspace.id);
   return { status: 200, html: enquiryThanksPage({ workspace, name: values.name, lang }) };
 }
 

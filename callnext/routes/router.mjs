@@ -20,6 +20,7 @@ import {
 } from "./leads.mjs";
 import { handleEnquiryGet, handleEnquiryPost, handleFormLinkGet, handleFormLinkPost } from "./enquiry.mjs";
 import { handleTeamGet, handleTeamInvite, handleTeamRemove, handleJoinGet, handleJoinPost } from "./team.mjs";
+import { handleAlertsGet, handleAlertsOn, handleAlertsOff, handleAlertsTest, handleServiceWorker, handleManifest } from "./alerts.mjs";
 import { handleWebhook } from "./webhook.mjs";
 
 export const WEBHOOK_PATH = "/webhook";
@@ -59,6 +60,12 @@ const ROUTES = [
   ["GET", "/leads/export.csv", handleExport],
   ["GET", "/leads/form", handleFormLinkGet],
   ["POST", "/leads/form", handleFormLinkPost],
+  ["GET", "/alerts", handleAlertsGet],
+  ["POST", "/alerts/on", handleAlertsOn],
+  ["POST", "/alerts/off", handleAlertsOff],
+  ["POST", "/alerts/test", handleAlertsTest],
+  ["GET", "/sw.js", handleServiceWorker],
+  ["GET", "/manifest.webmanifest", handleManifest],
   ["GET", "/team", handleTeamGet],
   ["POST", "/team/invite", handleTeamInvite],
   ["POST", "/team/remove", handleTeamRemove],

@@ -18,6 +18,8 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/enquiry?b=…` | The public enquiry form of one business. Open only while the owner has it on |
 | `/team` | Who can log in to the business. The owner makes an invite link or removes a staff login |
 | `/join?b=…&k=…` | What an invite link opens: the invited person creates their own login and joins |
+| `/alerts` | Switch alerts on or off for the phone or computer in your hand, and send a test alert |
+| `/sw.js`, `/manifest.webmanifest` | The service worker that shows an alert, and the file that lets a phone keep the site on its Home Screen |
 | `/pipeline` | The leads by stage. Each card has a "move to" box; a mouse can also drag |
 | `/followups` | What is due: overdue, today, new leads nobody has contacted, coming up |
 | `/reports` | Counts from the business's own leads and calls |
@@ -132,6 +134,28 @@ The login cookie is `SameSite=Strict`, so it is not sent when a link is opened
 from WhatsApp or email. The invite link's first stop therefore only remembers
 the invite in a one-hour cookie and moves on to the same address from inside
 the site.
+
+## Alerts
+
+An alert is a pop-up on a phone or computer, sent through the push service
+the browser itself uses (Web Push). Each person switches alerts on for their
+own device on `/alerts`; the device's push address is kept on the business's
+record with that person's id, at most 20 devices a business.
+
+An alert goes out when an enquiry comes in through the form, and when a call
+ends with somebody interested or asking for a call back. The push carries no
+words: the service worker shows one fixed line and opens Follow-ups when it
+is tapped. So nothing about a lead leaves the server.
+
+The server signs each push with its own key pair (VAPID). The pair is made
+the first time it is needed and kept in the store under `setting:push-keys`,
+so there is no setting to add. Pushes are posted only to the push services of
+Chrome, Firefox, Safari and Edge; any other address is refused. A device that
+no longer takes pushes is forgotten, and a removed staff login's devices are
+dropped. A push that fails never breaks the enquiry or the call behind it.
+
+An iPhone shows alerts only for a site on its Home Screen, which is what
+`/manifest.webmanifest` is for.
 
 ## Where things are
 

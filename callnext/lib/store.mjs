@@ -13,7 +13,7 @@ import path from "node:path";
 
 const EMPTY = () => ({
   sessions: {}, rateLimits: {}, users: {}, userByEmail: {}, workspaces: {}, calls: {},
-  leads: {}, leadPhones: {}, leadLogs: {},
+  leads: {}, leadPhones: {}, leadLogs: {}, settings: {},
 });
 
 function readExpiring(bucket, key) {
@@ -53,6 +53,15 @@ export function createStore(filePath = null) {
     async deleteSession(id) {
       delete data.sessions[id];
       persist();
+    },
+
+    /** One value for the whole app, made the first time it is asked for and the same ever after. */
+    async settingOnce(name, make) {
+      if (data.settings[name] === undefined) {
+        data.settings[name] = make();
+        persist();
+      }
+      return data.settings[name];
     },
 
     /** Counts one more attempt in the current window and returns the count. */
