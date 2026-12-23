@@ -3,7 +3,7 @@
  * POST /leads/meta      picks the Page after Facebook, or disconnects.
  * GET  /meta/connect    sends the owner's browser to Facebook.
  * GET  /meta/callback   Facebook sends it back here with a code.
- * GET  /meta/webhook    Meta checks the address once, when the webhook is set up.
+ * GET  /meta/webhook    Meta checks the address, when we ask it to send lead news here.
  * POST /meta/webhook    Meta says "this Page has a new lead"; we read it and add it.
  *
  * See lib/meta.mjs for how it works and what is trusted.
@@ -25,6 +25,7 @@ import { log } from "../lib/logger.mjs";
 import {
   metaConfig, metaLeadsOpenTo, sameText, verifyMetaSignature, newLeadsIn, seal, unseal, beginMetaConnect, consumeMetaState,
   stateCookie, clearedStateCookie, metaLoginUrl, pagesForCode, subscribePage, unsubscribePage, readLead, leadFromMeta, STATE_COOKIE,
+  hearAboutLeads, ourVerifyWord,
 } from "../lib/meta.mjs";
 import { metaLeadsPage } from "../lib/metaViews.mjs";
 
@@ -157,7 +158,13 @@ export async function handleMetaPost(ctx, deps) {
   const held = await deps.store.getMetaPage(picked.id);
   if (held && held.workspaceId !== workspace.id) return redirect("/leads/meta?m=metataken");
 
-  const { appSecret } = metaConfig(deps.config);
+  const meta = metaConfig(deps.config);
+  const { appSecret } = meta;
+  // The app must be hearing about leads at our address before a Page is worth connecting.
+  if (!(await hearAboutLeads({ ...meta, store: deps.store, fetchImpl: fetchOf(deps) }))) {
+    log("meta_connect_failed", { reason: "webhook" });
+    return redirect("/leads/meta?m=metafailed");
+  }
   const subscribed = await subscribePage({ pageId: picked.id, token: unseal(picked.token, appSecret), appSecret, fetchImpl: fetchOf(deps) });
   if (!subscribed) {
     log("meta_connect_failed", { reason: "subscribe" });
@@ -172,12 +179,17 @@ export async function handleMetaPost(ctx, deps) {
   return redirect("/leads/meta?m=metaon");
 }
 
-/** Meta's one-time check of the address: it sends the word we chose, and expects its own number back. */
+/**
+ * Meta's check of the address: it sends a word and expects its own number
+ * back. The word is one we made a moment ago (`hearAboutLeads`), or the one
+ * in the settings when the webhook was set up by hand.
+ */
 export async function handleMetaVerify(ctx, deps) {
   const meta = metaConfig(deps.config);
   const challenge = ctx.query?.get("hub.challenge") ?? "";
-  const ok = meta.available && ctx.query?.get("hub.mode") === "subscribe"
-    && sameText(ctx.query.get("hub.verify_token"), meta.verifyToken) && /^[\w-]{1,200}$/.test(challenge);
+  const word = ctx.query?.get("hub.verify_token") ?? "";
+  const ok = meta.available && ctx.query?.get("hub.mode") === "subscribe" && /^[\w-]{1,200}$/.test(challenge)
+    && ((Boolean(meta.verifyToken) && sameText(word, meta.verifyToken)) || await ourVerifyWord(deps.store, word));
   return ok ? { status: 200, rawText: challenge } : { status: 403, body: { error: "forbidden" } };
 }
 

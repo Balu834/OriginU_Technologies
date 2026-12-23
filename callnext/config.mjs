@@ -55,9 +55,10 @@ export function loadConfig(env = process.env, dir = here) {
     SUPPORT_EMAIL: merged.SUPPORT_EMAIL ?? "support@originutech.in",
     GA_MEASUREMENT_ID: merged.GA_MEASUREMENT_ID ?? "",
     // The Meta app that reads leads from lead ads (lib/meta.mjs). The secret
-    // signs what Meta sends us; the verify token is a word we choose and type
-    // into Meta's webhook form. META_LEADS_FOR is "all", or business ids
-    // separated by commas: who is offered "Connect your Facebook Page".
+    // signs what Meta sends us. The verify token is only for a webhook set up
+    // by hand in Meta's dashboard; the code sets the webhook up by itself.
+    // META_LEADS_FOR is "all", or business ids separated by commas: who is
+    // offered "Connect your Facebook Page".
     META_APP_ID: merged.META_APP_ID ?? "",
     META_APP_SECRET: merged.META_APP_SECRET ?? "",
     META_VERIFY_TOKEN: merged.META_VERIFY_TOKEN ?? "",
