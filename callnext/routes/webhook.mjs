@@ -12,7 +12,8 @@
  * A saved call is also written onto the lead with that phone number
  * (lib/leads.mjs), making the lead when the number is new.
  */
-import { verifySarvamSignature, callFromSarvam } from "../lib/calls.mjs";
+import { verifySarvamSignature, callFromSarvam, outcomeOf } from "../lib/calls.mjs";
+import { alertQuietly } from "../lib/alerts.mjs";
 import { log, logError } from "../lib/logger.mjs";
 
 const header = (headers, name) => {
@@ -65,5 +66,7 @@ export async function handleWebhook(ctx, deps) {
   } catch (err) {
     logError("lead_not_updated", err, {});
   }
+  // The owner hears about a call worth acting on: somebody interested, or asking to be called back.
+  if (["interested", "callback"].includes(outcomeOf(parsed.call))) await alertQuietly(deps, parsed.workspaceId);
   return { status: 200, body: { ok: true, saved: true } };
 }

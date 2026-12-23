@@ -150,6 +150,7 @@ export function appPage({ title, body, styles = "", script = "", bodyClass = "" 
 <meta name="robots" content="noindex, nofollow">
 <title>${escapeHtml(title)} · ${VOICE_NAME}</title>
 ${ICON}
+<link rel="manifest" href="/manifest.webmanifest">
 ${FONT_LINKS}
 <style>${APP_STYLES}${styles}</style>
 </head>

@@ -54,6 +54,14 @@ export function createRedisStore(env = process.env, fetchImpl = globalThis.fetch
       await command("DEL", `session:${id}`);
     },
 
+    async settingOnce(name, make) {
+      const found = await read(`setting:${name}`);
+      if (found) return found;
+      // NX: when two requests make it at the same moment, the first one's value is the one both get.
+      await command("SET", `setting:${name}`, JSON.stringify(make()), "NX");
+      return read(`setting:${name}`);
+    },
+
     async bumpRateLimit(key, windowSeconds) {
       const count = await command("INCR", `rate:${key}`);
       if (count === 1) await command("EXPIRE", `rate:${key}`, String(windowSeconds));

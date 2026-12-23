@@ -239,7 +239,7 @@ export function topBar(workspace, active = "calls") {
 
 export const footer = (helpUrl) => `<footer class="wrap foot">
   <span>CallNext, a product of OriginU Technologies, Hyderabad</span>
-  <a href="/team">Team</a>${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+  <a href="/alerts">Alerts</a><a href="/team">Team</a>${helpUrl ? `<a href="${escapeHtml(helpUrl)}">Help</a>` : ""}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>
 </footer>`;
 
 function tile(i, key, icon, number, sub, count) {

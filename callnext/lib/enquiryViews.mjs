@@ -154,6 +154,7 @@ export function formLinkPage({ workspace, link, message = "", helpUrl = "", owne
     body: on ? `<section class="card panel">
       <div class="panel-head"><h2>Your form link</h2></div>
       <p class="sub">Anyone with this link can send you their name, number and what they need.</p>
+      <p class="sub">To hear about a new enquiry on your phone, <a href="/alerts">switch on alerts</a>.</p>
       <div class="linkrow">
         <input id="form-link" readonly value="${e(link)}" aria-label="Your form link" onfocus="this.select()">
         <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">Copy link</button>

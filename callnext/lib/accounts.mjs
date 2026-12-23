@@ -205,7 +205,12 @@ export function createAccountService(store) {
     /** Takes a staff login out of the business. The person keeps their login, with no business in it. */
     async removeMember(workspace, userId) {
       if (!(workspace.members ?? []).some((m) => m.userId === userId)) return false;
-      await store.saveWorkspace({ ...workspace, members: workspace.members.filter((m) => m.userId !== userId) });
+      await store.saveWorkspace({
+        ...workspace,
+        members: workspace.members.filter((m) => m.userId !== userId),
+        // Their phone stops getting the business's alerts too.
+        alertDevices: (workspace.alertDevices ?? []).filter((d) => d.userId !== userId),
+      });
       const user = await store.getUser(userId);
       if (user?.workspaceId === workspace.id) await store.saveUser({ ...user, workspaceId: null, updatedAt: new Date().toISOString() });
       return true;
