@@ -42,7 +42,7 @@ export function privacyPage({ supportEmail }) {
   const email = escapeHtml(supportEmail);
   return legalPage({
     title: "Privacy",
-    updated: UPDATED,
+    updated: "23 December 2026",
     body: `
   <p>CallNext is an AI lead caller run by OriginU Technologies, Hyderabad, India. This page says what we keep and why, in plain words.</p>
 
@@ -58,21 +58,27 @@ export function privacyPage({ supportEmail }) {
   <p>For every call your AI caller makes or answers for your business, we keep the other person's phone number, the time and length of the call, a short summary, the answers the AI noted, and the written conversation.</p>
   <p>Only someone logged in to your account can see your calls. We look at them only to set up, fix or support your account.</p>
 
+  <h2>What we keep about your leads</h2>
+  <p>Your leads are the people you add yourself, bring in from a file, or who fill in your enquiry form or the lead form on your Facebook or Instagram ad. For each lead we keep the name, phone number, email address and other answers that were given, where the lead came from, its stage, your notes and your follow-up dates.</p>
+  <p>If you connect your Facebook Page, Facebook tells us when that Page's lead ads get a new lead, and we read that lead's answers from Facebook. For this we keep an access key that Facebook gives us for your Page, kept encrypted. We only read your new leads. We do not post, message or change your ads. You can disconnect the Page at any time, and new leads then stop arriving.</p>
+  <p>Only you and the staff you add to your account can see your leads. We look at them only to set up, fix or support your account.</p>
+
   <h2>Services that handle this information for us</h2>
   <ul>
     <li>Sarvam AI runs the phone calls and sends us the details of each finished call.</li>
-    <li>Vercel hosts this website. Upstash stores the accounts and calls.</li>
+    <li>Vercel hosts this website. Upstash stores the accounts, calls and leads.</li>
     <li>Google, if you choose to sign in with Google.</li>
+    <li>Meta (Facebook and Instagram), if you connect your Facebook Page: it sends us the new leads from your lead ads.</li>
     <li>Resend sends password reset emails.</li>
     <li>Google Analytics may count visits to our public pages. It is never loaded on your dashboard or on a call page.</li>
   </ul>
-  <p>We do not sell this information, and we do not use the people in your calls for our own marketing.</p>
+  <p>We do not sell this information, and we do not use the people in your calls or leads for our own marketing.</p>
 
   <h2>Cookies</h2>
   <p>We set one cookie to keep you logged in, and one short-lived cookie while you sign in with Google. Google Analytics may set its own cookies on the public pages.</p>
 
   <h2>Deleting your information</h2>
-  <p>Email <a href="mailto:${email}">${email}</a> from your login email and we will delete your account and its calls.</p>
+  <p>Email <a href="mailto:${email}">${email}</a> from your login email and we will delete your account, its calls and its leads.</p>
 
   <h2>Questions</h2>
   <p>Write to <a href="mailto:${email}">${email}</a>.</p>`,
