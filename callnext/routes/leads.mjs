@@ -15,6 +15,7 @@ import { formatPhone, summarise } from "../lib/calls.mjs";
 import { leadsPage, leadFormPage, leadPage, leadNotFoundPage } from "../lib/leadViews.mjs";
 import { pipelinePage, followUpsPage, importPage, reportsPage } from "../lib/crmViews.mjs";
 import { isOwner } from "../lib/accounts.mjs";
+import { metaLeadsOpenTo } from "../lib/meta.mjs";
 import { t } from "../lib/i18n.mjs";
 import { redirect, formOf } from "./auth.mjs";
 import { signedIn, HELP_URL } from "./dashboard.mjs";
@@ -61,7 +62,7 @@ export async function handleLeads(ctx, deps) {
   return {
     status: 200,
     html: leadsPage({
-      owner: isOwner(actor),
+      owner: isOwner(actor), metaLeads: metaLeadsOpenTo(deps.config, workspace.id),
       workspace, leads: found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), found: found.length, total: all.length,
       filters, page, pages, today, message: ctx.query?.get("m") ?? "",
       sources: [...new Set(all.map((l) => l.source).filter(Boolean))].sort(),

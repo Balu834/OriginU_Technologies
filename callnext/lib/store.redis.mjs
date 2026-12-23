@@ -19,6 +19,9 @@
  *   leadphone:<workspace>     hash: phone number -> lead id; written with
  *                             HSETNX so one number can never get two leads
  *   leadlog:<workspace>       hash: lead id -> what has happened with that lead
+ *   metapage:<page id>        a Facebook Page whose new leads come to one business,
+ *                             with its sealed access token; written with NX so one
+ *                             Page can never feed two businesses
  */
 import { callTime, callRow, CALL_LIST_LIMIT } from "./store.mjs";
 
@@ -148,6 +151,18 @@ export function createRedisStore(env = process.env, fetchImpl = globalThis.fetch
       for (let i = 0; i < pairs.length; i += LEADS_PER_WRITE) {
         await command("HSET", `leadlog:${workspaceId}`, ...pairs.slice(i, i + LEADS_PER_WRITE).flatMap(([id, entries]) => [id, JSON.stringify(entries)]));
       }
+    },
+
+    async saveMetaPage(page) {
+      const key = `metapage:${page.id}`;
+      if ((await command("SET", key, JSON.stringify(page), "NX")) === "OK") return true;
+      if ((await read(key))?.workspaceId !== page.workspaceId) return false;
+      await command("SET", key, JSON.stringify(page));
+      return true;
+    },
+    getMetaPage: (id) => read(`metapage:${id}`),
+    async deleteMetaPage(id) {
+      await command("DEL", `metapage:${id}`);
     },
   };
 }

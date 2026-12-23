@@ -15,6 +15,9 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/leads`, `/lead?id=…` | The business's leads, and one lead: stage, next step, notes, history |
 | `/leads/new`, `/leads/import`, `/leads/export.csv` | Add one lead, bring a list in from Excel, take the list out |
 | `/leads/form` | The owner's enquiry form: switch it on or off, copy its link |
+| `/leads/meta` | Leads from Facebook and Instagram lead ads: connect a Facebook Page, see it, disconnect it |
+| `/meta/connect`, `/meta/callback` | To Facebook and back, when the owner connects a Page |
+| `/meta/webhook` | Where Meta says "this Page has a new lead" |
 | `/enquiry?b=…` | The public enquiry form of one business. Open only while the owner has it on |
 | `/team` | Who can log in to the business. The owner makes an invite link or removes a staff login |
 | `/join?b=…&k=…` | What an invite link opens: the invited person creates their own login and joins |
@@ -69,6 +72,9 @@ the call's page as a note.
 5. **Sarvam**: create a webhook pointing at
    `https://callnext.originutech.in/webhook`. Sarvam shows the signing secret
    once: save it as `SARVAM_WEBHOOK_SECRET`.
+6. **Meta** (leads from Facebook and Instagram lead ads): see "Leads from
+   Facebook and Instagram, by themselves" below. Until its settings are there,
+   nothing about it shows.
 
 ## Connecting a customer
 
@@ -81,8 +87,9 @@ the call's page as a note.
 ## Leads
 
 A lead is one person, known by their phone number, inside one business. Leads
-come in four ways: added by hand, imported from a pasted sheet or a file, made
-by a call, or sent in through the business's enquiry form.
+come in five ways: added by hand, imported from a pasted sheet or a file, made
+by a call, sent in through the business's enquiry form, or from the lead form
+on a Facebook or Instagram ad once the owner has connected their Page.
 
 The enquiry form is off until the owner switches it on. Its link carries the
 business's id, which is long and random. The public page shows the business's
@@ -98,8 +105,8 @@ A leads file downloaded from Meta (Facebook and Instagram lead ads) is picked
 on the import page as it comes. The page reads its UTF-16 text; `created_time`
 becomes the lead's enquiry day and `platform` with `campaign_name` becomes the
 source, for example "Facebook ad: Checkup offer". This is a file the owner
-downloads and picks. Nothing here is connected to Meta, so new ad leads do
-not arrive by themselves.
+downloads and picks, for leads from before a Page was connected, or for a
+business that has not connected one.
 
 When a call arrives at `/webhook` the lead with that number is found or made,
 its empty name and need are filled from the call, and the call is written into
@@ -113,6 +120,54 @@ The WhatsApp buttons open the owner's own WhatsApp with words typed in. Nothing
 is sent by this project, and nothing here starts an outgoing AI call.
 
 Limits: 5,000 leads a business, 2,000 rows an import, 30 open follow-ups a lead.
+
+## Leads from Facebook and Instagram, by themselves
+
+The owner opens `/leads/meta`, presses "Continue with Facebook", ticks their
+Page on Facebook's screens and picks it here. From then on Meta calls
+`/meta/webhook` for every new lead on that Page's lead ads. We read the lead
+with the Page's own access token and add it like an enquiry: source
+"Facebook ad: <campaign>" or "Instagram ad: <campaign>", the day Meta gives as
+its enquiry day, and the form's own questions kept as words in the need. A
+number that is already a lead keeps its lead and gets a follow-up for today.
+
+What is trusted, and what is kept:
+
+- A delivery counts only when its `X-Hub-Signature-256` is the HMAC-SHA256 of
+  the raw body with the app secret.
+- Meta sends a delivery again when it is not sure we got it. A lead is added
+  once: its id is remembered for 7 days. When Facebook cannot be reached we
+  answer 503, so Meta sends it again; when Facebook refuses (the owner removed
+  our access), the owner's page says so and offers "Connect again".
+- A Page's access token never leaves the server and is on no page. It is
+  stored sealed (AES-256-GCM, key made from the app secret).
+- One Page feeds one business. Only the owner connects or disconnects.
+- We ask Facebook for what Meta's documentation lists for hearing about and
+  reading a Page's leads (`SCOPES` in `lib/meta.mjs`). The code only
+  subscribes the Page to `leadgen` and reads leads. It never posts, messages
+  or changes an ad.
+
+Settings (`.env.example`): `META_APP_ID`, `META_APP_SECRET`,
+`META_VERIFY_TOKEN` (any long random word), `META_LOGIN_CONFIG_ID` and
+`META_LEADS_FOR`.
+
+Setting it up at Meta, once:
+
+1. In the Meta app, under Facebook Login for Business, set the redirect URI
+   `https://callnext.originutech.in/meta/callback` and create a configuration:
+   **User access token**, with the permissions in `SCOPES`. Its id is
+   `META_LOGIN_CONFIG_ID`. (People then log in with their own Facebook
+   account, so a business needs no Meta business portfolio to connect.)
+2. Under Webhooks, pick **Page**, give the callback URL
+   `https://callnext.originutech.in/meta/webhook` and the same word as
+   `META_VERIFY_TOKEN`, then subscribe to the field **leadgen**.
+3. Set `META_LEADS_FOR` to the business ids that may connect, separated by
+   commas. While the Meta app is in development, only people with a role on
+   the app can connect a Page, so keep this to our own business. After Meta
+   approves the app for other people's Pages, set it to `all`.
+
+Leads from before a Page was connected do not arrive this way: use the leads
+file on the import page.
 
 ## Staff logins
 
@@ -184,8 +239,9 @@ The export file keeps its English headings.
 - `lib/calls.mjs` the signature check, what is kept from a call, the totals
 - `lib/leads.mjs` leads, stages, follow-ups, what a call does to a lead, the report numbers
 - `lib/leadImport.mjs` reading pasted rows and files; writing the export
+- `lib/meta.mjs`, `routes/meta.mjs`, `lib/metaViews.mjs` leads from Facebook and Instagram lead ads
 - `lib/accounts.mjs`, `lib/auth.mjs` accounts, passwords, sessions
 - `lib/store.mjs` (local file) and `lib/store.redis.mjs` (production): same functions
 - `lib/*Views.mjs`, `lib/appShell.mjs` the pages; `lib/landingPage.mjs` the home page
 - `lib/i18n.mjs`, `lib/words.mjs` the reader's language, and the Telugu and Hindi words
-- `api/` the two Vercel functions; `server.mjs` the local server
+- `api/` the three Vercel functions; `server.mjs` the local server

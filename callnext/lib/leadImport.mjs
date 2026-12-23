@@ -36,6 +36,8 @@ const HEADINGS = {
 };
 const FIELD_OF = new Map(Object.entries(HEADINGS).flatMap(([field, words]) => words.map((w) => [w, field])));
 const headingKey = (cell) => String(cell ?? "").toLowerCase().replace(/[._:*#()]/g, " ").replace(/\s+/g, " ").trim();
+/** Which of our fields a heading means ("Mobile No." is the phone), or null. */
+export const fieldOf = (heading) => FIELD_OF.get(headingKey(heading)) ?? null;
 
 /** Splits pasted or uploaded text into rows of cells. */
 export function parseTable(text) {

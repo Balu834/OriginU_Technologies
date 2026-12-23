@@ -155,9 +155,18 @@ const MESSAGES = {
   removed: "Removed. They can no longer see your leads and calls.",
   teamfull: "You have the most staff logins one business can have. Remove one to add another.",
   owneronly: "Only the owner can do that.",
+  metaon: "Connected. New leads from this Page now arrive here by themselves.",
+  metaoff: "Disconnected. Leads from Facebook and Instagram no longer arrive by themselves.",
+  metacancel: "You stopped on Facebook before finishing. Nothing was connected.",
+  metaexpired: "That took too long. Press Continue with Facebook again.",
+  metafailed: "Facebook did not let us in. Please try again.",
+  metanopages: "Facebook did not show us any Page. Log in as an admin of the Page, and tick the Page on Facebook's screen.",
+  metarefused: "Facebook would not send us that Page's leads. You need full control of the Page. Try again, or ask the Page's admin.",
+  metataken: "That Page is already connected to another CallNext account. Disconnect it there first.",
 };
+const PROBLEMS = ["problem", "teamfull", "owneronly", "metacancel", "metaexpired", "metafailed", "metanopages", "metarefused", "metataken"];
 export const flash = (key) => (MESSAGES[key]
-  ? `<p class="note ${["problem", "teamfull", "owneronly"].includes(key) ? "note-error" : "note-ok"}" role="status">${t(MESSAGES[key])}</p>` : "");
+  ? `<p class="note ${PROBLEMS.includes(key) ? "note-error" : "note-ok"}" role="status">${t(MESSAGES[key])}</p>` : "");
 
 export const stagePill = (key) => `<span class="pill" style="--c:var(--s-${stageOf(key).key})"><i></i>${e(t(stageOf(key).label))}</span>`;
 
@@ -209,8 +218,8 @@ export function shownTitle(title) {
 }
 
 /** The sources, names and history lines we write ourselves. Only these are translated: what a person typed stays as typed. */
-const OUR_SOURCES = ["Enquiry form", "Incoming call", "AI call", "Not set"];
-const OUR_NAMES = ["AI caller", "Enquiry form"];
+const OUR_SOURCES = ["Enquiry form", "Meta lead form", "Incoming call", "AI call", "Not set"];
+const OUR_NAMES = ["AI caller", "Enquiry form", "Meta lead form"];
 const OUR_LINES = ["Marked: do not call", "Do not call removed", "Asked not to be called", "The call did not connect."];
 
 /** A lead's source: ours ("Enquiry form", "AI call") in the reader's language, a person's own as typed. */
@@ -234,6 +243,12 @@ function shownHistory(item) {
     if (text === "Enquired again through your form.") return t("Enquired again through your form.");
     if ((found = /^Sent an enquiry through your form: (.*)$/s.exec(text))) return t("Sent an enquiry through your form: {need}", { need: found[1] });
     if ((found = /^Enquired again through your form: (.*)$/s.exec(text))) return t("Enquired again through your form: {need}", { need: found[1] });
+  }
+  if (item.type === "note" && item.by === "Meta lead form") {
+    if (text === "Sent an enquiry through your Facebook or Instagram form.") return t("Sent an enquiry through your Facebook or Instagram form.");
+    if (text === "Enquired again through your Facebook or Instagram form.") return t("Enquired again through your Facebook or Instagram form.");
+    if ((found = /^Sent an enquiry through your Facebook or Instagram form: (.*)$/s.exec(text))) return t("Sent an enquiry through your Facebook or Instagram form: {need}", { need: found[1] });
+    if ((found = /^Enquired again through your Facebook or Instagram form: (.*)$/s.exec(text))) return t("Enquired again through your Facebook or Instagram form: {need}", { need: found[1] });
   }
   return text;
 }
@@ -301,7 +316,7 @@ function sourceOption(source, picked) {
   return `<option${shown === source ? "" : ` value="${e(source)}"`}${source === picked ? " selected" : ""}>${e(shown)}</option>`;
 }
 
-export function leadsPage({ workspace, leads, found, total, filters, counts, sources = [], page = 1, pages = 1, today, message = "", helpUrl = "", owner = true }) {
+export function leadsPage({ workspace, leads, found, total, filters, counts, sources = [], page = 1, pages = 1, today, message = "", helpUrl = "", owner = true, metaLeads = false }) {
   const stageChips = [`<a class="chip" href="${e(queryOf(filters, { stage: "", view: "", page: "" }))}" aria-current="${!filters.stage && !filters.view}">${t("All {n}", { n: total })}</a>`]
     .concat(STAGES.filter((s) => counts[s.key]).map((s) =>
       `<a class="chip" href="${e(queryOf(filters, { stage: s.key, view: "", page: "" }))}" aria-current="${filters.stage === s.key}">${e(t(s.label))} ${counts[s.key]}</a>`));
@@ -336,6 +351,7 @@ export function leadsPage({ workspace, leads, found, total, filters, counts, sou
         <a class="btn btn-primary" href="/leads/new">${t("Add a lead")}</a>
         <a class="btn btn-night" href="/leads/import">${t("Import")}</a>
         <a class="btn btn-night" href="/leads/form">${t("Enquiry form")}</a>
+        ${metaLeads ? `<a class="btn btn-night" href="/leads/meta">${t("Facebook leads")}</a>` : ""}
         ${total && owner ? `<a class="btn btn-night" href="/leads/export.csv">${t("Export")}</a>` : ""}
       </div>
     </div>${flash(message)}`,
@@ -399,7 +415,7 @@ export function leadFormPage({ workspace, values = {}, error = "", duplicate = n
 
 // ------------------------------------------------------------------ one lead
 
-const VIA = { manual: "Added by hand", import: "Added from an imported list", call: "Added from a call", form: "Came in through your enquiry form", api: "Sent in by a connected app" };
+const VIA = { manual: "Added by hand", import: "Added from an imported list", call: "Added from a call", form: "Came in through your enquiry form", meta: "Came in from your Facebook or Instagram form", api: "Sent in by a connected app" };
 const DOT = { call: "var(--accent)", note: "var(--s-new)", stage: "var(--s-booked)", task: "var(--s-contacted)", task_done: "var(--s-won)", dnc: "var(--o-callback)" };
 
 function historyItem(item, timezone, now) {

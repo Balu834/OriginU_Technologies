@@ -206,26 +206,34 @@ export function createLeadService(store) {
      * today unless one is already waiting.
      * Returns { lead, again }, { error } with a sentence for the person who
      * filled the form, or { full } when the business can hold no more leads.
+     *
+     * `meta: true` is the same for a lead form on Facebook or Instagram
+     * (lib/meta.mjs): it also keeps the email, area and day Meta gave, and
+     * takes a lead whose form did not ask for a phone number.
      */
-    async enquire(workspaceId, input, { source = "Enquiry form", now = new Date().toISOString(), timezone = "Asia/Kolkata" } = {}) {
+    async enquire(workspaceId, input, { source = "Enquiry form", meta = false, now = new Date().toISOString(), timezone = "Asia/Kolkata" } = {}) {
       const { fields, error } = leadFields(input);
       if (error) return { error };
-      if (!fields.phone) return { error: "Enter your phone number, so they can reach you." };
+      if (!fields.phone && !meta) return { error: "Enter your phone number, so they can reach you." };
       const said = fields.need ? `: ${fields.need}` : ".";
-      const made = await service.create(workspaceId, { name: fields.name, phone: fields.phone, need: fields.need, source }, { via: "form", now, timezone });
+      const by = meta ? "Meta lead form" : source;
+      const through = meta ? "your Facebook or Instagram form" : "your form";
+      const wanted = { name: fields.name, phone: fields.phone, need: fields.need, source };
+      if (meta) Object.assign(wanted, { email: fields.email, area: fields.area, enquiredOn: fields.enquiredOn ?? "" });
+      const made = await service.create(workspaceId, wanted, { via: meta ? "meta" : "form", now, timezone });
       if (made.error) return { full: true };
       if (made.lead) {
-        await log(workspaceId, made.lead.id, entry("note", `Sent an enquiry through your form${said}`, { by: source, at: now }));
+        await log(workspaceId, made.lead.id, entry("note", `Sent an enquiry through ${through}${said}`, { by, at: now }));
         return { lead: made.lead, again: false };
       }
       const lead = made.duplicate;
       const today = dayKey(timezone, Date.parse(now) || Date.now());
-      const entries = [entry("note", `Enquired again through your form${said}`, { by: source, at: now })];
+      const entries = [entry("note", `Enquired again through ${through}${said}`, { by, at: now })];
       const changes = { enquiredOn: today, name: lead.name || fields.name, need: lead.need || fields.need };
       if (!openTasks(lead).length) {
         const task = newTask({ title: "Enquired again: contact them", due: today, now });
         changes.tasks = [task, ...(lead.tasks ?? [])].slice(0, MAX_TASKS);
-        entries.push(entry("task", `Follow-up set for ${plainDay(today, now)}: ${task.title}`, { by: source, at: now }));
+        entries.push(entry("task", `Follow-up set for ${plainDay(today, now)}: ${task.title}`, { by, at: now }));
       }
       await log(workspaceId, lead.id, ...entries);
       return { lead: await touch(workspaceId, lead, changes, now), again: true };
