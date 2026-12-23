@@ -14,6 +14,8 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/call?id=…` | One call: summary, what the AI noted, the conversation |
 | `/leads`, `/lead?id=…` | The business's leads, and one lead: stage, next step, notes, history |
 | `/leads/new`, `/leads/import`, `/leads/export.csv` | Add one lead, bring a list in from Excel, take the list out |
+| `/leads/form` | The owner's enquiry form: switch it on or off, copy its link |
+| `/enquiry?b=…` | The public enquiry form of one business. Open only while the owner has it on |
 | `/pipeline` | The leads by stage. Each card has a "move to" box; a mouse can also drag |
 | `/followups` | What is due: overdue, today, new leads nobody has contacted, coming up |
 | `/reports` | Counts from the business's own leads and calls |
@@ -74,8 +76,16 @@ the call's page as a note.
 ## Leads
 
 A lead is one person, known by their phone number, inside one business. Leads
-come in three ways: added by hand, imported from a pasted sheet or a file, or
-made by a call.
+come in four ways: added by hand, imported from a pasted sheet or a file, made
+by a call, or sent in through the business's enquiry form.
+
+The enquiry form is off until the owner switches it on. Its link carries the
+business's id, which is long and random. The public page shows the business's
+name and three boxes, and nothing else of theirs. A new number becomes a new
+lead with the source "Enquiry form" and today as its enquiry day. A number
+that is already a lead keeps its lead, gets the enquiry in its history and a
+follow-up for today. One visitor can send 10 enquiries an hour and one
+business can take 300 a day; a hidden box catches simple programs.
 
 When a call arrives at `/webhook` the lead with that number is found or made,
 its empty name and need are filled from the call, and the call is written into

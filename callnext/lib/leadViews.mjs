@@ -144,6 +144,7 @@ document.querySelectorAll('[data-day]').forEach(function(b){
 const MESSAGES = {
   added: "Lead added.", saved: "Changes saved.", moved: "Stage changed.", noted: "Note added.", followup: "Follow-up set.",
   done: "Marked as done.", deleted: "Lead deleted.", problem: "That did not work. Check what you entered and try again.",
+  formon: "Your enquiry form is on.", formoff: "Your enquiry form is off. The link shows nothing now.",
 };
 export const flash = (key) => (MESSAGES[key]
   ? `<p class="note ${key === "problem" ? "note-error" : "note-ok"}" role="status">${MESSAGES[key]}</p>` : "");
@@ -266,6 +267,7 @@ export function leadsPage({ workspace, leads, found, total, filters, counts, sou
       <div class="head-acts">
         <a class="btn btn-primary" href="/leads/new">Add a lead</a>
         <a class="btn btn-night" href="/leads/import">Import</a>
+        <a class="btn btn-night" href="/leads/form">Enquiry form</a>
         ${total ? `<a class="btn btn-night" href="/leads/export.csv">Export</a>` : ""}
       </div>
     </div>${flash(message)}`,
@@ -327,7 +329,7 @@ export function leadFormPage({ workspace, values = {}, error = "", duplicate = n
 
 // ------------------------------------------------------------------ one lead
 
-const VIA = { manual: "Added by hand", import: "Added from an imported list", call: "Added from a call", form: "Came in through your lead form", api: "Sent in by a connected app" };
+const VIA = { manual: "Added by hand", import: "Added from an imported list", call: "Added from a call", form: "Came in through your enquiry form", api: "Sent in by a connected app" };
 const DOT = { call: "var(--accent)", note: "var(--s-new)", stage: "var(--s-booked)", task: "var(--s-contacted)", task_done: "var(--s-won)", dnc: "var(--o-callback)" };
 
 function historyItem(item, timezone, now) {
