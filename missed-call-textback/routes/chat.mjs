@@ -11,7 +11,7 @@
  * which channel brings chats, and anything outside the list is logged as
  * "other". One value changes what the visitor sees: ?from=voice types a
  * greeting about the AI lead caller instead. That product's page has moved
- * to its own site (callnext.originutech.in, the callnext/ project), which
+ * to its own site (callnext.originutech.in, in its own repository), which
  * has its own /chat; this value stays for links that were already shared.
  */
 import { supportWhatsAppDigits } from "./whatsappAssist.mjs";
