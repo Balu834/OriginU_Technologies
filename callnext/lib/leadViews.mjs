@@ -6,12 +6,17 @@
  * Everything a person typed, a file held or a call said is escaped before it
  * reaches a page. Nobody who asked not to be called is given a Call or
  * WhatsApp button.
+ *
+ * The words are written here in English and shown through t() in the
+ * reader's language (lib/i18n.mjs). A lead's history is saved in English;
+ * its automatic lines are put into the reader's language as they are shown.
  */
 import { escapeHtml } from "./html.mjs";
 import { appPage } from "./appShell.mjs";
 import { topBar, footer, DASH_STYLES, pill } from "./dashboardViews.mjs";
 import { formatPhone, formatWhen, formatDuration, OUTCOMES } from "./calls.mjs";
 import { STAGES, SOURCES, stageOf, isOpen, leadName, nextTask, openTasks, formatRupees, formatDay, addDays } from "./leads.mjs";
+import { t, tn, lang, savedDayWords } from "./i18n.mjs";
 
 const e = escapeHtml;
 
@@ -152,26 +157,33 @@ const MESSAGES = {
   owneronly: "Only the owner can do that.",
 };
 export const flash = (key) => (MESSAGES[key]
-  ? `<p class="note ${["problem", "teamfull", "owneronly"].includes(key) ? "note-error" : "note-ok"}" role="status">${MESSAGES[key]}</p>` : "");
+  ? `<p class="note ${["problem", "teamfull", "owneronly"].includes(key) ? "note-error" : "note-ok"}" role="status">${t(MESSAGES[key])}</p>` : "");
 
-export const stagePill = (key) => `<span class="pill" style="--c:var(--s-${stageOf(key).key})"><i></i>${e(stageOf(key).label)}</span>`;
+export const stagePill = (key) => `<span class="pill" style="--c:var(--s-${stageOf(key).key})"><i></i>${e(t(stageOf(key).label))}</span>`;
 
 const PHONE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>`;
 const CHAT_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/></svg>`;
 
-const hello = (lead, workspace) => `Hi${lead.name ? ` ${String(lead.name).split(" ")[0]}` : ""}, this is ${workspace.name}.`;
+function hello(lead, workspace) {
+  const name = lead.name ? String(lead.name).split(" ")[0] : "";
+  return name ? t("Hi {name}, this is {business}.", { name, business: workspace.name }) : t("Hi, this is {business}.", { business: workspace.name });
+}
 
 /** A WhatsApp chat with the lead, with `text` (or a greeting) already typed. The owner reads it and presses send. */
 export function whatsappLink(lead, workspace, text = hello(lead, workspace)) {
   return `https://wa.me/${lead.phone.slice(1)}?text=${encodeURIComponent(text)}`;
 }
 
-/** Three ready messages for the lead's page. They use only the lead's first name: the other fields are the owner's own notes. */
+/**
+ * Three ready messages for the lead's page, in the language the owner reads,
+ * so they know what they are sending. They use only the lead's first name:
+ * the other fields are the owner's own notes.
+ */
 export function quickMessages(lead, workspace) {
   return [
-    ["First hello", `${hello(lead, workspace)} Thank you for your enquiry. When is a good time to talk?`],
-    ["Follow up", `${hello(lead, workspace)} I am following up on your enquiry. Shall I call you today?`],
-    ["After a missed call", `${hello(lead, workspace)} I tried calling you just now. Please tell me a good time to call back.`],
+    [t("First hello"), `${hello(lead, workspace)} ${t("Thank you for your enquiry. When is a good time to talk?")}`],
+    [t("Follow up"), `${hello(lead, workspace)} ${t("I am following up on your enquiry. Shall I call you today?")}`],
+    [t("After a missed call"), `${hello(lead, workspace)} ${t("I tried calling you just now. Please tell me a good time to call back.")}`],
   ];
 }
 
@@ -182,20 +194,65 @@ export const reachable = (lead) => Boolean(lead.phone) && !lead.doNotCall;
 export function quickButtons(lead, workspace) {
   if (!reachable(lead)) return "";
   const name = e(leadName(lead));
-  return `<a class="ibtn" href="tel:${lead.phone}" aria-label="Call ${name}">${PHONE_ICON}</a><a class="ibtn wa" href="${e(whatsappLink(lead, workspace))}" aria-label="WhatsApp ${name}">${CHAT_ICON}</a>`;
+  return `<a class="ibtn" href="tel:${lead.phone}" aria-label="${t("Call {name}", { name })}">${PHONE_ICON}</a><a class="ibtn wa" href="${e(whatsappLink(lead, workspace))}" aria-label="${t("WhatsApp {name}", { name })}">${CHAT_ICON}</a>`;
+}
+
+// ------------------------------------------- saved words, in the reader's language
+
+/** The follow-up titles we write ourselves. A title a person typed is shown as typed. */
+const OUR_TITLES = ["Follow up", "Enquired again: contact them", "Call them: interested on the AI call", "Call back, as they asked"];
+
+/** A follow-up's title. Ours may end with the time the person asked for, "(after 6 pm)", which stays as it was said. */
+export function shownTitle(title) {
+  const [, words, asked = ""] = /^(.*?)( \(.+\))?$/s.exec(String(title ?? ""));
+  return OUR_TITLES.includes(words) ? `${t(words)}${asked}` : title;
+}
+
+/** The sources, names and history lines we write ourselves. Only these are translated: what a person typed stays as typed. */
+const OUR_SOURCES = ["Enquiry form", "Incoming call", "AI call", "Not set"];
+const OUR_NAMES = ["AI caller", "Enquiry form"];
+const OUR_LINES = ["Marked: do not call", "Do not call removed", "Asked not to be called", "The call did not connect."];
+
+/** A lead's source: ours ("Enquiry form", "AI call") in the reader's language, a person's own as typed. */
+export const shownSource = (source) => (OUR_SOURCES.includes(source) ? t(source) : source);
+
+/** One line of a lead's history. The lines we write are saved in English and shown in the reader's language. */
+function shownHistory(item) {
+  const text = String(item.text ?? "");
+  let found;
+  if (item.type === "stage" && item.to) {
+    const stage = t(stageOf(item.to).label);
+    return text.endsWith(" after the call") ? t("Moved to {stage} after the call", { stage }) : t("Moved to {stage}", { stage });
+  }
+  if ((item.type === "dnc" || item.type === "call") && OUR_LINES.includes(text)) return t(text);
+  if (item.type === "task" && (found = /^Follow-up set for (\d{1,2} [A-Za-z.]+(?: \d{4})?): (.*)$/s.exec(text))) {
+    return t("Follow-up set for {day}: {title}", { day: savedDayWords(found[1]), title: shownTitle(found[2]) });
+  }
+  if (item.type === "task_done" && (found = /^Done: (.*)$/s.exec(text))) return t("Done: {title}", { title: shownTitle(found[1]) });
+  if (item.type === "note" && item.by === "Enquiry form") {
+    if (text === "Sent an enquiry through your form.") return t("Sent an enquiry through your form.");
+    if (text === "Enquired again through your form.") return t("Enquired again through your form.");
+    if ((found = /^Sent an enquiry through your form: (.*)$/s.exec(text))) return t("Sent an enquiry through your form: {need}", { need: found[1] });
+    if ((found = /^Enquired again through your form: (.*)$/s.exec(text))) return t("Enquired again through your form: {need}", { need: found[1] });
+  }
+  return text;
 }
 
 /** What comes next for a lead, in a few words. */
 export function nextStepHtml(lead, today) {
-  if (lead.doNotCall) return `<span class="dnc">Do not call</span>`;
+  if (lead.doNotCall) return `<span class="dnc">${t("Do not call")}</span>`;
   const task = nextTask(lead);
-  if (task) return `<span class="${task.due < today ? "late" : ""}">${e(formatDay(task.due, today))}</span> · ${e(task.title)}`;
-  return isOpen(lead) ? "No next step" : "";
+  if (task) return `<span class="${task.due < today ? "late" : ""}">${e(formatDay(task.due, today))}</span> · ${e(shownTitle(task.title))}`;
+  return isOpen(lead) ? t("No next step") : "";
 }
+
+/** True for what `nextStepHtml` says when an open lead has nothing planned. */
+export const isNoNextStep = (html) => html === t("No next step");
 
 export function crmPage({ workspace, active, title, head, body, helpUrl = "", styles = "", script = "" }) {
   return appPage({
     title,
+    lang: lang(),
     styles: DASH_STYLES + LEAD_STYLES + styles,
     script: LEAD_SCRIPT + script,
     body: `${topBar(workspace, active)}
@@ -218,9 +275,9 @@ function leadRow(lead, workspace, today) {
   const sub = [lead.name && lead.phone ? formatPhone(lead.phone) : "", lead.need || lead.lastCall?.summary || lead.area].filter(Boolean).join(" · ");
   const next = nextStepHtml(lead, today);
   return `<div class="lrow">
-      <a class="lmain" href="/lead?id=${lead.id}"><b>${e(leadName(lead))}</b><small>${e(sub || lead.source || "No details yet")}</small></a>
+      <a class="lmain" href="/lead?id=${lead.id}"><b>${e(leadName(lead))}</b><small>${e(sub || shownSource(lead.source) || t("No details yet"))}</small></a>
       <span class="lstage">${stagePill(lead.stage)}</span>
-      <span class="lnext${next === "No next step" ? " none" : ""}">${next}</span>
+      <span class="lnext${isNoNextStep(next) ? " none" : ""}">${next}</span>
       <span class="lval">${e(formatRupees(lead.value))}</span>
       <span class="lacts">${quickButtons(lead, workspace)}</span>
     </div>`;
@@ -228,52 +285,58 @@ function leadRow(lead, workspace, today) {
 
 function emptyStart() {
   return `<section class="card panel">
-    <div class="panel-head"><h2>Start your lead list</h2></div>
-    <p class="sub">A lead is anyone who might buy from you. Keep them all here, with what happens next for each one.</p>
+    <div class="panel-head"><h2>${t("Start your lead list")}</h2></div>
+    <p class="sub">${t("A lead is anyone who might buy from you. Keep them all here, with what happens next for each one.")}</p>
     <div class="start">
-      <div><b>Add one lead</b><p>Type a name and a phone number. It takes a few seconds.</p><a class="btn btn-primary btn-sm" href="/leads/new">Add a lead</a></div>
-      <div><b>Bring your list</b><p>Copy your rows from Excel and paste them, or pick the file.</p><a class="btn btn-line btn-sm" href="/leads/import">Import from Excel</a></div>
-      <div><b>Calls add leads</b><p>When your AI caller finishes a call, the person appears here by themselves, with the summary.</p></div>
+      <div><b>${t("Add one lead")}</b><p>${t("Type a name and a phone number. It takes a few seconds.")}</p><a class="btn btn-primary btn-sm" href="/leads/new">${t("Add a lead")}</a></div>
+      <div><b>${t("Bring your list")}</b><p>${t("Copy your rows from Excel and paste them, or pick the file.")}</p><a class="btn btn-line btn-sm" href="/leads/import">${t("Import from Excel")}</a></div>
+      <div><b>${t("Calls add leads")}</b><p>${t("When your AI caller finishes a call, the person appears here by themselves, with the summary.")}</p></div>
     </div>
   </section>`;
 }
 
+/** One choice in the source list. A source of ours is shown in the reader's language and still searched by its saved words. */
+function sourceOption(source, picked) {
+  const shown = shownSource(source);
+  return `<option${shown === source ? "" : ` value="${e(source)}"`}${source === picked ? " selected" : ""}>${e(shown)}</option>`;
+}
+
 export function leadsPage({ workspace, leads, found, total, filters, counts, sources = [], page = 1, pages = 1, today, message = "", helpUrl = "", owner = true }) {
-  const stageChips = [`<a class="chip" href="${e(queryOf(filters, { stage: "", view: "", page: "" }))}" aria-current="${!filters.stage && !filters.view}">All ${total}</a>`]
+  const stageChips = [`<a class="chip" href="${e(queryOf(filters, { stage: "", view: "", page: "" }))}" aria-current="${!filters.stage && !filters.view}">${t("All {n}", { n: total })}</a>`]
     .concat(STAGES.filter((s) => counts[s.key]).map((s) =>
-      `<a class="chip" href="${e(queryOf(filters, { stage: s.key, view: "", page: "" }))}" aria-current="${filters.stage === s.key}">${e(s.label)} ${counts[s.key]}</a>`));
+      `<a class="chip" href="${e(queryOf(filters, { stage: s.key, view: "", page: "" }))}" aria-current="${filters.stage === s.key}">${e(t(s.label))} ${counts[s.key]}</a>`));
   const viewChips = [["due", "Follow-up due"], ["nonext", "No next step"], ["dnc", "Do not call"]].map(([key, label]) =>
-    `<a class="chip" href="${e(queryOf(filters, { view: key, stage: "", page: "" }))}" aria-current="${filters.view === key}">${label}</a>`);
+    `<a class="chip" href="${e(queryOf(filters, { view: key, stage: "", page: "" }))}" aria-current="${filters.view === key}">${t(label)}</a>`);
   const filtered = Boolean(filters.q || filters.stage || filters.source || filters.view);
 
   const list = !total ? emptyStart() : `<section class="card panel">
-    <div class="panel-head"><h2>${filtered ? `${found} of ${total} leads` : `${total} ${total === 1 ? "lead" : "leads"}`}</h2></div>
+    <div class="panel-head"><h2>${filtered ? t("{found} of {total} leads", { found, total }) : tn(total, "{n} lead", "{n} leads")}</h2></div>
     <form class="search" method="get" action="/leads" role="search">
-      <input type="search" name="q" value="${e(filters.q)}" placeholder="Search a name, number or need" aria-label="Search leads">
-      ${sources.length > 1 ? `<select name="source" aria-label="Where the lead came from"><option value="">Any source</option>${sources.map((s) => `<option${s === filters.source ? " selected" : ""}>${e(s)}</option>`).join("")}</select>` : ""}
+      <input type="search" name="q" value="${e(filters.q)}" placeholder="${t("Search a name, number or need")}" aria-label="${t("Search leads")}">
+      ${sources.length > 1 ? `<select name="source" aria-label="${t("Where the lead came from")}"><option value="">${t("Any source")}</option>${sources.map((s) => sourceOption(s, filters.source)).join("")}</select>` : ""}
       ${filters.stage ? `<input type="hidden" name="stage" value="${e(filters.stage)}">` : ""}${filters.view ? `<input type="hidden" name="view" value="${e(filters.view)}">` : ""}
-      <button class="btn btn-line btn-sm" type="submit">Search</button>
-      ${filtered ? `<a class="btn btn-line btn-sm" href="/leads">Clear</a>` : ""}
+      <button class="btn btn-line btn-sm" type="submit">${t("Search")}</button>
+      ${filtered ? `<a class="btn btn-line btn-sm" href="/leads">${t("Clear")}</a>` : ""}
     </form>
-    <div class="chips" role="group" aria-label="Show leads by stage">${stageChips.join("")}<span class="chip-sep" aria-hidden="true"></span>${viewChips.join("")}</div>
-    ${leads.length ? `<div class="lrows">${leads.map((lead) => leadRow(lead, workspace, today)).join("")}</div>` : `<p class="empty">No lead matches. Try fewer words, or clear the search.</p>`}
-    ${pages > 1 ? `<nav class="pager" aria-label="Pages">
-      ${page > 1 ? `<a class="btn btn-line btn-sm" href="${e(queryOf(filters, { page: String(page - 1) }))}">← Newer</a>` : ""}
-      <span>Page ${page} of ${pages}</span>
-      ${page < pages ? `<a class="btn btn-line btn-sm" href="${e(queryOf(filters, { page: String(page + 1) }))}">Older →</a>` : ""}
+    <div class="chips" role="group" aria-label="${t("Show leads by stage")}">${stageChips.join("")}<span class="chip-sep" aria-hidden="true"></span>${viewChips.join("")}</div>
+    ${leads.length ? `<div class="lrows">${leads.map((lead) => leadRow(lead, workspace, today)).join("")}</div>` : `<p class="empty">${t("No lead matches. Try fewer words, or clear the search.")}</p>`}
+    ${pages > 1 ? `<nav class="pager" aria-label="${t("Pages")}">
+      ${page > 1 ? `<a class="btn btn-line btn-sm" href="${e(queryOf(filters, { page: String(page - 1) }))}">← ${t("Newer")}</a>` : ""}
+      <span>${t("Page {page} of {pages}", { page, pages })}</span>
+      ${page < pages ? `<a class="btn btn-line btn-sm" href="${e(queryOf(filters, { page: String(page + 1) }))}">${t("Older")} →</a>` : ""}
     </nav>` : ""}
   </section>`;
 
   return crmPage({
-    workspace, active: "leads", title: "Leads", helpUrl,
+    workspace, active: "leads", title: t("Leads"), helpUrl,
     head: `<div class="head-row">
-      <div><p class="eyebrow">Your leads</p><h1>Leads</h1>
-        <p class="lede">Everyone who might buy from you, with what happens next for each one.</p></div>
+      <div><p class="eyebrow">${t("Your leads")}</p><h1>${t("Leads")}</h1>
+        <p class="lede">${t("Everyone who might buy from you, with what happens next for each one.")}</p></div>
       <div class="head-acts">
-        <a class="btn btn-primary" href="/leads/new">Add a lead</a>
-        <a class="btn btn-night" href="/leads/import">Import</a>
-        <a class="btn btn-night" href="/leads/form">Enquiry form</a>
-        ${total && owner ? `<a class="btn btn-night" href="/leads/export.csv">Export</a>` : ""}
+        <a class="btn btn-primary" href="/leads/new">${t("Add a lead")}</a>
+        <a class="btn btn-night" href="/leads/import">${t("Import")}</a>
+        <a class="btn btn-night" href="/leads/form">${t("Enquiry form")}</a>
+        ${total && owner ? `<a class="btn btn-night" href="/leads/export.csv">${t("Export")}</a>` : ""}
       </div>
     </div>${flash(message)}`,
     body: list,
@@ -282,51 +345,53 @@ export function leadsPage({ workspace, leads, found, total, filters, counts, sou
 
 // ------------------------------------------------------------- adding a lead
 
+/** One labelled box. `label` and `hint` are given already in the reader's language. */
 const field = (label, name, value, { type = "text", hint = "", attrs = "" } = {}) => `<div class="field">
       <label for="f-${name}">${label}</label>
       <input id="f-${name}" name="${name}" type="${type}" value="${e(value ?? "")}" ${attrs}>
       ${hint ? `<span class="hint">${hint}</span>` : ""}
     </div>`;
 
+/** The usual sources, offered as you type. They are saved as written here, so one source is counted as one in every language. */
 const SOURCE_LIST = `<datalist id="sources">${SOURCES.map((s) => `<option value="${e(s)}">`).join("")}</datalist>`;
 
 const duplicateNote = (lead) => (lead
-  ? `<p class="note note-error" role="alert">That number is already a lead: <a href="/lead?id=${lead.id}">${e(leadName(lead))}</a>. Open it instead of adding it again.</p>` : "");
+  ? `<p class="note note-error" role="alert">${t("That number is already a lead: {lead}. Open it instead of adding it again.", { lead: `<a href="/lead?id=${lead.id}">${e(leadName(lead))}</a>` })}</p>` : "");
 
 function detailFields(values) {
-  return `${field("Name", "name", values.name, { attrs: `autocomplete="off" maxlength="120"` })}
-    ${field("Phone number", "phone", values.phone, { type: "tel", attrs: `inputmode="tel" autocomplete="off" maxlength="40"`, hint: "For example 98765 43210." })}
-    ${field("What they need", "need", values.need, { attrs: `maxlength="300"`, hint: "A few words: braces, 2 BHK in Miyapur, AC repair." })}
-    ${field("Where they came from", "source", values.source, { attrs: `list="sources" maxlength="60" autocomplete="off"` })}${SOURCE_LIST}`;
+  return `${field(t("Name"), "name", values.name, { attrs: `autocomplete="off" maxlength="120"` })}
+    ${field(t("Phone number"), "phone", values.phone, { type: "tel", attrs: `inputmode="tel" autocomplete="off" maxlength="40"`, hint: t("For example 98765 43210.") })}
+    ${field(t("What they need"), "need", values.need, { attrs: `maxlength="300"`, hint: t("A few words: braces, 2 BHK in Miyapur, AC repair.") })}
+    ${field(t("Where they came from"), "source", values.source, { attrs: `list="sources" maxlength="60" autocomplete="off"` })}${SOURCE_LIST}`;
 }
 
 function extraFields(values) {
   return `<div class="two">
-      ${field("Email", "email", values.email, { type: "email", attrs: `autocomplete="off" maxlength="254"` })}
-      ${field("Area", "area", values.area, { attrs: `maxlength="120"` })}
-      ${field("Value in rupees", "value", values.value || "", { attrs: `inputmode="numeric" maxlength="14"`, hint: "What this lead could be worth." })}
-      ${field("Tags", "tags", Array.isArray(values.tags) ? values.tags.join(", ") : values.tags, { attrs: `maxlength="200"`, hint: "Short labels, with commas between." })}
+      ${field(t("Email"), "email", values.email, { type: "email", attrs: `autocomplete="off" maxlength="254"` })}
+      ${field(t("Area"), "area", values.area, { attrs: `maxlength="120"` })}
+      ${field(t("Value in rupees"), "value", values.value || "", { attrs: `inputmode="numeric" maxlength="14"`, hint: t("What this lead could be worth.") })}
+      ${field(t("Tags"), "tags", Array.isArray(values.tags) ? values.tags.join(", ") : values.tags, { attrs: `maxlength="200"`, hint: t("Short labels, with commas between.") })}
     </div>`;
 }
 
 export function leadFormPage({ workspace, values = {}, error = "", duplicate = null, helpUrl = "", today = "" }) {
   return crmPage({
-    workspace, active: "leads", title: "Add a lead", helpUrl,
-    head: `<a class="back" href="/leads">← All leads</a><h1 style="margin-top:14px">Add a lead</h1>
-      <p class="lede">A name or a phone number is enough. Add the rest when you know it.</p>`,
+    workspace, active: "leads", title: t("Add a lead"), helpUrl,
+    head: `<a class="back" href="/leads">← ${t("All leads")}</a><h1 style="margin-top:14px">${t("Add a lead")}</h1>
+      <p class="lede">${t("A name or a phone number is enough. Add the rest when you know it.")}</p>`,
     body: `<section class="card form-card">
     ${error ? `<p class="note note-error" role="alert">${e(error)}</p>` : ""}${duplicateNote(duplicate)}
     <form method="post" action="/leads/new">
       ${detailFields(values)}
-      <details class="more"${values.email || values.area || values.value || values.tags || values.note || values.due ? " open" : ""}><summary>More details</summary>
+      <details class="more"${values.email || values.area || values.value || values.tags || values.note || values.due ? " open" : ""}><summary>${t("More details")}</summary>
         ${extraFields(values)}
-        <div class="field"><label for="f-note">First note</label><textarea id="f-note" name="note" maxlength="2000">${e(values.note ?? "")}</textarea></div>
+        <div class="field"><label for="f-note">${t("First note")}</label><textarea id="f-note" name="note" maxlength="2000">${e(values.note ?? "")}</textarea></div>
         <div class="two">
-          ${field("Follow up on", "due", values.due, { type: "date", attrs: today ? `min="${today}"` : "" })}
-          ${field("To do then", "task", values.task, { attrs: `maxlength="160" placeholder="Follow up"` })}
+          ${field(t("Follow up on"), "due", values.due, { type: "date", attrs: today ? `min="${today}"` : "" })}
+          ${field(t("To do then"), "task", values.task, { attrs: `maxlength="160" placeholder="${t("Follow up")}"` })}
         </div>
       </details>
-      <button class="btn btn-primary btn-block" type="submit">Add lead</button>
+      <button class="btn btn-primary btn-block" type="submit">${t("Add lead")}</button>
     </form>
   </section>`,
   });
@@ -338,15 +403,15 @@ const VIA = { manual: "Added by hand", import: "Added from an imported list", ca
 const DOT = { call: "var(--accent)", note: "var(--s-new)", stage: "var(--s-booked)", task: "var(--s-contacted)", task_done: "var(--s-won)", dnc: "var(--o-callback)" };
 
 function historyItem(item, timezone, now) {
-  const when = `<span class="when">${e(formatWhen(item.at, { timezone, now }))}${item.by ? ` · ${e(item.by)}` : ""}</span>`;
+  const when = `<span class="when">${e(formatWhen(item.at, { timezone, now }))}${item.by ? ` · ${e(OUR_NAMES.includes(item.by) ? t(item.by) : item.by)}` : ""}</span>`;
   if (item.type === "call") {
-    const facts = [item.direction === "incoming" ? "They called" : "AI called", formatDuration(item.durationSeconds)].filter(Boolean).join(" · ");
+    const facts = [t(item.direction === "incoming" ? "They called" : "AI called"), formatDuration(item.durationSeconds)].filter(Boolean).join(" · ");
     return `<li style="--c:${DOT.call}">${when}
         <div class="said">${pill(item.outcome in OUTCOMES ? item.outcome : "talked")} <small class="when">${e(facts)}</small>
-          ${item.text ? `<p style="margin-top:6px">${e(item.text)}</p>` : ""}
-          <a href="/call?id=${encodeURIComponent(item.callId)}">Read the call</a></div></li>`;
+          ${item.text ? `<p style="margin-top:6px">${e(shownHistory(item))}</p>` : ""}
+          <a href="/call?id=${encodeURIComponent(item.callId)}">${t("Read the call")}</a></div></li>`;
   }
-  return `<li style="--c:${DOT[item.type] ?? "var(--line)"}">${when}<p>${e(item.text)}</p></li>`;
+  return `<li style="--c:${DOT[item.type] ?? "var(--line)"}">${when}<p>${e(shownHistory(item))}</p></li>`;
 }
 
 export function leadPage({ workspace, lead, history = [], today, message = "", editing = null, error = "", duplicate = null, helpUrl = "", now = Date.now(), owner = true }) {
@@ -358,107 +423,107 @@ export function leadPage({ workspace, lead, history = [], today, message = "", e
     stagePill(lead.stage),
     lead.name && lead.phone ? `<span class="pill">${e(formatPhone(lead.phone))}</span>` : "",
     formatRupees(lead.value) ? `<span class="pill">${e(formatRupees(lead.value))}</span>` : "",
-    lead.callCount ? `<span class="pill">${lead.callCount} ${lead.callCount === 1 ? "call" : "calls"}</span>` : "",
-    lead.doNotCall ? `<span class="pill" style="--c:var(--o-callback)"><i></i>Do not call</span>` : "",
+    lead.callCount ? `<span class="pill">${tn(lead.callCount, "{n} call", "{n} calls")}</span>` : "",
+    lead.doNotCall ? `<span class="pill" style="--c:var(--o-callback)"><i></i>${t("Do not call")}</span>` : "",
   ].join("");
   const actions = [
-    canReach ? `<a class="btn btn-primary" href="tel:${lead.phone}">Call</a><a class="btn btn-wa" href="${e(whatsappLink(lead, workspace))}">WhatsApp</a>` : "",
-    lead.email && !lead.doNotCall ? `<a class="btn btn-night" href="mailto:${e(lead.email)}">Email</a>` : "",
+    canReach ? `<a class="btn btn-primary" href="tel:${lead.phone}">${t("Call")}</a><a class="btn btn-wa" href="${e(whatsappLink(lead, workspace))}">WhatsApp</a>` : "",
+    lead.email && !lead.doNotCall ? `<a class="btn btn-night" href="mailto:${e(lead.email)}">${t("Email")}</a>` : "",
   ].join("");
 
   const stageButtons = STAGES.map((s) => `<form method="post" action="/lead/stage">
         <input type="hidden" name="id" value="${lead.id}"><input type="hidden" name="stage" value="${s.key}">
-        <button class="step" type="submit" style="--c:var(--s-${s.key})" aria-pressed="${s.key === lead.stage}" title="${e(s.hint)}"><i></i>${e(s.label)}</button>
+        <button class="step" type="submit" style="--c:var(--s-${s.key})" aria-pressed="${s.key === lead.stage}" title="${e(t(s.hint))}"><i></i>${e(t(s.label))}</button>
       </form>`).join("");
 
   const todo = open.length
     ? `<ul class="todo">${open.map((task) => `<li>
-          <div><b>${e(task.title)}</b><small class="${task.due < today ? "late" : ""}">${e(formatDay(task.due, today))}${task.due < today ? " · overdue" : ""}</small></div>
+          <div><b>${e(shownTitle(task.title))}</b><small class="${task.due < today ? "late" : ""}">${task.due < today ? t("{day} · overdue", { day: e(formatDay(task.due, today)) }) : e(formatDay(task.due, today))}</small></div>
           <form method="post" action="/lead/task/done"><input type="hidden" name="id" value="${lead.id}"><input type="hidden" name="task" value="${task.id}">
-            <button class="btn btn-line btn-sm" type="submit">Done</button></form>
+            <button class="btn btn-line btn-sm" type="submit">${t("Done")}</button></form>
         </li>`).join("")}</ul>`
-    : `<p class="empty" style="padding-top:12px">${isOpen(lead) ? "Nothing is planned. Set a follow-up so this lead is not forgotten." : "Nothing is planned."}</p>`;
+    : `<p class="empty" style="padding-top:12px">${isOpen(lead) ? t("Nothing is planned. Set a follow-up so this lead is not forgotten.") : t("Nothing is planned.")}</p>`;
 
   const enquired = lead.enquiredOn ? formatDay(lead.enquiredOn, today) : "";
   const details = [
     ["Phone", lead.phone ? formatPhone(lead.phone) : ""], ["Email", lead.email], ["What they need", lead.need], ["Area", lead.area],
-    ["Where they came from", lead.source], ["Value", formatRupees(lead.value)], ["Last enquiry", enquired],
-  ].filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${e(value)}</dd></div>`).join("");
+    ["Where they came from", shownSource(lead.source)], ["Value", formatRupees(lead.value)], ["Last enquiry", enquired],
+  ].filter(([, value]) => value).map(([label, value]) => `<div><dt>${t(label)}</dt><dd>${e(value)}</dd></div>`).join("");
 
   return crmPage({
     workspace, active: "leads", title: leadName(lead), helpUrl,
-    head: `<a class="back" href="/leads">← All leads</a>
+    head: `<a class="back" href="/leads">← ${t("All leads")}</a>
     <div class="call-head">
       <div>
-        <p class="eyebrow">${e(lead.source || "Lead")} · added ${e(formatWhen(lead.createdAt, { timezone, now }))}</p>
+        <p class="eyebrow">${e(shownSource(lead.source) || t("Lead"))} · ${t("added {when}", { when: e(formatWhen(lead.createdAt, { timezone, now })) })}</p>
         <h1>${e(leadName(lead))}</h1>
         <div class="facts">${facts}</div>
       </div>
       ${actions ? `<div class="acts">${actions}</div>` : ""}
     </div>
-    <div class="steps-row" role="group" aria-label="Stage">${stageButtons}</div>
+    <div class="steps-row" role="group" aria-label="${t("Stage")}">${stageButtons}</div>
     ${flash(message)}`,
     body: `<div class="grid-lead">
     <div class="side">
       <section class="card panel">
-        <div class="panel-head"><h2>Next step</h2></div>
+        <div class="panel-head"><h2>${t("Next step")}</h2></div>
         ${todo}
         <form class="inline-form" method="post" action="/lead/task">
           <input type="hidden" name="id" value="${lead.id}">
           <div class="two">
-            ${field("Follow up on", "due", "", { type: "date", attrs: `required min="${today}"` })}
-            ${field("What to do", "title", "", { attrs: `maxlength="160" placeholder="Call back, send the price"` })}
+            ${field(t("Follow up on"), "due", "", { type: "date", attrs: `required min="${today}"` })}
+            ${field(t("What to do"), "title", "", { attrs: `maxlength="160" placeholder="${t("Call back, send the price")}"` })}
           </div>
           <div class="quick">
-            <button type="button" data-day="${today}">Today</button><button type="button" data-day="${addDays(today, 1)}">Tomorrow</button>
-            <button type="button" data-day="${addDays(today, 3)}">In 3 days</button><button type="button" data-day="${addDays(today, 7)}">In a week</button>
+            <button type="button" data-day="${today}">${t("Today")}</button><button type="button" data-day="${addDays(today, 1)}">${t("Tomorrow")}</button>
+            <button type="button" data-day="${addDays(today, 3)}">${t("In 3 days")}</button><button type="button" data-day="${addDays(today, 7)}">${t("In a week")}</button>
           </div>
-          <button class="btn btn-primary btn-sm" type="submit">Set follow-up</button>
+          <button class="btn btn-primary btn-sm" type="submit">${t("Set follow-up")}</button>
         </form>
       </section>
       <section class="card panel">
-        <div class="panel-head"><h2>History</h2></div>
+        <div class="panel-head"><h2>${t("History")}</h2></div>
       <form method="post" action="/lead/note" style="margin-top:12px">
         <input type="hidden" name="id" value="${lead.id}">
-        <div class="field"><label for="f-newnote">Add a note</label>
-          <textarea id="f-newnote" name="note" maxlength="2000" required placeholder="What did they say? What did you agree?"></textarea></div>
-        <button class="btn btn-line btn-sm" type="submit">Save note</button>
+        <div class="field"><label for="f-newnote">${t("Add a note")}</label>
+          <textarea id="f-newnote" name="note" maxlength="2000" required placeholder="${t("What did they say? What did you agree?")}"></textarea></div>
+        <button class="btn btn-line btn-sm" type="submit">${t("Save note")}</button>
       </form>
       <ol class="timeline">
         ${history.map((item) => historyItem(item, timezone, now)).join("")}
-        <li><span class="when">${e(formatWhen(lead.createdAt, { timezone, now }))}</span><p>${VIA[lead.createdVia] ?? "Added"}</p></li>
+        <li><span class="when">${e(formatWhen(lead.createdAt, { timezone, now }))}</span><p>${t(VIA[lead.createdVia] ?? "Added")}</p></li>
       </ol>
     </section>
     </div>
     <div class="side">
       <section class="card panel">
-        <div class="panel-head"><h2>Details</h2></div>
+        <div class="panel-head"><h2>${t("Details")}</h2></div>
         ${error ? `<p class="note note-error" role="alert" style="margin-top:10px">${e(error)}</p>` : ""}${duplicateNote(duplicate)}
-        ${details ? `<dl class="kv">${details}</dl>` : `<p class="empty" style="padding-top:12px">No details yet.</p>`}
-        ${lead.tags?.length ? `<div class="tags" style="margin-top:12px">${lead.tags.map((t) => `<span>${e(t)}</span>`).join("")}</div>` : ""}
-        <details class="more" style="margin-top:16px"${editing ? " open" : ""}><summary>Edit details</summary>
+        ${details ? `<dl class="kv">${details}</dl>` : `<p class="empty" style="padding-top:12px">${t("No details yet.")}</p>`}
+        ${lead.tags?.length ? `<div class="tags" style="margin-top:12px">${lead.tags.map((tag) => `<span>${e(tag)}</span>`).join("")}</div>` : ""}
+        <details class="more" style="margin-top:16px"${editing ? " open" : ""}><summary>${t("Edit details")}</summary>
           <form method="post" action="/lead/update">
             <input type="hidden" name="id" value="${lead.id}">
             ${detailFields(values)}
             ${extraFields(values)}
-            ${field("Last enquiry on", "enquiredOn", values.enquiredOn, { type: "date", attrs: `max="${today}"`, hint: "The day they last contacted you themselves." })}
+            ${field(t("Last enquiry on"), "enquiredOn", values.enquiredOn, { type: "date", attrs: `max="${today}"`, hint: t("The day they last contacted you themselves.") })}
             <label class="check"><input type="checkbox" name="doNotCall" value="yes"${(editing ? /^(yes|on|true)$/.test(String(editing.doNotCall)) : lead.doNotCall) ? " checked" : ""}>
-              <span>Do not call or message this person. They asked us not to.</span></label>
-            <button class="btn btn-primary btn-sm" type="submit">Save changes</button>
+              <span>${t("Do not call or message this person. They asked us not to.")}</span></label>
+            <button class="btn btn-primary btn-sm" type="submit">${t("Save changes")}</button>
           </form>
         </details>
-        ${owner ? `<details class="danger"><summary>Delete this lead</summary>
-          <p>This removes the lead, its notes and its follow-ups. The calls stay on your Calls page. It cannot be undone.</p>
+        ${owner ? `<details class="danger"><summary>${t("Delete this lead")}</summary>
+          <p>${t("This removes the lead, its notes and its follow-ups. The calls stay on your Calls page. It cannot be undone.")}</p>
           <form method="post" action="/lead/delete"><input type="hidden" name="id" value="${lead.id}">
-            <button class="btn btn-line btn-sm" type="submit">Yes, delete this lead</button></form>
+            <button class="btn btn-line btn-sm" type="submit">${t("Yes, delete this lead")}</button></form>
         </details>` : ""}
       </section>
       ${canReach ? `<section class="card panel">
-        <div class="panel-head"><h2>Message on WhatsApp</h2></div>
-        <p class="sub">Opens WhatsApp with the words typed. Read them, change them if you like, then send.</p>
+        <div class="panel-head"><h2>${t("Message on WhatsApp")}</h2></div>
+        <p class="sub">${t("Opens WhatsApp with the words typed. Read them, change them if you like, then send.")}</p>
         <ul class="todo">${quickMessages(lead, workspace).map(([label, text]) => `<li>
           <div><b>${label}</b><small>${e(text)}</small></div>
-          <a class="btn btn-wa btn-sm" href="${e(whatsappLink(lead, workspace, text))}">Open</a>
+          <a class="btn btn-wa btn-sm" href="${e(whatsappLink(lead, workspace, text))}">${t("Open")}</a>
         </li>`).join("")}</ul>
       </section>` : ""}
     </div>
@@ -468,9 +533,9 @@ export function leadPage({ workspace, lead, history = [], today, message = "", e
 
 export function leadNotFoundPage({ workspace, helpUrl = "" }) {
   return crmPage({
-    workspace, active: "leads", title: "Lead not found", helpUrl,
-    head: `<a class="back" href="/leads">← All leads</a><h1 style="margin-top:14px">We could not find that lead</h1>
-      <p class="lede">It may have been deleted, or the link is not complete.</p>`,
+    workspace, active: "leads", title: t("Lead not found"), helpUrl,
+    head: `<a class="back" href="/leads">← ${t("All leads")}</a><h1 style="margin-top:14px">${t("We could not find that lead")}</h1>
+      <p class="lede">${t("It may have been deleted, or the link is not complete.")}</p>`,
     body: "",
   });
 }

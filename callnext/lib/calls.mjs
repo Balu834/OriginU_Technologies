@@ -19,6 +19,7 @@
  */
 import crypto from "node:crypto";
 import { callTime } from "./store.mjs";
+import { t, dayWords } from "./i18n.mjs";
 
 /** Sarvam's advice: refuse a delivery whose timestamp is more than five minutes off. */
 const TOLERANCE_SECONDS = 5 * 60;
@@ -196,30 +197,30 @@ export function summarise(calls, { now = Date.now(), timezone = "Asia/Kolkata" }
 export function formatPhone(number) {
   const n = String(number ?? "");
   const indian = n.match(/^\+91(\d{5})(\d{5})$/);
-  return indian ? `+91 ${indian[1]} ${indian[2]}` : n || "Number not shared";
+  return indian ? `+91 ${indian[1]} ${indian[2]}` : n || t("Number not shared");
 }
 
 export function formatDuration(seconds) {
   const s = Math.round(Number(seconds) || 0);
   if (s <= 0) return "";
-  return s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} sec`;
+  return s < 60 ? t("{s} sec", { s }) : t("{m} min {s} sec", { m: Math.floor(s / 60), s: String(s % 60).padStart(2, "0") });
 }
 
 export function formatTalkTime(seconds) {
   const minutes = Math.round((Number(seconds) || 0) / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return minutes < 60 ? t("{m} min", { m: minutes }) : t("{h} h {m} min", { h: Math.floor(minutes / 60), m: minutes % 60 });
 }
 
-/** "Today, 9:37 am", "Yesterday, 6:33 pm" or "21 Dec, 6:33 pm", in the business's own time zone. */
+/** "Today, 9:37 am", "Yesterday, 6:33 pm" or "21 Dec, 6:33 pm", in the business's own time zone and the reader's language. */
 export function formatWhen(iso, { timezone = "Asia/Kolkata", now = Date.now() } = {}) {
   const ms = Date.parse(String(iso ?? ""));
   if (!Number.isFinite(ms)) return "";
   const day = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(t));
   const time = new Intl.DateTimeFormat("en-IN", { timeZone: timezone, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(ms));
-  if (day(ms) === day(now)) return `Today, ${time}`;
-  if (day(ms) === day(now - 24 * 60 * 60 * 1000)) return `Yesterday, ${time}`;
+  if (day(ms) === day(now)) return t("Today, {time}", { time });
+  if (day(ms) === day(now - 24 * 60 * 60 * 1000)) return t("Yesterday, {time}", { time });
   const date = new Intl.DateTimeFormat("en-IN", { timeZone: timezone, day: "numeric", month: "short" }).format(new Date(ms));
-  return `${date}, ${time}`;
+  return `${dayWords(day(ms), date)}, ${time}`;
 }
 
 // ------------------------------------------------------------- example data

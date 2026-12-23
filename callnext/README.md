@@ -20,6 +20,7 @@ Plain Node, no dependencies, pages built as HTML strings on the server.
 | `/join?b=…&k=…` | What an invite link opens: the invited person creates their own login and joins |
 | `/alerts` | Switch alerts on or off for the phone or computer in your hand, and send a test alert |
 | `/sw.js`, `/manifest.webmanifest` | The service worker that shows an alert, and the file that lets a phone keep the site on its Home Screen |
+| `/lang` | The language buttons: the signed-in screens in English, Telugu or Hindi |
 | `/pipeline` | The leads by stage. Each card has a "move to" box; a mouse can also drag |
 | `/followups` | What is due: overdue, today, new leads nobody has contacted, coming up |
 | `/reports` | Counts from the business's own leads and calls |
@@ -157,6 +158,26 @@ dropped. A push that fails never breaks the enquiry or the call behind it.
 An iPhone shows alerts only for a site on its Home Screen, which is what
 `/manifest.webmanifest` is for.
 
+## The screens in Telugu and Hindi
+
+Every signed-in page has three buttons, English, తెలుగు and हिन्दी, in its
+footer, and under the top bar until one is pressed. The choice is a cookie
+(`cn_lang`) on that person's own browser, so the owner can read in Telugu
+while a staff member reads in Hindi. Nothing about it is saved with the
+business. The log-in, sign-up, join and home pages are English.
+
+The English words stay in the pages. `t("Leads")` in `lib/i18n.mjs` looks the
+line up in `lib/words.mjs`, which holds the Telugu and the Hindi for each
+one. A line that has no entry is shown in English and fails
+`test/languages.test.mjs`, so a new line needs its two translations before it
+ships.
+
+Only our own words are translated. A name, a note, a source or a follow-up a
+person typed, and what the AI wrote about a call, are shown as they are. What
+is saved stays English: a lead's history line such as "Moved to Booked" is
+stored that way and put into the reader's language when the page is drawn.
+The export file keeps its English headings.
+
 ## Where things are
 
 - `routes/` one file per group of pages; `routes/router.mjs` lists every address
@@ -166,4 +187,5 @@ An iPhone shows alerts only for a site on its Home Screen, which is what
 - `lib/accounts.mjs`, `lib/auth.mjs` accounts, passwords, sessions
 - `lib/store.mjs` (local file) and `lib/store.redis.mjs` (production): same functions
 - `lib/*Views.mjs`, `lib/appShell.mjs` the pages; `lib/landingPage.mjs` the home page
+- `lib/i18n.mjs`, `lib/words.mjs` the reader's language, and the Telugu and Hindi words
 - `api/` the two Vercel functions; `server.mjs` the local server

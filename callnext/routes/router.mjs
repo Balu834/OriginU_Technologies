@@ -21,7 +21,9 @@ import {
 import { handleEnquiryGet, handleEnquiryPost, handleFormLinkGet, handleFormLinkPost } from "./enquiry.mjs";
 import { handleTeamGet, handleTeamInvite, handleTeamRemove, handleJoinGet, handleJoinPost } from "./team.mjs";
 import { handleAlertsGet, handleAlertsOn, handleAlertsOff, handleAlertsTest, handleServiceWorker, handleManifest } from "./alerts.mjs";
+import { handleLang } from "./lang.mjs";
 import { handleWebhook } from "./webhook.mjs";
+import { readerOf, asReader } from "../lib/i18n.mjs";
 
 export const WEBHOOK_PATH = "/webhook";
 
@@ -83,6 +85,7 @@ const ROUTES = [
   ["GET", "/pipeline", handlePipeline],
   ["GET", "/followups", handleFollowUps],
   ["GET", "/reports", handleReports],
+  ["POST", "/lang", handleLang],
 
   ["POST", WEBHOOK_PATH, handleWebhook],
 ];
@@ -107,5 +110,6 @@ export async function dispatch(ctx, deps) {
   if (ctx.method === "POST" && ctx.pathname !== WEBHOOK_PATH && fromAnotherSite(ctx)) {
     return { status: 403, body: { error: "forbidden" } };
   }
-  return route[2](ctx, deps);
+  // The page is written in the language this reader picked (lib/i18n.mjs).
+  return asReader(readerOf(ctx), () => route[2](ctx, deps));
 }

@@ -6,6 +6,7 @@
 import { escapeHtml as e } from "./html.mjs";
 import { appPage, brandHtml } from "./appShell.mjs";
 import { crmPage, flash } from "./leadViews.mjs";
+import { t, wordsIn } from "./i18n.mjs";
 
 /** The languages the public form can be shown in. */
 export const FORM_LANGS = { en: "English", te: "తెలుగు", hi: "हिन्दी" };
@@ -142,50 +143,54 @@ export const OWNER_STYLES = `
   .howto b { color:var(--ink); }
 `;
 
-/** The owner's page: switch the form on, copy its link, or switch it off. */
+const BOLD = { b: "<b>", endb: "</b>" };
+
+/** The owner's page: switch the form on, copy its link, or switch it off. Its words follow the reader; the line it shares follows the form. */
 export function formLinkPage({ workspace, link, message = "", helpUrl = "", owner = true }) {
   const on = Boolean(workspace.enquiryForm);
-  const share = `https://wa.me/?text=${encodeURIComponent(`Send your enquiry to ${workspace.name} here: ${link}`)}`;
+  const formLang = Object.hasOwn(FORM_LANGS, workspace.enquiryLang ?? "") ? workspace.enquiryLang : "en";
+  const share = `https://wa.me/?text=${encodeURIComponent(wordsIn(formLang, "Send your enquiry to {business} here: {link}", { business: workspace.name, link }))}`;
+  const ownerName = e(workspace.ownerName);
   return crmPage({
-    workspace, active: "leads", title: "Enquiry form", helpUrl, styles: OWNER_STYLES,
-    head: `<a class="back" href="/leads">← All leads</a><h1 style="margin-top:14px">Enquiry form</h1>
-      <p class="lede">A link you can share. Everyone who fills it in becomes a new lead here, by itself.</p>
+    workspace, active: "leads", title: t("Enquiry form"), helpUrl, styles: OWNER_STYLES,
+    head: `<a class="back" href="/leads">← ${t("All leads")}</a><h1 style="margin-top:14px">${t("Enquiry form")}</h1>
+      <p class="lede">${t("A link you can share. Everyone who fills it in becomes a new lead here, by itself.")}</p>
       ${flash(message)}`,
     body: on ? `<section class="card panel">
-      <div class="panel-head"><h2>Your form link</h2></div>
-      <p class="sub">Anyone with this link can send you their name, number and what they need.</p>
-      <p class="sub">To hear about a new enquiry on your phone, <a href="/alerts">switch on alerts</a>.</p>
+      <div class="panel-head"><h2>${t("Your form link")}</h2></div>
+      <p class="sub">${t("Anyone with this link can send you their name, number and what they need.")}</p>
+      <p class="sub">${t("To hear about a new enquiry on your phone, {a}switch on alerts{enda}.", { a: `<a href="/alerts">`, enda: "</a>" })}</p>
       <div class="linkrow">
-        <input id="form-link" readonly value="${e(link)}" aria-label="Your form link" onfocus="this.select()">
-        <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">Copy link</button>
-        <a class="btn btn-line btn-sm" href="${e(link)}" target="_blank" rel="noopener">Open the form</a>
-        <a class="btn btn-line btn-sm" href="${e(share)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <input id="form-link" readonly value="${e(link)}" aria-label="${t("Your form link")}" onfocus="this.select()">
+        <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">${t("Copy link")}</button>
+        <a class="btn btn-line btn-sm" href="${e(link)}" target="_blank" rel="noopener">${t("Open the form")}</a>
+        <a class="btn btn-line btn-sm" href="${e(share)}" target="_blank" rel="noopener">${t("Share on WhatsApp")}</a>
       </div>
       <ol class="howto">
-        <li><b>Share it</b> in your Instagram bio, WhatsApp status, Google profile or website.</li>
-        <li><b>A person fills it in.</b> They show under New leads in Follow-ups, with the day they asked.</li>
-        <li><b>You contact them.</b> If the same number asks again, the same lead gets a follow-up for that day.</li>
+        <li>${t("{b}Share it{endb} in your Instagram bio, WhatsApp status, Google profile or website.", BOLD)}</li>
+        <li>${t("{b}A person fills it in.{endb} They show under New leads in Follow-ups, with the day they asked.", BOLD)}</li>
+        <li>${t("{b}You contact them.{endb} If the same number asks again, the same lead gets a follow-up for that day.", BOLD)}</li>
       </ol>
     </section>
     ${owner ? `<section class="card panel">
-      <div class="panel-head"><h2>Language of the form</h2></div>
-      <p class="sub">The form opens in this language. A person can also change it on the form.</p>
+      <div class="panel-head"><h2>${t("Language of the form")}</h2></div>
+      <p class="sub">${t("The form opens in this language. A person can also change it on the form.")}</p>
       <form method="post" action="/leads/form" class="linkrow">
-        <select name="lang" aria-label="Language of the form">${Object.entries(FORM_LANGS).map(([key, label]) =>
-          `<option value="${key}"${key === (workspace.enquiryLang ?? "en") ? " selected" : ""}>${label}</option>`).join("")}</select>
-        <button class="btn btn-line btn-sm" type="submit">Save language</button></form>
+        <select name="lang" aria-label="${t("Language of the form")}">${Object.entries(FORM_LANGS).map(([key, label]) =>
+          `<option value="${key}"${key === formLang ? " selected" : ""}>${label}</option>`).join("")}</select>
+        <button class="btn btn-line btn-sm" type="submit">${t("Save language")}</button></form>
     </section>
     <section class="card panel">
-      <div class="panel-head"><h2>Switch it off</h2></div>
-      <p class="sub">The link then shows nothing and takes no enquiries. Your leads stay. You can switch it on again with the same link.</p>
+      <div class="panel-head"><h2>${t("Switch it off")}</h2></div>
+      <p class="sub">${t("The link then shows nothing and takes no enquiries. Your leads stay. You can switch it on again with the same link.")}</p>
       <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="no">
-        <button class="btn btn-line btn-sm" type="submit">Switch the form off</button></form>
-    </section>` : `<p class="hintbar">Only the owner, ${e(workspace.ownerName)}, can switch the form off or change its language.</p>`}` : `<section class="card panel">
-      <div class="panel-head"><h2>${owner ? "Your form is off" : "The form is off"}</h2></div>
-      ${owner ? `<p class="sub">Switch it on to get a link. People who open the link see your business name and three boxes: name, phone number, what they need.</p>
+        <button class="btn btn-line btn-sm" type="submit">${t("Switch the form off")}</button></form>
+    </section>` : `<p class="hintbar">${t("Only the owner, {owner}, can switch the form off or change its language.", { owner: ownerName })}</p>`}` : `<section class="card panel">
+      <div class="panel-head"><h2>${owner ? t("Your form is off") : t("The form is off")}</h2></div>
+      ${owner ? `<p class="sub">${t("Switch it on to get a link. People who open the link see your business name and three boxes: name, phone number, what they need.")}</p>
       <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="yes">
-        <button class="btn btn-primary" type="submit">Switch my form on</button></form>`
-    : `<p class="sub">Only the owner, ${e(workspace.ownerName)}, can switch it on.</p>`}
+        <button class="btn btn-primary" type="submit">${t("Switch my form on")}</button></form>`
+    : `<p class="sub">${t("Only the owner, {owner}, can switch it on.", { owner: ownerName })}</p>`}
     </section>`,
   });
 }

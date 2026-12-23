@@ -9,6 +9,7 @@
 import { escapeHtml } from "./html.mjs";
 import { FONT_LINKS } from "./design.mjs";
 import { ICON, ICON_SVG, VOICE_NAME } from "./landingPage.mjs";
+import { wordsIn } from "./i18n.mjs";
 
 export const APP_STYLES = `
   :root {
@@ -100,6 +101,10 @@ export const APP_STYLES = `
   .tag { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700;
          letter-spacing:.04em; text-transform:uppercase; background:var(--accent-soft); color:var(--accent); }
 
+  /* Telugu and Hindi letters join up, so no spacing between them, and taller lines for the marks above and below. */
+  :lang(te), :lang(hi) { letter-spacing:0 !important; }
+  :lang(te) :is(h1,h2,h3), :lang(hi) :is(h1,h2,h3) { line-height:1.35; }
+
   @media (prefers-reduced-motion: reduce) {
     *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   }
@@ -132,7 +137,7 @@ if(!reduce){
 document.querySelectorAll('[data-copy]').forEach(function(b){
   b.addEventListener('click',function(){
     if(!navigator.clipboard)return;
-    navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){var was=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=was;},1600);});
+    navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){var was=b.textContent;b.textContent=document.documentElement.getAttribute('data-copied')||'Copied';setTimeout(function(){b.textContent=was;},1600);});
   });
 });
 })();`;
@@ -140,10 +145,10 @@ document.querySelectorAll('[data-copy]').forEach(function(b){
 export const brandHtml = (href = "/") =>
   `<a class="brand" href="${href}">${ICON_SVG}<span>${VOICE_NAME}</span></a>`;
 
-/** A whole page. `styles` and `script` are the page's own additions. */
-export function appPage({ title, body, styles = "", script = "", bodyClass = "" }) {
+/** A whole page. `styles` and `script` are the page's own additions. `lang` is the language its words are written in. */
+export function appPage({ title, body, styles = "", script = "", bodyClass = "", lang = "en" }) {
   return `<!doctype html>
-<html lang="en"><head>
+<html lang="${lang}"${lang === "en" ? "" : ` data-copied="${escapeHtml(wordsIn(lang, "Copied"))}"`}><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">

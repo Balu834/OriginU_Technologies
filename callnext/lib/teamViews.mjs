@@ -9,6 +9,7 @@ import { crmPage, flash } from "./leadViews.mjs";
 import { OWNER_STYLES } from "./enquiryViews.mjs";
 import { formatDay, dayKey } from "./leads.mjs";
 import { MAX_STAFF } from "./accounts.mjs";
+import { t } from "./i18n.mjs";
 
 const TEAM_STYLES = `${OWNER_STYLES}
   .people { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:10px; }
@@ -18,71 +19,71 @@ const TEAM_STYLES = `${OWNER_STYLES}
   .people .danger { margin-top:8px; }
 `;
 
-const STAFF_CAN = "Staff see and work on all your leads, calls and follow-ups, and can add and import leads.";
-const OWNER_ONLY = "export the leads, delete a lead, change the enquiry form, and add or remove people";
+const BOLD = { b: "<b>", endb: "</b>" };
 
 /** The owner's page: who is in, the invite link, and what staff can do. */
 export function teamPage({ workspace, user, link = "", invite = null, message = "", helpUrl = "" }) {
   const members = workspace.members ?? [];
   const today = dayKey(workspace.timezone);
   const day = (iso) => formatDay(dayKey(workspace.timezone, Date.parse(iso)), today);
-  const share = `https://wa.me/?text=${encodeURIComponent(`Join ${workspace.name} on CallNext. Open this link and create your own login: ${link}`)}`;
+  const business = e(workspace.name);
+  const share = `https://wa.me/?text=${encodeURIComponent(t("Join {business} on CallNext. Open this link and create your own login: {link}", { business: workspace.name, link }))}`;
   const adding = members.length >= MAX_STAFF
-    ? `<p class="sub">You have ${MAX_STAFF} staff logins, the most one business has. Remove one to add another.</p>`
-    : invite ? `<p class="sub">Send this link to one person. It works once, and stops working after ${e(day(invite.expiresAt))}.</p>
+    ? `<p class="sub">${t("You have {n} staff logins, the most one business has. Remove one to add another.", { n: MAX_STAFF })}</p>`
+    : invite ? `<p class="sub">${t("Send this link to one person. It works once, and stops working after {day}.", { day: e(day(invite.expiresAt)) })}</p>
       <div class="linkrow">
-        <input id="invite-link" readonly value="${e(link)}" aria-label="Invite link" onfocus="this.select()">
-        <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">Copy link</button>
-        <a class="btn btn-line btn-sm" href="${e(share)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <input id="invite-link" readonly value="${e(link)}" aria-label="${t("Invite link")}" onfocus="this.select()">
+        <button class="btn btn-primary btn-sm" type="button" data-copy="${e(link)}">${t("Copy link")}</button>
+        <a class="btn btn-line btn-sm" href="${e(share)}" target="_blank" rel="noopener">${t("Share on WhatsApp")}</a>
       </div>
       <ol class="howto">
-        <li><b>They open the link</b> on their own phone or computer.</li>
-        <li><b>They create their own login</b>, with Google or with an email and a password.</li>
-        <li><b>They type their name and join.</b> They show in the list above.</li>
+        <li>${t("{b}They open the link{endb} on their own phone or computer.", BOLD)}</li>
+        <li>${t("{b}They create their own login{endb}, with Google or with an email and a password.", BOLD)}</li>
+        <li>${t("{b}They type their name and join.{endb} They show in the list above.", BOLD)}</li>
       </ol>
       <form method="post" action="/team/invite" style="margin-top:16px"><input type="hidden" name="do" value="cancel">
-        <button class="btn btn-line btn-sm" type="submit">Cancel this link</button></form>`
-      : `<p class="sub">Make a link and send it to one person. They create their own login and join ${e(workspace.name)}. Never share your own password.</p>
+        <button class="btn btn-line btn-sm" type="submit">${t("Cancel this link")}</button></form>`
+      : `<p class="sub">${t("Make a link and send it to one person. They create their own login and join {business}. Never share your own password.", { business })}</p>
       <form method="post" action="/team/invite" style="margin-top:14px"><input type="hidden" name="do" value="make">
-        <button class="btn btn-primary" type="submit">Make an invite link</button></form>`;
+        <button class="btn btn-primary" type="submit">${t("Make an invite link")}</button></form>`;
   return crmPage({
-    workspace, active: "", title: "Team", helpUrl, styles: TEAM_STYLES,
-    head: `<a class="back" href="/dashboard">← Calls</a><h1 style="margin-top:14px">Team</h1>
-      <p class="lede">The people who can log in to ${e(workspace.name)}.</p>
+    workspace, active: "", title: t("Team"), helpUrl, styles: TEAM_STYLES,
+    head: `<a class="back" href="/dashboard">← ${t("Calls")}</a><h1 style="margin-top:14px">${t("Team")}</h1>
+      <p class="lede">${t("The people who can log in to {business}.", { business })}</p>
       ${flash(message)}`,
     body: `<section class="card panel">
-      <div class="panel-head"><h2>People</h2></div>
+      <div class="panel-head"><h2>${t("People")}</h2></div>
       <ul class="people">
-        <li><b>${e(workspace.ownerName)}</b><span>${e(user.email)}</span><span>Owner (you)</span></li>
-        ${members.map((m) => `<li><b>${e(m.name)}</b><span>${e(m.email)}</span><span>Staff · joined ${e(day(m.joinedAt))}</span>
-          <details class="danger"><summary>Remove ${e(m.name)}</summary>
-            <p>They will no longer see ${e(workspace.name)}'s leads and calls. The notes they wrote stay.</p>
+        <li><b>${e(workspace.ownerName)}</b><span>${e(user.email)}</span><span>${t("Owner (you)")}</span></li>
+        ${members.map((m) => `<li><b>${e(m.name)}</b><span>${e(m.email)}</span><span>${t("Staff · joined {day}", { day: e(day(m.joinedAt)) })}</span>
+          <details class="danger"><summary>${t("Remove {name}", { name: e(m.name) })}</summary>
+            <p>${t("They will no longer see {business}'s leads and calls. The notes they wrote stay.", { business })}</p>
             <form method="post" action="/team/remove"><input type="hidden" name="user" value="${e(m.userId)}">
-              <button class="btn btn-line btn-sm" type="submit">Yes, remove ${e(m.name)}</button></form>
+              <button class="btn btn-line btn-sm" type="submit">${t("Yes, remove {name}", { name: e(m.name) })}</button></form>
           </details></li>`).join("")}
       </ul>
     </section>
     <section class="card panel">
-      <div class="panel-head"><h2>Add a staff login</h2></div>
+      <div class="panel-head"><h2>${t("Add a staff login")}</h2></div>
       ${adding}
     </section>
     <section class="card panel">
-      <div class="panel-head"><h2>What staff can do</h2></div>
-      <p class="sub">${STAFF_CAN} Only you can ${OWNER_ONLY}.</p>
+      <div class="panel-head"><h2>${t("What staff can do")}</h2></div>
+      <p class="sub">${t("Staff see and work on all your leads, calls and follow-ups, and can add and import leads. Only you can export the leads, delete a lead, change the enquiry form, and add or remove people.")}</p>
     </section>`,
   });
 }
 
 /** What a staff member sees on the Team page. */
 export function staffPage({ workspace, user, helpUrl = "" }) {
+  const business = e(workspace.name);
   return crmPage({
-    workspace, active: "", title: "Team", helpUrl, styles: TEAM_STYLES,
-    head: `<a class="back" href="/dashboard">← Calls</a><h1 style="margin-top:14px">Team</h1>
-      <p class="lede">You are staff at ${e(workspace.name)}, logged in as ${e(user.email)}.</p>`,
+    workspace, active: "", title: t("Team"), helpUrl, styles: TEAM_STYLES,
+    head: `<a class="back" href="/dashboard">← ${t("Calls")}</a><h1 style="margin-top:14px">${t("Team")}</h1>
+      <p class="lede">${t("You are staff at {business}, logged in as {email}.", { business, email: e(user.email) })}</p>`,
     body: `<section class="card panel">
-      <div class="panel-head"><h2>What you can do</h2></div>
-      <p class="sub">You see and work on all of ${e(workspace.name)}'s leads, calls and follow-ups, and you can add and import leads.
-        Only the owner, ${e(workspace.ownerName)}, can ${OWNER_ONLY}.</p>
+      <div class="panel-head"><h2>${t("What you can do")}</h2></div>
+      <p class="sub">${t("You see and work on all of {business}'s leads, calls and follow-ups, and you can add and import leads. Only the owner, {owner}, can export the leads, delete a lead, change the enquiry form, and add or remove people.", { business, owner: e(workspace.ownerName) })}</p>
     </section>`,
   });
 }

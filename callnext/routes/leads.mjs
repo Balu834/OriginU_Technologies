@@ -15,6 +15,7 @@ import { formatPhone, summarise } from "../lib/calls.mjs";
 import { leadsPage, leadFormPage, leadPage, leadNotFoundPage } from "../lib/leadViews.mjs";
 import { pipelinePage, followUpsPage, importPage, reportsPage } from "../lib/crmViews.mjs";
 import { isOwner } from "../lib/accounts.mjs";
+import { t } from "../lib/i18n.mjs";
 import { redirect, formOf } from "./auth.mjs";
 import { signedIn, HELP_URL } from "./dashboard.mjs";
 
@@ -209,13 +210,13 @@ export async function handleImportPost(ctx, deps) {
   const page = (more) => importPage({ workspace, text, source, read, helpUrl: HELP_URL, ...more });
 
   if (!read.rows.length) {
-    return { status: 400, html: page({ step: "start", error: read.total ? "We could not find a phone number in any row. Check that one column holds the phone numbers." : "Paste your list, or choose a file, first." }) };
+    return { status: 400, html: page({ step: "start", error: read.total ? t("We could not find a phone number in any row. Check that one column holds the phone numbers.") : t("Paste your list, or choose a file, first.") }) };
   }
   const taken = new Set((await deps.leads.list(workspace.id)).map((l) => l.phone));
   const already = read.rows.filter((r) => taken.has(r.phone)).length;
   if (form.get("step") !== "add") return { status: 200, html: page({ step: "check", already }) };
   if (form.get("own") !== "yes") {
-    return { status: 400, html: page({ step: "check", already, error: "Tick the box to confirm these are your own leads." }) };
+    return { status: 400, html: page({ step: "check", already, error: t("Tick the box to confirm these are your own leads.") }) };
   }
   const result = await deps.leads.importRows(workspace.id, read.rows, { source });
   return { status: 200, html: page({ step: "done", result }) };

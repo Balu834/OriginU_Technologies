@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import { toE164 } from "./phone.mjs";
 import { createStore } from "./store.mjs";
 import { outcomeOf, summaryOf, asksNotToBeCalled, formatPhone, OUTCOMES } from "./calls.mjs";
+import { t, dayWords } from "./i18n.mjs";
 
 /** The steps a lead moves through. `open` ones are still being worked on. */
 export const STAGES = [
@@ -72,23 +73,23 @@ export function formatRupees(amount) {
   return n > 0 ? `₹${new Intl.NumberFormat("en-IN").format(n)}` : "";
 }
 
-/** "Today", "Tomorrow", "Yesterday" or "24 Dec". */
+/** "Today", "Tomorrow", "Yesterday" or "24 Dec", in the reader's language. For showing, never for saving. */
 export function formatDay(day, today) {
   if (!day) return "";
-  if (day === today) return "Today";
-  if (day === addDays(today, 1)) return "Tomorrow";
-  if (day === addDays(today, -1)) return "Yesterday";
-  return plainDay(day, today);
+  if (day === today) return t("Today");
+  if (day === addDays(today, 1)) return t("Tomorrow");
+  if (day === addDays(today, -1)) return t("Yesterday");
+  return dayWords(day, plainDay(day, today), day.slice(0, 4) !== String(today).slice(0, 4));
 }
 
-/** "24 Dec", with the year only when it is not this year. Never "Today": for words that are read again later. */
+/** "24 Dec", with the year only when it is not this year. Never "Today", and always English: for words that are saved and read again later. */
 function plainDay(day, today) {
   const sameYear = day.slice(0, 4) === String(today).slice(0, 4);
   return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(new Date(`${day}T00:00:00Z`));
 }
 
 /** What to call a lead on a page: their name, else their number. */
-export const leadName = (lead) => lead?.name || (lead?.phone ? formatPhone(lead.phone) : "No name");
+export const leadName = (lead) => lead?.name || (lead?.phone ? formatPhone(lead.phone) : t("No name"));
 
 /** Up to ten short labels from "vip, braces ,  " or a list. */
 export function cleanTags(value) {
@@ -98,19 +99,19 @@ export function cleanTags(value) {
 
 /**
  * Reads what a person typed (or a file row held) into a lead's fields.
- * Returns { fields } or { error } with a sentence to show.
+ * Returns { fields } or { error } with a sentence to show, in the reader's language.
  */
 export function leadFields(input) {
   const get = (key) => (typeof input?.get === "function" ? input.get(key) : input?.[key]);
   const name = clean(get("name"), 120);
   const rawPhone = clean(get("phone"), 40);
   const phone = rawPhone ? toE164(rawPhone) : "";
-  if (rawPhone && !phone) return { error: "That phone number doesn't look right. Use the full number, for example 98765 43210." };
-  if (!name && !phone) return { error: "Enter a name or a phone number." };
+  if (rawPhone && !phone) return { error: t("That phone number doesn't look right. Use the full number, for example 98765 43210.") };
+  if (!name && !phone) return { error: t("Enter a name or a phone number.") };
   const email = clean(get("email"), 254).toLowerCase();
-  if (email && !EMAIL.test(email)) return { error: "That email address doesn't look right." };
+  if (email && !EMAIL.test(email)) return { error: t("That email address doesn't look right.") };
   const rawValue = String(get("value") ?? "").replace(/[₹,\s]|rs\.?|inr|\/-/gi, "");
-  if (rawValue && !/^\d{1,10}(\.\d+)?$/.test(rawValue)) return { error: "Enter the value as a number of rupees, for example 15000." };
+  if (rawValue && !/^\d{1,10}(\.\d+)?$/.test(rawValue)) return { error: t("Enter the value as a number of rupees, for example 15000.") };
   return {
     fields: {
       name, phone: phone || "", email,
@@ -184,7 +185,7 @@ export function createLeadService(store) {
       // Someone typed in by hand has usually just asked, so today is the starting point.
       if (!fields.enquiredOn && via !== "import") fields.enquiredOn = dayKey(timezone, Date.parse(now) || Date.now());
       if ((await store.listLeads(workspaceId)).length >= MAX_LEADS) {
-        return { error: `You have reached ${MAX_LEADS} leads, the most one account holds. Delete old leads to add new ones.` };
+        return { error: t("You have reached {n} leads, the most one account holds. Delete old leads to add new ones.", { n: MAX_LEADS }) };
       }
       const lead = newLead(fields, { via, now });
       if (lead.phone && !(await store.claimLeadPhone(workspaceId, lead.phone, lead.id))) {
