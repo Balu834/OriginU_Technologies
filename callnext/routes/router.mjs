@@ -3,7 +3,8 @@
  *
  * POST /webhook is here for the local server and the tests. On Vercel it
  * has its own function (api/webhook.js), because it is called by an outside
- * system and should not share a failure with the pages.
+ * system and should not share a failure with the pages. /meta/webhook has
+ * its own too (api/meta-webhook.js), for the same reason.
  */
 import {
   handleHome, handleSearchPage, SEARCH_PAGE_PATHS, handlePrivacy, handleTerms, handleChat, handleRobots, handleSitemap, handleHealth,
@@ -23,6 +24,8 @@ import { handleTeamGet, handleTeamInvite, handleTeamRemove, handleJoinGet, handl
 import { handleAlertsGet, handleAlertsOn, handleAlertsOff, handleAlertsTest, handleServiceWorker, handleManifest } from "./alerts.mjs";
 import { handleLang } from "./lang.mjs";
 import { handleWebhook } from "./webhook.mjs";
+import { handleMetaPage, handleMetaPost, handleMetaConnect, handleMetaCallback, handleMetaVerify, handleMetaWebhook } from "./meta.mjs";
+import { META_WEBHOOK_PATH } from "../lib/meta.mjs";
 import { readerOf, asReader } from "../lib/i18n.mjs";
 
 export const WEBHOOK_PATH = "/webhook";
@@ -62,6 +65,10 @@ const ROUTES = [
   ["GET", "/leads/export.csv", handleExport],
   ["GET", "/leads/form", handleFormLinkGet],
   ["POST", "/leads/form", handleFormLinkPost],
+  ["GET", "/leads/meta", handleMetaPage],
+  ["POST", "/leads/meta", handleMetaPost],
+  ["GET", "/meta/connect", handleMetaConnect],
+  ["GET", "/meta/callback", handleMetaCallback],
   ["GET", "/alerts", handleAlertsGet],
   ["POST", "/alerts/on", handleAlertsOn],
   ["POST", "/alerts/off", handleAlertsOff],
@@ -88,6 +95,8 @@ const ROUTES = [
   ["POST", "/lang", handleLang],
 
   ["POST", WEBHOOK_PATH, handleWebhook],
+  ["GET", META_WEBHOOK_PATH, handleMetaVerify],
+  ["POST", META_WEBHOOK_PATH, handleMetaWebhook],
 ];
 
 /** True when a browser says the form was sent from another site. */
@@ -105,9 +114,9 @@ function fromAnotherSite(ctx) {
 export async function dispatch(ctx, deps) {
   const route = ROUTES.find(([method, path]) => method === ctx.method && path === ctx.pathname);
   if (!route) return null;
-  // Our forms are only ever sent from our own pages. The webhook is not a
-  // form and proves itself with a signature instead.
-  if (ctx.method === "POST" && ctx.pathname !== WEBHOOK_PATH && fromAnotherSite(ctx)) {
+  // Our forms are only ever sent from our own pages. The webhooks are not
+  // forms and prove themselves with a signature instead.
+  if (ctx.method === "POST" && ![WEBHOOK_PATH, META_WEBHOOK_PATH].includes(ctx.pathname) && fromAnotherSite(ctx)) {
     return { status: 403, body: { error: "forbidden" } };
   }
   // The page is written in the language this reader picked (lib/i18n.mjs).

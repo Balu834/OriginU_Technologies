@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeApp, incomingCall, cookieOf, GOOD_PASSWORD } from "./helpers.mjs";
+import { makeApp, incomingCall, cookieOf, GOOD_PASSWORD, META } from "./helpers.mjs";
 import { WORDS } from "../lib/words.mjs";
 import { watch } from "../lib/i18n.mjs";
 
@@ -77,6 +77,9 @@ async function busyClinic(app) {
   await post("/leads/form", { on: "yes" });
   for (let i = 0; i < 2; i += 1) await app.post("/enquiry", { b: workspace.id, name: "కిరణ్", phone: "98765 33333", need: "క్లీనింగ్" });
   await app.post("/enquiry", { b: workspace.id, name: "లత", phone: "98765 44444" });
+  // Two people from Facebook lead ads (lib/meta.mjs); the first filled in a form twice.
+  for (let i = 0; i < 2; i += 1) await app.deps.leads.enquire(workspace.id, { name: "మీనా", phone: "98765 55500", need: "బ్రేసెస్" }, { meta: true, source: "Facebook ad: దీపావళి" });
+  await app.deps.leads.enquire(workspace.id, { name: "గోపి", phone: "98765 55501" }, { meta: true, source: "Meta lead form" });
 
   await app.deliver(teluguCall(workspace.id, 1));
   await app.deliver(teluguCall(workspace.id, 2, { final_agent_variables: { interest_level: "call back later", do_not_call: "no" } }));
@@ -90,19 +93,23 @@ async function busyClinic(app) {
 
   const calls = await app.store.listCalls(workspace.id, 50);
   const byPhone = async (phone) => (await app.deps.leads.list(workspace.id)).find((lead) => lead.phone === phone)?.id;
-  return { ...owner, ravi, sita, kiran: await byPhone("+919876533333"), caller: await byPhone("+919876500101"), calls, hide: [workspace.id, "owner@example.test", "Test Owner"] };
+  return {
+    ...owner, ravi, sita, kiran: await byPhone("+919876533333"), caller: await byPhone("+919876500101"),
+    meena: await byPhone("+919876555500"), gopi: await byPhone("+919876555501"), calls, hide: [workspace.id, "owner@example.test", "Test Owner"],
+  };
 }
 
-const FLASH = ["added", "saved", "moved", "noted", "followup", "done", "deleted", "problem", "formon", "formoff", "formlang", "invited", "uninvited", "removed", "teamfull", "owneronly"];
+const FLASH = ["added", "saved", "moved", "noted", "followup", "done", "deleted", "problem", "formon", "formoff", "formlang", "invited", "uninvited", "removed", "teamfull", "owneronly",
+  "metaon", "metaoff", "metacancel", "metaexpired", "metafailed", "metanopages", "metarefused", "metataken"];
 const SAMPLE_ROWS = "Name\tPhone\nగీత\t9876555555\nరాము\t98765 11111\nపేరు లేదు\t12\nమళ్లీ\t9876555555";
 
 /** Every signed-in screen and state of it, as [path, query] or [path, form] pairs. */
 function screensOf(clinic) {
   const gets = [
-    ["/dashboard"], ["/leads"], ["/leads/new"], ["/pipeline"], ["/followups"], ["/reports"], ["/leads/import"], ["/leads/form"], ["/team"], ["/alerts"],
+    ["/dashboard"], ["/leads"], ["/leads/new"], ["/pipeline"], ["/followups"], ["/reports"], ["/leads/import"], ["/leads/form"], ["/leads/meta"], ["/team"], ["/alerts"],
     ["/leads", { q: "ఎవరూ లేరు" }], ["/leads", { view: "dnc" }], ["/leads", { stage: "interested" }],
     ["/lead", { id: "nobody" }], ["/call", { id: "nothing" }],
-    ...[clinic.ravi, clinic.sita, clinic.kiran, clinic.caller].map((id) => ["/lead", { id }]),
+    ...[clinic.ravi, clinic.sita, clinic.kiran, clinic.caller, clinic.meena, clinic.gopi].map((id) => ["/lead", { id }]),
     ...clinic.calls.map((call) => ["/call", { id: call.id }]),
     ...FLASH.map((m) => ["/leads", { m }]),
   ];
@@ -132,7 +139,7 @@ test("every line the screens show has Telugu and Hindi words, with the same blan
 
 for (const [lang, own] of [["te", TELUGU], ["hi", HINDI]]) {
   test(`every signed-in screen reads in ${lang === "te" ? "Telugu" : "Hindi"}, with none of our English left on it`, async (t) => {
-    const app = makeApp();
+    const app = makeApp(META);
     const clinic = await busyClinic(app);
     const cookie = `${clinic.cookie}; cn_lang=${lang}`;
     watch.missing = new Set();
@@ -147,6 +154,19 @@ for (const [lang, own] of [["te", TELUGU], ["hi", HINDI]]) {
     const { gets, posts } = screensOf(clinic);
     for (const [to, query = {}] of gets) check(await app.get(to, { cookie, query }), `GET ${to} ${JSON.stringify(query)}`);
     for (const [to, form] of posts) check(await app.post(to, form, { cookie }), `POST ${to} ${JSON.stringify(form)}`);
+    // Leads from Facebook: back from Facebook, the Page to pick, the Page connected, and the Page Facebook stopped serving.
+    app.deps.fetchImpl = async (url) => ({ ok: true, status: 200, json: async () => (String(url).includes("/me/accounts")
+      ? { data: [{ id: "1010", name: "సిటీ డెంటల్", access_token: "made-up" }] } : { access_token: "made-up", success: true }) });
+    const toFacebook = await app.get("/meta/connect", { cookie });
+    check(await app.get("/meta/callback", {
+      cookie: `${toFacebook.headers["Set-Cookie"].split(";")[0]}; cn_lang=${lang}`,
+      query: { code: "made-up", state: new URL(toFacebook.headers.Location).searchParams.get("state") },
+    }), "the page that comes back from Facebook");
+    check(await app.get("/leads/meta", { cookie }), "the Page to pick");
+    await app.post("/leads/meta", { page: "1010" }, { cookie });
+    check(await app.get("/leads/meta", { cookie }), "a connected Page");
+    await app.store.saveMetaPage({ ...(await app.store.getMetaPage("1010")), problem: true });
+    check(await app.get("/leads/meta", { cookie }), "a Page Facebook stopped serving");
     // A new business sees made-up calls. Their words are the example's own, so only our lines are checked.
     const fresh = await app.owner("new@example.test", "కొత్త షాప్");
     for (const [to, query] of [["/dashboard", {}], ["/call", { id: "example-1" }], ["/leads", {}], ["/pipeline", {}], ["/followups", {}], ["/reports", {}], ["/leads/form", {}]]) {

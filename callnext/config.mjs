@@ -11,6 +11,8 @@
  *   RESEND_API_KEY / RESET_EMAIL_FROM     "Forgot password?" emails.
  *   SUPPORT_WHATSAPP_NUMBER               the "Ask for a demo" WhatsApp chat.
  *   GA_MEASUREMENT_ID                     visit counting on the public pages.
+ *   META_APP_ID / _SECRET / _VERIFY_TOKEN leads from Facebook and Instagram
+ *   META_LOGIN_CONFIG_ID, META_LEADS_FOR  lead ads arriving by themselves.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -52,6 +54,15 @@ export function loadConfig(env = process.env, dir = here) {
     SUPPORT_WHATSAPP_NUMBER: merged.SUPPORT_WHATSAPP_NUMBER ?? "",
     SUPPORT_EMAIL: merged.SUPPORT_EMAIL ?? "support@originutech.in",
     GA_MEASUREMENT_ID: merged.GA_MEASUREMENT_ID ?? "",
+    // The Meta app that reads leads from lead ads (lib/meta.mjs). The secret
+    // signs what Meta sends us; the verify token is a word we choose and type
+    // into Meta's webhook form. META_LEADS_FOR is "all", or business ids
+    // separated by commas: who is offered "Connect your Facebook Page".
+    META_APP_ID: merged.META_APP_ID ?? "",
+    META_APP_SECRET: merged.META_APP_SECRET ?? "",
+    META_VERIFY_TOKEN: merged.META_VERIFY_TOKEN ?? "",
+    META_LOGIN_CONFIG_ID: merged.META_LOGIN_CONFIG_ID ?? "",
+    META_LEADS_FOR: merged.META_LEADS_FOR ?? "",
     PORT: Number(merged.PORT ?? 3000),
     DATA_DIR: merged.DATA_DIR ?? path.join(dir, "data"),
   };

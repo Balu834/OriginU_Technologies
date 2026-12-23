@@ -13,7 +13,7 @@ import path from "node:path";
 
 const EMPTY = () => ({
   sessions: {}, rateLimits: {}, users: {}, userByEmail: {}, workspaces: {}, calls: {},
-  leads: {}, leadPhones: {}, leadLogs: {}, settings: {},
+  leads: {}, leadPhones: {}, leadLogs: {}, settings: {}, metaPages: {},
 });
 
 function readExpiring(bucket, key) {
@@ -176,6 +176,25 @@ export function createStore(filePath = null) {
     /** Many histories at once: { leadId: entries }. */
     async saveLeadLogs(workspaceId, logsById) {
       Object.assign((data.leadLogs[workspaceId] ??= {}), logsById);
+      persist();
+    },
+
+    /**
+     * A Facebook Page whose new leads come to one business (lib/meta.mjs).
+     * False when another business already has that Page.
+     */
+    async saveMetaPage(page) {
+      const held = data.metaPages[page.id];
+      if (held && held.workspaceId !== page.workspaceId) return false;
+      data.metaPages[page.id] = page;
+      persist();
+      return true;
+    },
+    async getMetaPage(id) {
+      return data.metaPages[id] ?? null;
+    },
+    async deleteMetaPage(id) {
+      delete data.metaPages[id];
       persist();
     },
   };

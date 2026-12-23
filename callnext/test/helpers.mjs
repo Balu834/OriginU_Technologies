@@ -6,6 +6,11 @@ import { createStore } from "../lib/store.mjs";
 import { COOKIE_NAME } from "../lib/auth.mjs";
 
 export const SECRET = "whsec_test_only";
+/** Made-up settings that switch on leads from Facebook and Instagram, for every business. */
+export const META = {
+  META_APP_ID: "1234567890", META_APP_SECRET: "meta-secret-test-only", META_VERIFY_TOKEN: "verify-word-test-only", META_LEADS_FOR: "all",
+  PUBLIC_BASE_URL: "https://callnext.test",
+};
 export const GOOD_PASSWORD = "a-long-test-password";
 
 export async function quietly(fn) {
@@ -36,6 +41,12 @@ export function makeApp(env = {}) {
       const timestamp = String(Math.floor(at / 1000));
       const sig = signature ?? `sha256=${crypto.createHmac("sha256", secret).update(`${timestamp}.`).update(body).digest("hex")}`;
       return request("POST", "/webhook", { body, headers: { "sarvam-timestamp": timestamp, "sarvam-signature": sig } });
+    },
+    /** Delivers "this Page has a new lead" the way Meta does: the raw body, signed with the app secret. */
+    metaDeliver(payload, { secret = META.META_APP_SECRET, signature } = {}) {
+      const body = typeof payload === "string" ? payload : JSON.stringify(payload);
+      const sig = signature ?? `sha256=${crypto.createHmac("sha256", secret).update(body).digest("hex")}`;
+      return request("POST", "/meta/webhook", { body, headers: { "x-hub-signature-256": sig } });
     },
     /** Signs up, fills in the business, and returns the login cookie and the business. */
     async owner(email, name = "City Dental Clinic") {
