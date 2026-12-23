@@ -1,13 +1,15 @@
 /**
  * Accounts and the business each one belongs to.
  *
- * A user signs in; a workspace is their business, and holds the calls. For
- * now a user has exactly one workspace and is its owner. The session carries
- * only the user id: the workspace is read from the stored account on every
- * request, so nothing a browser sends can choose whose calls are shown.
+ * A user signs in; a workspace is their business, and holds the calls. A
+ * user has exactly one workspace: their own, or one whose owner let them in
+ * as staff with an invite link. The session carries only the user id: the
+ * workspace is read from the stored account on every request, and the
+ * workspace's own record says who its people are, so nothing a browser sends
+ * can choose whose calls are shown.
  */
 import crypto from "node:crypto";
-import { hashPassword, verifyPassword, currentSession } from "./auth.mjs";
+import { hashPassword, verifyPassword, currentSession, parseCookies } from "./auth.mjs";
 import { toE164 } from "./phone.mjs";
 
 export function normaliseEmail(email) {
@@ -22,6 +24,42 @@ export function isValidEmail(email) {
 /** Long enough to be worth hashing; the real protection is scrypt plus the attempt limit. */
 export function isAcceptablePassword(password) {
   return typeof password === "string" && password.length >= 10 && password.length <= 200;
+}
+
+/** The most staff logins one business has. */
+export const MAX_STAFF = 10;
+const INVITE_DAYS = 7;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export const isOwner = ({ user, workspace } = {}) => Boolean(user && workspace) && workspace.ownerUserId === user.id;
+const belongsTo = (workspace, user) => workspace.ownerUserId === user.id || (workspace.members ?? []).some((m) => m.userId === user.id);
+
+/** The invite still open on a business, or null. */
+export const openInviteOf = (workspace, now = Date.now()) =>
+  (workspace?.invite?.token && Date.parse(workspace.invite.expiresAt) > now ? workspace.invite : null);
+
+/** The address of an invite link, without the site in front. `go` marks the second stop, inside the site. */
+export const invitePath = (workspaceId, token, go = false) =>
+  `/join?b=${encodeURIComponent(workspaceId)}&k=${encodeURIComponent(token)}${go ? "&go=1" : ""}`;
+
+/** Remembers an invite while its person logs in or creates their login. */
+export const JOIN_COOKIE = "cn_join";
+export const joinCookie = (value, maxAgeSeconds) => `${JOIN_COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`;
+
+async function findInvite(store, workspaceId, token, now = Date.now()) {
+  if (!UUID.test(String(workspaceId ?? "")) || typeof token !== "string" || !token) return null;
+  const workspace = await store.getWorkspace(workspaceId);
+  const invite = openInviteOf(workspace, now);
+  if (!invite) return null;
+  const mine = Buffer.from(invite.token);
+  const theirs = Buffer.from(token);
+  return mine.length === theirs.length && crypto.timingSafeEqual(mine, theirs) ? workspace : null;
+}
+
+/** Where a remembered invite sends somebody who is signed in and has no business yet; null when there is none. */
+export async function waitingInvite(ctx, store) {
+  const [workspaceId, token] = String(parseCookies(ctx.headers?.cookie)[JOIN_COOKIE] ?? "").split(".");
+  return (await findInvite(store, workspaceId, token)) ? invitePath(workspaceId, token, true) : null;
 }
 
 function newUser({ email, password, googleSub }) {
@@ -121,6 +159,57 @@ export function createAccountService(store) {
       await store.saveUser({ ...user, workspaceId: workspace.id, updatedAt: now });
       return { workspace };
     },
+
+    /**
+     * Makes the link that lets one person into the business as staff. It
+     * works once and for a week, and a new link replaces the one before it.
+     */
+    async makeInvite(workspace, now = Date.now()) {
+      if ((workspace.members ?? []).length >= MAX_STAFF) return { full: true };
+      const invite = {
+        token: crypto.randomBytes(24).toString("base64url"),
+        createdAt: new Date(now).toISOString(), expiresAt: new Date(now + INVITE_DAYS * 86400000).toISOString(),
+      };
+      await store.saveWorkspace({ ...workspace, invite });
+      return { invite };
+    },
+
+    cancelInvite: (workspace) => store.saveWorkspace({ ...workspace, invite: null }),
+
+    /**
+     * The business an invite link opens, or null. A wrong business, a wrong
+     * or used-up token and an old link all give the same null.
+     */
+    openInvite: (workspaceId, token, now) => findInvite(store, workspaceId, token, now),
+
+    /**
+     * Lets the signed-in person into the business their link is for, and
+     * uses the link up. Returns { workspace }, { gone: true } when the link
+     * no longer works, or { error, workspace } with a sentence to show.
+     */
+    async join(user, workspaceId, token, name) {
+      const workspace = await findInvite(store, workspaceId, token);
+      if (!workspace) return { gone: true };
+      const called = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (!called) return { error: "Enter your name.", workspace };
+      const now = new Date().toISOString();
+      const members = [
+        ...(workspace.members ?? []).filter((m) => m.userId !== user.id),
+        { userId: user.id, email: user.email, name: called, joinedAt: now },
+      ];
+      await store.saveWorkspace({ ...workspace, members, invite: null });
+      await store.saveUser({ ...user, workspaceId: workspace.id, name: called, updatedAt: now });
+      return { workspace: { ...workspace, members, invite: null } };
+    },
+
+    /** Takes a staff login out of the business. The person keeps their login, with no business in it. */
+    async removeMember(workspace, userId) {
+      if (!(workspace.members ?? []).some((m) => m.userId === userId)) return false;
+      await store.saveWorkspace({ ...workspace, members: workspace.members.filter((m) => m.userId !== userId) });
+      const user = await store.getUser(userId);
+      if (user?.workspaceId === workspace.id) await store.saveUser({ ...user, workspaceId: null, updatedAt: new Date().toISOString() });
+      return true;
+    },
   };
 }
 
@@ -135,5 +224,6 @@ export async function actorFor(ctx, store) {
   if (!user) return null;
   if (user.sessionsValidFrom && String(session.createdAt ?? "") < user.sessionsValidFrom) return null;
   const workspace = user.workspaceId ? await store.getWorkspace(user.workspaceId) : null;
-  return { user, workspace };
+  // The business's own record decides: somebody its owner removed is out at once.
+  return { user, workspace: workspace && belongsTo(workspace, user) ? workspace : null };
 }

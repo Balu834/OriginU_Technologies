@@ -7,6 +7,51 @@ import { escapeHtml as e } from "./html.mjs";
 import { appPage, brandHtml } from "./appShell.mjs";
 import { crmPage, flash } from "./leadViews.mjs";
 
+/** The languages the public form can be shown in. */
+export const FORM_LANGS = { en: "English", te: "తెలుగు", hi: "हिन्दी" };
+
+const WORDS = {
+  en: {
+    eyebrow: "Enquiry", title: "Send us your enquiry",
+    lede: "Leave your number and what you need. We will get back to you.",
+    name: "Your name", phone: "Phone number", example: "For example 98765 43210.", need: "What do you need?", send: "Send enquiry",
+    fine: (b) => `Your details go only to ${b}, to contact you about this enquiry.`,
+    thanks: "Thank you", got: (b) => `${b} has your enquiry and will get back to you.`,
+    many: "Too many enquiries were sent from here. Please try again later.",
+    full: (b) => `This form cannot take more enquiries right now. Please contact ${b} directly.`,
+    needPhone: "Enter your phone number, so they can reach you.",
+    badPhone: "That phone number doesn't look right. Use the full number, for example 98765 43210.",
+  },
+  te: {
+    eyebrow: "ఎంక్వైరీ", title: "మీ ఎంక్వైరీ పంపండి",
+    lede: "మీ ఫోన్ నంబర్, మీకు ఏం కావాలో రాయండి. మేము మిమ్మల్ని సంప్రదిస్తాము.",
+    name: "మీ పేరు", phone: "ఫోన్ నంబర్", example: "ఉదాహరణకు 98765 43210.", need: "మీకు ఏం కావాలి?", send: "ఎంక్వైరీ పంపండి",
+    fine: (b) => `మీ వివరాలు ${b} కు మాత్రమే వెళ్తాయి, ఈ ఎంక్వైరీ గురించి మిమ్మల్ని సంప్రదించడానికి.`,
+    thanks: "ధన్యవాదాలు", got: (b) => `మీ ఎంక్వైరీ ${b} కు అందింది. వారు మిమ్మల్ని సంప్రదిస్తారు.`,
+    many: "ఇక్కడి నుండి చాలా ఎంక్వైరీలు వచ్చాయి. దయచేసి కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    full: (b) => `ఈ ఫారం ప్రస్తుతం మరిన్ని ఎంక్వైరీలు తీసుకోలేదు. దయచేసి ${b} ను నేరుగా సంప్రదించండి.`,
+    needPhone: "మీ ఫోన్ నంబర్ రాయండి. అప్పుడే వారు మిమ్మల్ని సంప్రదించగలరు.",
+    badPhone: "ఈ ఫోన్ నంబర్ సరిగ్గా లేదు. పూర్తి నంబర్ రాయండి, ఉదాహరణకు 98765 43210.",
+  },
+  hi: {
+    eyebrow: "पूछताछ", title: "अपनी पूछताछ भेजें",
+    lede: "अपना फ़ोन नंबर और अपनी ज़रूरत लिखें। हम आपसे संपर्क करेंगे।",
+    name: "आपका नाम", phone: "फ़ोन नंबर", example: "जैसे 98765 43210।", need: "आपको क्या चाहिए?", send: "पूछताछ भेजें",
+    fine: (b) => `आपकी जानकारी केवल ${b} को जाती है, इस पूछताछ के बारे में आपसे संपर्क करने के लिए।`,
+    thanks: "धन्यवाद", got: (b) => `आपकी पूछताछ ${b} को मिल गई है। वे आपसे संपर्क करेंगे।`,
+    many: "यहाँ से बहुत सारी पूछताछ भेजी गई हैं। कृपया कुछ देर बाद फिर कोशिश करें।",
+    full: (b) => `यह फ़ॉर्म अभी और पूछताछ नहीं ले सकता। कृपया ${b} से सीधे संपर्क करें।`,
+    needPhone: "अपना फ़ोन नंबर लिखें, ताकि वे आपसे संपर्क कर सकें।",
+    badPhone: "यह फ़ोन नंबर सही नहीं लगता। पूरा नंबर लिखें, जैसे 98765 43210।",
+  },
+};
+
+/** The sentence for a problem (`many`, `full`, `needPhone`, `badPhone`) in the form's language. */
+export function enquiryProblem(lang, key, workspace) {
+  const words = WORDS[lang][key];
+  return typeof words === "function" ? words(workspace.name) : words;
+}
+
 const FORM_STYLES = `
   body { background:var(--bg); }
   .enq-top { padding:34px 22px 86px; text-align:center; }
@@ -15,6 +60,9 @@ const FORM_STYLES = `
   .enq-card { width:min(100% - 32px, 460px); margin:-58px auto 0; padding:26px 24px 24px; border-radius:20px; background:var(--card);
               border:1px solid var(--line); box-shadow:0 24px 60px -30px rgba(20,8,40,.45); position:relative; }
   .enq-card h2 { font-size:21px; }
+  .enq-lang { display:flex; gap:6px 18px; flex-wrap:wrap; justify-content:center; margin:-6px 0 18px; font-size:14.5px; }
+  .enq-lang a, .enq-lang b { padding:6px 2px; }
+  .enq-lang a { color:var(--accent); }
   .enq-card .lede { margin:8px 0 20px; color:var(--muted); }
   .enq-card .fine { margin-top:16px; font-size:13.5px; color:var(--muted); }
   .enq-card .trap { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
@@ -24,45 +72,52 @@ const FORM_STYLES = `
   .enq-done .tick { width:54px; height:54px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); }
 `;
 
-const shell = ({ title, name, card }) => appPage({
+const shell = ({ title, name, card, lang }) => appPage({
   title,
   styles: FORM_STYLES,
-  body: `<header class="enq-top night"><p class="eyebrow">Enquiry</p><h1>${e(name)}</h1></header>
-<main class="enq-card">${card}</main>
+  body: `<header class="enq-top night"><p class="eyebrow" lang="${lang}">${WORDS[lang].eyebrow}</p><h1>${e(name)}</h1></header>
+<main class="enq-card" lang="${lang}">${card}</main>
 <p class="enq-foot">Form by <a href="/">CallNext</a> · <a href="/privacy">Privacy</a></p>`,
 });
 
 /** The public form. `values` holds what the person typed when it comes back with an error. */
-export function enquiryPage({ workspace, values = {}, error = "" }) {
+export function enquiryPage({ workspace, values = {}, error = "", lang = "en" }) {
+  const w = WORDS[lang];
+  const pick = Object.entries(FORM_LANGS).map(([key, label]) => (key === lang
+    ? `<b lang="${key}" aria-current="true">${label}</b>`
+    : `<a lang="${key}" href="/enquiry?b=${e(workspace.id)}&amp;lang=${key}">${label}</a>`)).join("");
   return shell({
-    title: `Enquiry · ${workspace.name}`, name: workspace.name,
-    card: `<h2>Send us your enquiry</h2>
-  <p class="lede">Leave your number and what you need. We will get back to you.</p>
+    title: `${w.eyebrow} · ${workspace.name}`, name: workspace.name, lang,
+    card: `<nav class="enq-lang" aria-label="Language">${pick}</nav>
+  <h2>${w.title}</h2>
+  <p class="lede">${w.lede}</p>
   ${error ? `<p class="note note-error" role="alert">${e(error)}</p>` : ""}
   <form method="post" action="/enquiry">
     <input type="hidden" name="b" value="${e(workspace.id)}">
-    <div class="field"><label for="q-name">Your name</label>
+    <input type="hidden" name="lang" value="${lang}">
+    <div class="field"><label for="q-name">${w.name}</label>
       <input id="q-name" name="name" autocomplete="name" maxlength="80" value="${e(values.name ?? "")}"></div>
-    <div class="field"><label for="q-phone">Phone number</label>
+    <div class="field"><label for="q-phone">${w.phone}</label>
       <input id="q-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" value="${e(values.phone ?? "")}">
-      <span class="hint">For example 98765 43210.</span></div>
-    <div class="field"><label for="q-need">What do you need?</label>
+      <span class="hint">${w.example}</span></div>
+    <div class="field"><label for="q-need">${w.need}</label>
       <input id="q-need" name="need" maxlength="200" value="${e(values.need ?? "")}"></div>
     <div class="trap" aria-hidden="true"><label for="q-website">Leave this empty</label><input id="q-website" name="website" tabindex="-1" autocomplete="off"></div>
-    <button class="btn btn-primary btn-block" type="submit">Send enquiry</button>
+    <button class="btn btn-primary btn-block" type="submit">${w.send}</button>
   </form>
-  <p class="fine">Your details go only to ${e(workspace.name)}, to contact you about this enquiry.</p>`,
+  <p class="fine">${e(w.fine(workspace.name))}</p>`,
   });
 }
 
-export function enquiryThanksPage({ workspace, name = "" }) {
+export function enquiryThanksPage({ workspace, name = "", lang = "en" }) {
+  const w = WORDS[lang];
   const first = String(name).trim().split(/\s+/)[0];
   return shell({
-    title: `Thank you · ${workspace.name}`, name: workspace.name,
+    title: `${w.thanks} · ${workspace.name}`, name: workspace.name, lang,
     card: `<div class="enq-done">
     <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h2>Thank you${first ? `, ${e(first)}` : ""}</h2>
-    <p class="lede">${e(workspace.name)} has your enquiry and will get back to you.</p>
+    <h2>${w.thanks}${first ? `, ${e(first)}` : ""}</h2>
+    <p class="lede">${e(w.got(workspace.name))}</p>
   </div>`,
   });
 }
@@ -78,8 +133,9 @@ export function enquiryClosedPage() {
   });
 }
 
-const OWNER_STYLES = `
+export const OWNER_STYLES = `
   .linkrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .linkrow select { flex:0 1 220px; min-height:46px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; }
   .linkrow input { flex:1 1 260px; min-width:0; min-height:46px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:var(--wash); color:var(--ink); font:inherit; font-size:14.5px; }
   .howto { margin:18px 0 0; padding-left:22px; display:grid; gap:8px; color:var(--muted); }
   .howto li { display:list-item; }
@@ -87,7 +143,7 @@ const OWNER_STYLES = `
 `;
 
 /** The owner's page: switch the form on, copy its link, or switch it off. */
-export function formLinkPage({ workspace, link, message = "", helpUrl = "" }) {
+export function formLinkPage({ workspace, link, message = "", helpUrl = "", owner = true }) {
   const on = Boolean(workspace.enquiryForm);
   const share = `https://wa.me/?text=${encodeURIComponent(`Send your enquiry to ${workspace.name} here: ${link}`)}`;
   return crmPage({
@@ -110,16 +166,25 @@ export function formLinkPage({ workspace, link, message = "", helpUrl = "" }) {
         <li><b>You contact them.</b> If the same number asks again, the same lead gets a follow-up for that day.</li>
       </ol>
     </section>
+    ${owner ? `<section class="card panel">
+      <div class="panel-head"><h2>Language of the form</h2></div>
+      <p class="sub">The form opens in this language. A person can also change it on the form.</p>
+      <form method="post" action="/leads/form" class="linkrow">
+        <select name="lang" aria-label="Language of the form">${Object.entries(FORM_LANGS).map(([key, label]) =>
+          `<option value="${key}"${key === (workspace.enquiryLang ?? "en") ? " selected" : ""}>${label}</option>`).join("")}</select>
+        <button class="btn btn-line btn-sm" type="submit">Save language</button></form>
+    </section>
     <section class="card panel">
       <div class="panel-head"><h2>Switch it off</h2></div>
       <p class="sub">The link then shows nothing and takes no enquiries. Your leads stay. You can switch it on again with the same link.</p>
       <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="no">
         <button class="btn btn-line btn-sm" type="submit">Switch the form off</button></form>
-    </section>` : `<section class="card panel">
-      <div class="panel-head"><h2>Your form is off</h2></div>
-      <p class="sub">Switch it on to get a link. People who open the link see your business name and three boxes: name, phone number, what they need.</p>
+    </section>` : `<p class="hintbar">Only the owner, ${e(workspace.ownerName)}, can switch the form off or change its language.</p>`}` : `<section class="card panel">
+      <div class="panel-head"><h2>${owner ? "Your form is off" : "The form is off"}</h2></div>
+      ${owner ? `<p class="sub">Switch it on to get a link. People who open the link see your business name and three boxes: name, phone number, what they need.</p>
       <form method="post" action="/leads/form" style="margin-top:14px"><input type="hidden" name="on" value="yes">
-        <button class="btn btn-primary" type="submit">Switch my form on</button></form>
+        <button class="btn btn-primary" type="submit">Switch my form on</button></form>`
+    : `<p class="sub">Only the owner, ${e(workspace.ownerName)}, can switch it on.</p>`}
     </section>`,
   });
 }

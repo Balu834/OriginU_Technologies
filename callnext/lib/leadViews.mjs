@@ -145,9 +145,14 @@ const MESSAGES = {
   added: "Lead added.", saved: "Changes saved.", moved: "Stage changed.", noted: "Note added.", followup: "Follow-up set.",
   done: "Marked as done.", deleted: "Lead deleted.", problem: "That did not work. Check what you entered and try again.",
   formon: "Your enquiry form is on.", formoff: "Your enquiry form is off. The link shows nothing now.",
+  formlang: "Saved. Your form now opens in that language.",
+  invited: "Invite link made. Send it to one person.", uninvited: "Invite link cancelled. It no longer works.",
+  removed: "Removed. They can no longer see your leads and calls.",
+  teamfull: "You have the most staff logins one business can have. Remove one to add another.",
+  owneronly: "Only the owner can do that.",
 };
 export const flash = (key) => (MESSAGES[key]
-  ? `<p class="note ${key === "problem" ? "note-error" : "note-ok"}" role="status">${MESSAGES[key]}</p>` : "");
+  ? `<p class="note ${["problem", "teamfull", "owneronly"].includes(key) ? "note-error" : "note-ok"}" role="status">${MESSAGES[key]}</p>` : "");
 
 export const stagePill = (key) => `<span class="pill" style="--c:var(--s-${stageOf(key).key})"><i></i>${e(stageOf(key).label)}</span>`;
 
@@ -233,7 +238,7 @@ function emptyStart() {
   </section>`;
 }
 
-export function leadsPage({ workspace, leads, found, total, filters, counts, sources = [], page = 1, pages = 1, today, message = "", helpUrl = "" }) {
+export function leadsPage({ workspace, leads, found, total, filters, counts, sources = [], page = 1, pages = 1, today, message = "", helpUrl = "", owner = true }) {
   const stageChips = [`<a class="chip" href="${e(queryOf(filters, { stage: "", view: "", page: "" }))}" aria-current="${!filters.stage && !filters.view}">All ${total}</a>`]
     .concat(STAGES.filter((s) => counts[s.key]).map((s) =>
       `<a class="chip" href="${e(queryOf(filters, { stage: s.key, view: "", page: "" }))}" aria-current="${filters.stage === s.key}">${e(s.label)} ${counts[s.key]}</a>`));
@@ -268,7 +273,7 @@ export function leadsPage({ workspace, leads, found, total, filters, counts, sou
         <a class="btn btn-primary" href="/leads/new">Add a lead</a>
         <a class="btn btn-night" href="/leads/import">Import</a>
         <a class="btn btn-night" href="/leads/form">Enquiry form</a>
-        ${total ? `<a class="btn btn-night" href="/leads/export.csv">Export</a>` : ""}
+        ${total && owner ? `<a class="btn btn-night" href="/leads/export.csv">Export</a>` : ""}
       </div>
     </div>${flash(message)}`,
     body: list,
@@ -344,7 +349,7 @@ function historyItem(item, timezone, now) {
   return `<li style="--c:${DOT[item.type] ?? "var(--line)"}">${when}<p>${e(item.text)}</p></li>`;
 }
 
-export function leadPage({ workspace, lead, history = [], today, message = "", editing = null, error = "", duplicate = null, helpUrl = "", now = Date.now() }) {
+export function leadPage({ workspace, lead, history = [], today, message = "", editing = null, error = "", duplicate = null, helpUrl = "", now = Date.now(), owner = true }) {
   const timezone = workspace.timezone;
   const values = editing ?? lead;
   const open = openTasks(lead);
@@ -442,11 +447,11 @@ export function leadPage({ workspace, lead, history = [], today, message = "", e
             <button class="btn btn-primary btn-sm" type="submit">Save changes</button>
           </form>
         </details>
-        <details class="danger"><summary>Delete this lead</summary>
+        ${owner ? `<details class="danger"><summary>Delete this lead</summary>
           <p>This removes the lead, its notes and its follow-ups. The calls stay on your Calls page. It cannot be undone.</p>
           <form method="post" action="/lead/delete"><input type="hidden" name="id" value="${lead.id}">
             <button class="btn btn-line btn-sm" type="submit">Yes, delete this lead</button></form>
-        </details>
+        </details>` : ""}
       </section>
       ${canReach ? `<section class="card panel">
         <div class="panel-head"><h2>Message on WhatsApp</h2></div>

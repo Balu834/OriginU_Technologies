@@ -6,7 +6,7 @@
  * used to find out who has an account.
  */
 import { createSession, sessionCookie, clearedCookie, loginRateLimited, parseCookies, COOKIE_NAME } from "../lib/auth.mjs";
-import { actorFor } from "../lib/accounts.mjs";
+import { actorFor, waitingInvite } from "../lib/accounts.mjs";
 import { googleSignInAvailable } from "../lib/googleAuth.mjs";
 import { createMailer } from "../lib/mailer.mjs";
 import { loginPage, signupPage, onboardingPage } from "../lib/authViews.mjs";
@@ -81,6 +81,9 @@ export async function handleOnboardingGet(ctx, deps) {
   const actor = await actorFor(ctx, deps.store);
   if (!actor) return redirect("/login");
   if (actor.workspace) return redirect("/dashboard");
+  // Somebody who opened an invite link and then logged in goes back to it, not to "your business".
+  const invite = await waitingInvite(ctx, deps.store);
+  if (invite) return redirect(invite);
   return { status: 200, html: onboardingPage() };
 }
 

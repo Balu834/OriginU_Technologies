@@ -158,3 +158,52 @@ test("the form's words make no promise the product cannot keep", async () => {
   ];
   for (const html of pages) assert.doesNotMatch(textOf(html), forbidden);
 });
+
+test("the form can be shown in Telugu or Hindi: the owner picks, and the person can change it", async () => {
+  const app = makeApp();
+  const { cookie, workspace } = await app.owner("owner@clinic.test", "City Dental Clinic");
+  await app.post("/leads/form", { on: "yes" }, { cookie });
+  const b = workspace.id;
+
+  const english = await app.get("/enquiry", { query: { b } });
+  assert.match(english.html, /Send us your enquiry/);
+  assert.ok(english.html.includes(`href="/enquiry?b=${b}&amp;lang=te"`) && english.html.includes(`href="/enquiry?b=${b}&amp;lang=hi"`), "links to the other two languages");
+
+  const telugu = await app.get("/enquiry", { query: { b, lang: "te" } });
+  assert.equal(telugu.status, 200);
+  assert.match(telugu.html, /మీ ఎంక్వైరీ పంపండి/);
+  assert.match(telugu.html, /<main class="enq-card" lang="te">/);
+  assert.match(telugu.html, /City Dental Clinic/);
+  assert.doesNotMatch(telugu.html, /Send us your enquiry|Your name/);
+  assert.match((await app.get("/enquiry", { query: { b, lang: "hi" } })).html, /अपनी पूछताछ भेजें/);
+  assert.match((await app.get("/enquiry", { query: { b, lang: "xx" } })).html, /Send us your enquiry/, "a language we do not have falls back");
+  assert.match((await app.get("/enquiry", { query: { b, lang: "constructor" } })).html, /Send us your enquiry/);
+
+  // The page that comes back stays in the language the form was in.
+  const wrong = await app.post("/enquiry", { b, lang: "te", name: "Ravi", phone: "12" });
+  assert.equal(wrong.status, 400);
+  assert.match(wrong.html, /ఈ ఫోన్ నంబర్ సరిగ్గా లేదు/);
+  assert.match(wrong.html, /value="Ravi"/);
+  const empty = await app.post("/enquiry", { b, lang: "hi", name: "Ravi", phone: "" });
+  assert.match(empty.html, /अपना फ़ोन नंबर लिखें/);
+  const sent = await app.post("/enquiry", { b, lang: "te", name: "Ravi Kumar", phone: "98765 00031", need: "పంటి నొప్పి" });
+  assert.equal(sent.status, 200);
+  assert.match(sent.html, /ధన్యవాదాలు, Ravi/);
+  assert.match(sent.html, /మీ ఎంక్వైరీ City Dental Clinic కు అందింది/);
+  const [lead] = await app.deps.leads.list(b);
+  assert.equal(lead.need, "పంటి నొప్పి", "what they wrote is kept as they wrote it");
+
+  // The owner's choice is the language the plain link opens in.
+  const page = await app.get("/leads/form", { cookie });
+  assert.match(page.html, /<option value="en" selected>English<\/option>/);
+  const saved = await app.post("/leads/form", { lang: "hi" }, { cookie });
+  assert.equal(saved.headers.Location, "/leads/form?m=formlang");
+  assert.match((await app.get("/leads/form", { cookie, query: { m: "formlang" } })).html, /<option value="hi" selected>/);
+  assert.match((await app.get("/enquiry", { query: { b } })).html, /अपनी पूछताछ भेजें/);
+  assert.match((await app.get("/enquiry", { query: { b, lang: "en" } })).html, /Send us your enquiry/, "the person can still pick English");
+  assert.equal((await app.deps.store.getWorkspace(b)).enquiryForm, true, "saving the language does not switch the form off");
+
+  await app.post("/leads/form", { lang: "zz" }, { cookie });
+  assert.equal((await app.deps.store.getWorkspace(b)).enquiryLang, "hi", "a language we do not have is not saved");
+  assert.equal((await app.deps.store.getWorkspace(b)).enquiryForm, true, "and it does not switch the form off");
+});

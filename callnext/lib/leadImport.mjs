@@ -10,9 +10,13 @@
  *
  * Nothing is guessed about a row that has no usable phone number: it is
  * left out and counted, with its line number, so the owner can fix the file.
+ *
+ * A leads file downloaded from Meta (Facebook and Instagram lead ads) is read
+ * as it comes: its "created_time" becomes the day the person enquired, and
+ * its "platform" and "campaign_name" become the source.
  */
 import { toE164 } from "./phone.mjs";
-import { cleanTags } from "./leads.mjs";
+import { cleanTags, dayKey } from "./leads.mjs";
 
 /** The most rows one import takes. */
 export const MAX_IMPORT_ROWS = 2000;
@@ -23,7 +27,10 @@ const HEADINGS = {
   email: ["email", "e-mail", "mail", "email id", "email address"],
   need: ["need", "requirement", "requirements", "enquiry", "inquiry", "interest", "interested in", "service", "product", "course", "treatment", "message", "note", "notes", "remarks", "comment", "comments", "details"],
   area: ["area", "location", "city", "locality", "address", "place"],
-  source: ["source", "lead source", "channel", "campaign", "from"],
+  source: ["source", "lead source", "channel", "campaign", "campaign name", "from"],
+  // Only headings that plainly mean "the day they asked": a bare "Date" could be anything.
+  enquiredOn: ["created time", "enquiry date", "enquired on", "date of enquiry", "lead date"],
+  platform: ["platform"],
   value: ["value", "amount", "budget", "deal value", "price", "fees", "fee"],
   tags: ["tags", "tag", "label", "labels"],
 };
@@ -66,6 +73,20 @@ function phoneOf(cell) {
   return number && number.replace(/\D/g, "").length >= 10 ? number : "";
 }
 
+/** The day a cell names, as YYYY-MM-DD in the business's timezone; "" when it is not a real past day. */
+function dayOf(cell, timezone) {
+  const text = String(cell ?? "").trim();
+  let day = "";
+  const indian = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) day = text;
+  else if (indian) day = `${indian[3]}-${indian[2].padStart(2, "0")}-${indian[1].padStart(2, "0")}`;
+  else if (/^\d{4}-\d{2}-\d{2}T/.test(text) && !Number.isNaN(Date.parse(text))) day = dayKey(timezone, Date.parse(text));
+  const real = day && !Number.isNaN(Date.parse(`${day}T00:00:00Z`)) && new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
+  return real && day <= dayKey(timezone) ? day : "";
+}
+
+const AD_PLATFORMS = { fb: "Facebook ad", ig: "Instagram ad" };
+
 function columnsOf(rows) {
   const first = rows[0] ?? [];
   const named = first.map((cell) => FIELD_OF.get(headingKey(cell)) ?? null);
@@ -93,7 +114,7 @@ function columnsOf(rows) {
  * Turns the text into leads ready to add.
  * Returns { rows, skipped: [{ line, why }], total, columns, tooMany }.
  */
-export function readLeadRows(text) {
+export function readLeadRows(text, { timezone = "Asia/Kolkata" } = {}) {
   const table = parseTable(text);
   if (!table.length) return { rows: [], skipped: [], total: 0, columns: {}, tooMany: false };
   const { columns, hasHeadings } = columnsOf(table);
@@ -112,10 +133,14 @@ export function readLeadRows(text) {
     seen.add(phone);
     const value = cellOf(row, "value").replace(/[₹,\s]|rs\.?|inr|\/-/gi, "");
     const email = cellOf(row, "email").toLowerCase();
+    const ad = AD_PLATFORMS[cellOf(row, "platform").toLowerCase()];
+    const from = cellOf(row, "source");
+    const enquiredOn = dayOf(cellOf(row, "enquiredOn"), timezone);
     rows.push({
       name: cellOf(row, "name").slice(0, 120), phone,
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email.slice(0, 254) : "",
-      need: cellOf(row, "need").slice(0, 300), area: cellOf(row, "area").slice(0, 120), source: cellOf(row, "source").slice(0, 60),
+      need: cellOf(row, "need").slice(0, 300), area: cellOf(row, "area").slice(0, 120), source: (ad ? (from ? `${ad}: ${from}` : ad) : from).slice(0, 60),
+      ...(enquiredOn ? { enquiredOn } : {}),
       value: /^\d{1,10}(\.\d+)?$/.test(value) ? Math.round(Number(value)) : 0,
       tags: cleanTags(cellOf(row, "tags")),
     });

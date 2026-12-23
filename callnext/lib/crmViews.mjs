@@ -276,16 +276,20 @@ input.addEventListener('change',function(){
   if(/\.xls$/i.test(file.name)){ say('This is an old Excel file. Open it, copy the rows and paste them into the box.'); return; }
   var reader=new FileReader();
   reader.onload=function(){
-    if(!excel){ box.value=String(reader.result||''); say('Read '+file.name+'. Now check the list.'); return; }
+    if(!excel){
+      // Files downloaded from Meta's lead ads are UTF-16; most others are UTF-8.
+      var b=new Uint8Array(reader.result), enc=(b[0]===0xFF&&b[1]===0xFE)?'utf-16le':(b[0]===0xFE&&b[1]===0xFF)?'utf-16be':'utf-8';
+      box.value=new TextDecoder(enc).decode(b); say('Read '+file.name+'. Now check the list.'); return;
+    }
     if(typeof DecompressionStream==='undefined'){ say('This browser cannot open Excel files. Copy the rows from Excel and paste them into the box.'); return; }
     xlsx(reader.result).then(function(text){ box.value=text; say('Read the first sheet of '+file.name+'. Now check the list.'); })
       .catch(function(){ say('We could not read that file. Copy the rows from Excel and paste them into the box.'); });
   };
-  if(excel) reader.readAsArrayBuffer(file); else reader.readAsText(file);
+  reader.readAsArrayBuffer(file);
 });
 })();`;
 
-const COLUMN_NAMES = { name: "Name", phone: "Phone", email: "Email", need: "What they need", area: "Area", source: "Source", value: "Value", tags: "Tags" };
+const COLUMN_NAMES = { name: "Name", phone: "Phone", email: "Email", need: "What they need", area: "Area", source: "Source", enquiredOn: "Enquiry date", value: "Value", tags: "Tags" };
 
 function checkStep({ text, source, read, already, error }) {
   const willAdd = read.rows.length - already;
@@ -303,7 +307,7 @@ function checkStep({ text, source, read, already, error }) {
     ${read.tooMany ? `<p class="note" style="margin-top:14px">Only the first ${MAX_IMPORT_ROWS} rows are read at one time. Import the rest in a second go.</p>` : ""}
     <div class="scroll-x"><table class="ptable">
       <thead><tr>${columns.map((c) => `<th>${COLUMN_NAMES[c]}</th>`).join("")}</tr></thead>
-      <tbody>${preview.map((row) => `<tr>${columns.map((c) => `<td>${e(c === "phone" ? formatPhone(row.phone) : c === "value" ? formatRupees(row.value) : c === "tags" ? row.tags.join(", ") : row[c])}</td>`).join("")}</tr>`).join("")}</tbody>
+      <tbody>${preview.map((row) => `<tr>${columns.map((c) => `<td>${e(c === "phone" ? formatPhone(row.phone) : c === "value" ? formatRupees(row.value) : c === "tags" ? row.tags.join(", ") : c === "enquiredOn" ? (row.enquiredOn ? formatDay(row.enquiredOn, dayKey()) : "") : row[c])}</td>`).join("")}</tr>`).join("")}</tbody>
     </table></div>
     ${read.rows.length > preview.length ? `<p class="sub" style="margin-top:8px">Showing the first ${preview.length} of ${read.rows.length}.</p>` : ""}
     ${read.skipped.length ? `<ul class="skipped">${read.skipped.slice(0, 10).map((s) => `<li>Line ${s.line}: ${e(s.why)}</li>`).join("")}${read.skipped.length > 10 ? `<li>and ${read.skipped.length - 10} more</li>` : ""}</ul>` : ""}
@@ -341,6 +345,7 @@ export function importPage({ workspace, step = "start", text = "", source = "", 
         <textarea id="f-text" name="text" style="min-height:190px;font-family:var(--mono);font-size:14px" placeholder="Name	Phone	Need
 Ravi Kumar	98765 43210	Braces" required>${e(text)}</textarea>
         <span class="hint">In Excel or Google Sheets, select the rows with their headings, copy, and paste. The phone number column is the one that matters.</span></div>
+      <p class="hint">Leads from Facebook or Instagram lead ads: download the leads file from Meta and pick it below, as it is.</p>
       <div class="filebox"><label for="f-file">Or pick a file (.xlsx or .csv):</label><input id="f-file" type="file" accept=".xlsx,.csv,.txt,.tsv"><span id="file-note" role="status"></span></div>
       ${field("Where is this list from?", "source", source, { attrs: `maxlength="60" placeholder="Old customers, Facebook ad in November, exhibition"`, hint: "Saved on each lead that has no source of its own." })}
       <button class="btn btn-primary" type="submit">Check the list</button>
