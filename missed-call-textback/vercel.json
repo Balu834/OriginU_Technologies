@@ -47,6 +47,12 @@
       "permanent": true
     }
   ],
+  "crons": [
+    {
+      "path": "/api/heartbeat",
+      "schedule": "*/5 * * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/",

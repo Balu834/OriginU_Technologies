@@ -26,6 +26,16 @@ import {
   HANDLED_EVENTS, isoFromUnix,
 } from "../lib/razorpay.mjs";
 import { log, logError } from "../lib/logger.mjs";
+import { notifyFounder } from "../lib/founderAlert.mjs";
+
+/** The events worth a message on the operator's phone, in plain words. */
+const FOUNDER_ALERTS = {
+  "subscription.activated": "a subscription started",
+  "subscription.charged": "a payment arrived",
+  "subscription.pending": "a payment failed (Razorpay will try again)",
+  "subscription.halted": "payments kept failing and the subscription is halted",
+  "subscription.cancelled": "a subscription was cancelled",
+};
 
 /** Razorpay retries for up to 24h; a day of margin beyond that is plenty. */
 const EVENT_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -138,10 +148,18 @@ export async function handleRazorpayWebhook(ctx, deps) {
     // retry would be swallowed as a duplicate — release it so the retry
     // can actually do the work.
     await store.releaseClaim?.(`processed:razorpay:${eventId}`);
+    // Once per event, however many times Razorpay retries it.
+    await notifyFounder(deps, {
+      id: `razorpay_apply_failed:${eventId}`,
+      text: "MissedCall: a Razorpay subscription event could not be saved. Razorpay will send it again. Look at the logs if this repeats.",
+    });
     return { status: 500, body: { error: "could not apply subscription change" } };
   }
 
   log("razorpay_webhook_applied", { event, businessId, status, plan, advancesPeriod });
+  if (FOUNDER_ALERTS[event]) {
+    await notifyFounder(deps, { id: `razorpay:${eventId}`, text: `MissedCall: ${FOUNDER_ALERTS[event]}. Plan: ${plan}.` });
+  }
   return { status: 200, body: { received: true, handled: true } };
 }
 

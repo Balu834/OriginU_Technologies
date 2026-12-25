@@ -86,6 +86,14 @@ export function loadConfig(env = process.env, dir = here) {
     // emailed to SUPPORT_EMAIL when email is configured.
     SUPPORT_WHATSAPP_NUMBER: merged.SUPPORT_WHATSAPP_NUMBER ?? "",
     SUPPORT_EMAIL: merged.SUPPORT_EMAIL ?? "support@originutech.in",
+    // Alerts to the operator over a Telegram bot (lib/founderAlert.mjs).
+    // Off unless both are set. The token is a secret; the chat id is the
+    // operator's own Telegram id.
+    TELEGRAM_BOT_TOKEN: merged.TELEGRAM_BOT_TOKEN ?? "",
+    TELEGRAM_CHAT_ID: merged.TELEGRAM_CHAT_ID ?? "",
+    // The Healthchecks.io address /api/heartbeat calls every five minutes.
+    // Unset, the heartbeat still answers but tells nobody.
+    HEALTHCHECK_PING_URL: merged.HEALTHCHECK_PING_URL ?? "",
     MISSED_CALL_API_KEY: merged.MISSED_CALL_API_KEY ?? "",
     WHATSAPP_MISSED_CALL_TEMPLATE: merged.WHATSAPP_MISSED_CALL_TEMPLATE ?? "missed_call_immediate",
     WHATSAPP_TEMPLATE_LANGUAGE: merged.WHATSAPP_TEMPLATE_LANGUAGE ?? "en",
