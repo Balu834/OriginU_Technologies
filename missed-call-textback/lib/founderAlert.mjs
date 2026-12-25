@@ -7,14 +7,15 @@
  *
  * Three rules hold wherever it is used:
  *  - It is off unless TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are both set.
- *  - It never throws and never waits long: a sign-up or a payment webhook
- *    must not fail because an alert could not be sent.
+ *  - It never throws and, on Vercel, never holds up the answer: a sign-up or
+ *    a payment webhook must not fail or wait because of an alert.
  *  - The text says what happened, never who. No names, phone numbers or
  *    email addresses leave for Telegram.
  */
 import { log, logError } from "./logger.mjs";
 
-const SEND_TIMEOUT_MS = 3000;
+/** Telegram has taken over three seconds to answer a message it did deliver. */
+const SEND_TIMEOUT_MS = 10_000;
 /** Long enough to swallow a double click or a provider's retries. */
 const ONCE_TTL_SECONDS = 24 * 60 * 60;
 
@@ -45,13 +46,26 @@ export function createFounderAlert(config = {}, fetchImpl = globalThis.fetch) {
 }
 
 /**
- * Sends one alert, at most once per `id`.
+ * Sends one alert, at most once per `id`, after the response has gone out.
  *
+ * Vercel keeps a function running for a promise handed to waitUntil. This is
+ * the same lookup waitUntil in @vercel/functions does, written out because
+ * this app installs no packages. Anywhere else (the local server, tests)
+ * there is no such hook, and the caller waits for the send instead.
+ */
+export async function notifyFounder(deps, alert) {
+  const sending = sendOnce(deps, alert);
+  const platform = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
+  if (!platform?.waitUntil) return sending;
+  platform.waitUntil(sending);
+}
+
+/**
  * The id is claimed before sending, so a retried webhook or a double-clicked
  * form buzzes the phone once. A send that fails gives the claim back, so the
  * next attempt can still get through.
  */
-export async function notifyFounder(deps, { id, text }) {
+async function sendOnce(deps, { id, text }) {
   const alert = deps.founderAlert ?? createFounderAlert(deps.config ?? {});
   if (!alert.configured) return false;
   const claim = `founder-alert:${id}`;
