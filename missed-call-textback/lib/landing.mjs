@@ -575,6 +575,9 @@ export const STYLES = `
   .note a { color:var(--accent); font-weight:650; }
   .demo-sec .note { color:var(--night-muted); }
   .demo-sec .note a { color:var(--accent-bright); }
+  .try { text-align:center; max-width:560px; margin:40px auto 0; }
+  .try h3 { font-size:20px; margin:0 0 8px; }
+  .try p { color:var(--night-muted); margin:0 0 18px; }
   .proof { max-width:720px; margin:40px auto 0; text-align:center; }
   .proof blockquote { margin:0; font-size:clamp(18px,2vw,22px); line-height:1.45; font-weight:550; }
   .proof figcaption { margin-top:12px; color:var(--night-muted); font-size:14px; }
@@ -860,9 +863,11 @@ function proofBlock(proof) {
  *               lib/billing.mjs by being retyped here.
  * @param chat   True when a support WhatsApp number is configured: the page
  *               then offers "Chat with us on WhatsApp" (GET /chat).
+ * @param tryDemo True when a demo WhatsApp line is configured: the demo
+ *               section then offers "Try it on WhatsApp" (GET /demo).
  * @param proof  A real customer quote or screenshot; see proofBlock. None by default.
  */
-export function landingPage({ businessName = "", plans = null, chat = false, proof = null } = {}) {
+export function landingPage({ businessName = "", plans = null, chat = false, tryDemo = false, proof = null } = {}) {
   const free = plans?.FREE ?? { price: "Free", leads: 25, messages: 250, trialDays: 30 };
   // "your first month" when the trial is the usual 30 days, the exact days otherwise.
   const firstPeriod = !free.trialDays || free.trialDays === 30 ? "your first month" : `your first ${free.trialDays} days`;
@@ -1155,6 +1160,11 @@ ${FONT_LINKS}
                 referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </div>
       <p class="note">Want the full walkthrough? <a href="${FULL_DEMO_URL}" rel="noopener" target="_blank">Watch the 5-minute demo on YouTube</a></p>
+      ${tryDemo ? `<div class="try">
+        <h3>Or try the chat yourself</h3>
+        <p>Be your own customer for a minute. Tap the button, send the message that is already typed, and answer the questions. This is the chat your customers get after a missed call.</p>
+        <a class="btn btn-primary btn-lg" href="/demo?from=site">Try it on WhatsApp</a>
+      </div>` : ""}
       ${proofBlock(proof)}
     </div>
   </section>

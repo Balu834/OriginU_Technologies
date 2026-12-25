@@ -150,6 +150,7 @@ export function robotsTxt() {
     "Disallow: /billing/",
     "Disallow: /auth/",
     "Disallow: /chat",
+    "Disallow: /demo",
     "Disallow: /forgot-password",
     "Disallow: /reset-password",
     "",

@@ -15,6 +15,7 @@ import { withAnalytics } from "../lib/analytics.mjs";
 import { PLAN_ENTITLEMENTS, formatPrice, FREE_TRIAL } from "../lib/billing.mjs";
 import { log } from "../lib/logger.mjs";
 import { chatLink } from "./chat.mjs";
+import { demoLink } from "./demo.mjs";
 
 /**
  * GET / — the public pitch. No auth, no customer data on it.
@@ -44,7 +45,9 @@ export function handleLanding(ctx, deps) {
   // A marketer's ?ref= link remembers their code until onboarding.
   // The WhatsApp chat buttons show only when a support number is configured.
   const chat = Boolean(chatLink(deps?.config));
-  const page = { status: 200, html: withAnalytics(landingPage({ plans, chat }), deps?.config) };
+  // "Try it on WhatsApp" shows only when a demo line is configured.
+  const tryDemo = Boolean(demoLink(deps?.config));
+  const page = { status: 200, html: withAnalytics(landingPage({ plans, chat, tryDemo }), deps?.config) };
   // A ?ref= link is never stored: a stored copy would reach the next visitor without the cookie.
   if (ctx?.query?.get?.("ref")) return withCookie(page, referralCookieFor(ctx));
   return { ...page, headers: { "Cache-Control": PUBLIC_PAGE_CACHE } };
