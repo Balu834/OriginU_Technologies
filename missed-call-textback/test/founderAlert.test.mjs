@@ -42,6 +42,33 @@ function fakeAlert({ ok = true } = {}) {
   return { configured: true, texts, async send(text) { texts.push(text); return ok; } };
 }
 
+/** A signed "payment arrived" event from Razorpay, and the deps to handle it. */
+async function paymentEvent({ id, founderAlert }) {
+  const store = createStore(null);
+  const accounts = createAccountService(store);
+  const user = await accounts.signUp({ email: "payer@example.test", password: "payer-password-1" });
+  await accounts.createBusinessFor(user, businessRecord({ id: "biz-pay", name: "Sample Electricals" }));
+  const billing = createBillingService(store);
+  await store.saveProviderSubscription("sub_FAKEALERT1", "biz-pay");
+  await billing.beginCheckout({ businessId: "biz-pay", plan: "PRO", providerSubscriptionId: "sub_FAKEALERT1" });
+
+  const secret = "FAKE-RAZORPAY-WEBHOOK-SECRET";
+  const rawBody = Buffer.from(JSON.stringify({
+    entity: "event", id, event: "subscription.charged",
+    payload: { subscription: { entity: {
+      id: "sub_FAKEALERT1", status: "active", current_start: 1790000000, current_end: 1792592000,
+    } } },
+  }));
+  return {
+    deps: { store, billing, founderAlert, razorpay: { webhookSecret: secret } },
+    ctx: {
+      method: "POST",
+      headers: { "x-razorpay-signature": crypto.createHmac("sha256", secret).update(rawBody).digest("hex") },
+      rawBody,
+    },
+  };
+}
+
 // ------------------------------------------------------------ the sender
 
 test("without a bot token and a chat id nothing is sent", async () => {
@@ -86,6 +113,42 @@ test("a typed-in trade is trimmed before it goes into an alert", () => {
   assert.equal(shortLabel("  Dental \n clinic  "), "Dental clinic");
   assert.equal(shortLabel("x".repeat(90)).length, 40);
   assert.equal(shortLabel(undefined), "");
+});
+
+test("an answer slower than three seconds still counts as sent", async () => {
+  // Seen in production: the message arrived, but the send was logged as failed.
+  const slow = (url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+    setTimeout(() => resolve({ ok: true }), 3300);
+  });
+  assert.equal(await createFounderAlert(TELEGRAM, slow).send("x"), true);
+});
+
+test("on Vercel a payment is answered before the alert has gone out", async (t) => {
+  // Razorpay gives a webhook five seconds; Telegram can take longer.
+  const kept = [];
+  const CONTEXT = Symbol.for("@vercel/request-context");
+  globalThis[CONTEXT] = { get: () => ({ waitUntil: (promise) => kept.push(promise) }) };
+  t.after(() => { delete globalThis[CONTEXT]; });
+
+  const texts = [];
+  const founderAlert = {
+    configured: true,
+    async send(text) {
+      await new Promise((r) => setTimeout(r, 100));
+      texts.push(text);
+      return true;
+    },
+  };
+  const { ctx, deps } = await paymentEvent({ id: "evt_FAKESLOW1", founderAlert });
+
+  const res = await handleRazorpayWebhook(ctx, deps);
+  assert.equal(res.status, 200);
+  assert.deepEqual(texts, [], "the answer must not wait for Telegram");
+  assert.equal(kept.length, 1, "the platform is asked to keep running until the alert is out");
+
+  assert.equal(await kept[0], true);
+  assert.deepEqual(texts, ["MissedCall: a payment arrived. Plan: PRO."]);
 });
 
 // ------------------------------------------------------------ where it fires
@@ -147,28 +210,8 @@ test("a setup request buzzes once an hour and carries no number", async () => {
 });
 
 test("a payment buzzes once, even when Razorpay sends the event twice", async () => {
-  const store = createStore(null);
-  const accounts = createAccountService(store);
-  const user = await accounts.signUp({ email: "payer@example.test", password: "payer-password-1" });
-  await accounts.createBusinessFor(user, businessRecord({ id: "biz-pay", name: "Sample Electricals" }));
-  const billing = createBillingService(store);
-  await store.saveProviderSubscription("sub_FAKEALERT1", "biz-pay");
-  await billing.beginCheckout({ businessId: "biz-pay", plan: "PRO", providerSubscriptionId: "sub_FAKEALERT1" });
-
   const founderAlert = fakeAlert();
-  const secret = "FAKE-RAZORPAY-WEBHOOK-SECRET";
-  const d = { store, billing, founderAlert, razorpay: { webhookSecret: secret } };
-  const rawBody = Buffer.from(JSON.stringify({
-    entity: "event", id: "evt_FAKEALERT1", event: "subscription.charged",
-    payload: { subscription: { entity: {
-      id: "sub_FAKEALERT1", status: "active", current_start: 1790000000, current_end: 1792592000,
-    } } },
-  }));
-  const ctx = {
-    method: "POST",
-    headers: { "x-razorpay-signature": crypto.createHmac("sha256", secret).update(rawBody).digest("hex") },
-    rawBody,
-  };
+  const { ctx, deps: d } = await paymentEvent({ id: "evt_FAKEALERT1", founderAlert });
 
   assert.equal((await handleRazorpayWebhook(ctx, d)).body.handled, true);
   assert.equal((await handleRazorpayWebhook(ctx, d)).body.duplicate, true);
