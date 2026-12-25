@@ -222,6 +222,10 @@ export function onboardingStatus(business, evidence = {}) {
   };
 }
 
+/** The first line a visitor to the public demo line reads. */
+export const DEMO_GREETING =
+  "This is a MissedCall demo. Your customers get this chat from your own number after a missed call.";
+
 /** Builds the single env-configured business. */
 export function businessFromConfig(config) {
   return {
@@ -234,6 +238,10 @@ export function businessFromConfig(config) {
     missedCallApiKey: config.MISSED_CALL_API_KEY,
     missedCallTemplate: config.WHATSAPP_MISSED_CALL_TEMPLATE,
     templateLanguage: config.WHATSAPP_TEMPLATE_LANGUAGE,
+    // With a public demo line, visitors chat with this business to try the
+    // product, so the first reply says it is a demo. A greeting saved in
+    // Business settings replaces this one.
+    greeting: config.DEMO_WHATSAPP_NUMBER ? DEMO_GREETING : "",
     // The dashboard credential belongs to the business, not to the
     // deployment. One hash per business is what makes a second tenant's
     // login resolve to a different tenant's data.
