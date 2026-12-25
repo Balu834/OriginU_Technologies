@@ -51,6 +51,10 @@
     {
       "path": "/api/heartbeat",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/morning-report",
+      "schedule": "*/10 2 * * *"
     }
   ],
   "rewrites": [
