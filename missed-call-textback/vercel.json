@@ -55,6 +55,10 @@
     {
       "path": "/api/morning-report",
       "schedule": "*/10 2 * * *"
+    },
+    {
+      "path": "/api/account-totals",
+      "schedule": "7 * * * *"
     }
   ],
   "rewrites": [
