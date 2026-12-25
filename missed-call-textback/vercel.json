@@ -197,6 +197,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/demo",
+      "destination": "/api/app"
+    },
+    {
       "source": "/privacy",
       "destination": "/api/app"
     },

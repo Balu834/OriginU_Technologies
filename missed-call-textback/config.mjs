@@ -85,6 +85,11 @@ export function loadConfig(env = process.env, dir = here) {
     // to it with the details typed in. Requests are saved either way, and
     // emailed to SUPPORT_EMAIL when email is configured.
     SUPPORT_WHATSAPP_NUMBER: merged.SUPPORT_WHATSAPP_NUMBER ?? "",
+    // "Try it on WhatsApp" on the homepage and the /demo link. With our own
+    // demo line here, a visitor opens a chat to it with a customer's message
+    // typed in and gets the questions their own customers would get.
+    // Without it the button is not shown.
+    DEMO_WHATSAPP_NUMBER: merged.DEMO_WHATSAPP_NUMBER ?? "",
     SUPPORT_EMAIL: merged.SUPPORT_EMAIL ?? "support@originutech.in",
     MISSED_CALL_API_KEY: merged.MISSED_CALL_API_KEY ?? "",
     WHATSAPP_MISSED_CALL_TEMPLATE: merged.WHATSAPP_MISSED_CALL_TEMPLATE ?? "missed_call_immediate",
