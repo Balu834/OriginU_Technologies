@@ -67,6 +67,25 @@ export async function handleMorningReport(ctx, deps, { now = Date.now(), fetchIm
   return { status: 503, body: { ok: false, sent: false } };
 }
 
+/**
+ * Every customer account with its connection and its plan. Throws if any
+ * record cannot be read. The hourly totals (accountTotals.mjs) use it too,
+ * so the dashboard and this report cannot disagree.
+ */
+export async function readAccounts(store) {
+  // "default" is our own demo line, not a customer.
+  const businesses = (await store.listBusinesses()).filter((b) => b.id !== "default");
+  return Promise.all(businesses.map(async (business) => {
+    const [integration, subscription] = await Promise.all([
+      store.getIntegrationByBusiness(business.id),
+      store.getSubscription(business.id),
+    ]);
+    return { business, subscription, connected: integrationState(integration) === "CONNECTED" };
+  }));
+}
+
+export const onRazorpay = (a, status) => a.subscription?.provider === "razorpay" && a.subscription.plan !== "FREE" && a.subscription.status === status;
+
 /** The message. Throws if any record cannot be read: no report beats a wrong one. */
 export async function buildMorningReport({ store, config }, now) {
   const today = Math.floor((now + INDIA_OFFSET) / DAY) * DAY - INDIA_OFFSET;
@@ -77,20 +96,9 @@ export async function buildMorningReport({ store, config }, now) {
   const leadsYesterday = async (businessId) =>
     (await scopedToBusiness(store, businessId).listLeads()).filter((l) => isYesterday(l.createdAt));
 
-  // "default" is our own demo line, not a customer.
-  const businesses = (await store.listBusinesses()).filter((b) => b.id !== "default");
-  const accounts = await Promise.all(businesses.map(async (business) => {
-    const [integration, subscription, leads] = await Promise.all([
-      store.getIntegrationByBusiness(business.id),
-      store.getSubscription(business.id),
-      leadsYesterday(business.id),
-    ]);
-    return { business, subscription, leads, connected: integrationState(integration) === "CONNECTED" };
-  }));
-
+  const accounts = await readAccounts(store);
   const count = (test) => accounts.filter(test).length;
-  const leads = accounts.flatMap((a) => a.leads);
-  const onRazorpay = (a, status) => a.subscription?.provider === "razorpay" && a.subscription.plan !== "FREE" && a.subscription.status === status;
+  const leads = (await Promise.all(accounts.map((a) => leadsYesterday(a.business.id)))).flat();
 
   const waiting = count((a) => !a.connected && Date.parse(a.business.setupRequest?.requestedAt ?? "") >= now - SETUP_REQUEST_DAYS * DAY);
   const paymentProblems = count((a) => onRazorpay(a, "PAST_DUE"));
