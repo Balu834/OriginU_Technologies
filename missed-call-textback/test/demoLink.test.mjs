@@ -5,6 +5,8 @@ import { handleLanding } from "../routes/dashboard.mjs";
 import { landingPage } from "../lib/landing.mjs";
 import { dispatch } from "../routes/router.mjs";
 import { extractFields, applyAwaitingFallback, nextMissingField } from "../lib/extract.mjs";
+import { DEMO_GREETING, businessContext, loadBusinessRegistry } from "../lib/businesses.mjs";
+import { greetingLine } from "../lib/voice.mjs";
 
 const CONFIG = { DEMO_WHATSAPP_NUMBER: "+91 90000 00002" };
 const ctxFor = (query = "") => ({ method: "GET", pathname: "/demo", query: new URLSearchParams(query), headers: {} });
@@ -62,4 +64,19 @@ test("the homepage offers the WhatsApp demo only when a demo number is set", () 
   const withoutDemo = handleLanding({ query: new URLSearchParams(), headers: {} }, { config: {} }).html;
   assert.doesNotMatch(withoutDemo, /\/demo\?/);
   assert.equal(landingPage().includes("/demo?"), false);
+});
+
+test("the demo business says it is a demo, and a greeting saved in settings replaces it", async () => {
+  const registryFor = (stored, config) => loadBusinessRegistry({ listBusinesses: async () => stored }, config);
+  const other = { id: "b2", name: "City Electricals", phoneNumberId: "2" };
+
+  const demo = await registryFor([other], CONFIG);
+  assert.equal(greetingLine(businessContext(demo.list().find((b) => b.id === "default"))), DEMO_GREETING);
+  assert.equal(greetingLine(businessContext(demo.list().find((b) => b.id === "b2"))), "");
+
+  const saved = await registryFor([{ id: "default", greeting: "Hello from the demo." }], CONFIG);
+  assert.equal(saved.list().find((b) => b.id === "default").greeting, "Hello from the demo.");
+
+  const noDemoLine = await registryFor([], {});
+  assert.equal(noDemoLine.list().find((b) => b.id === "default").greeting, "");
 });
