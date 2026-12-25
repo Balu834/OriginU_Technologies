@@ -18,6 +18,7 @@ import { resolveActor, can } from "../lib/users.mjs";
 import { toE164 } from "../lib/phone.mjs";
 import { createMailer } from "../lib/mailer.mjs";
 import { log, logError } from "../lib/logger.mjs";
+import { notifyFounder } from "../lib/founderAlert.mjs";
 import { ASSIST_TIMES as BEST_TIMES, ASSIST_METHODS } from "../lib/settingsViews.mjs";
 
 const redirect = (to) => ({ status: 302, headers: { Location: to }, body: {} });
@@ -68,6 +69,11 @@ export async function handleWhatsappAssistPost(ctx, deps) {
     return redirect("/settings/whatsapp?a=fail");
   }
   log("whatsapp_setup_requested", { businessId: actor.businessId, bestTime, method });
+  // One alert per business per hour, however often the form is sent.
+  await notifyFounder(deps, {
+    id: `setup_requested:${actor.businessId}:${setupRequest.requestedAt.slice(0, 13)}`,
+    text: `MissedCall: a business asked you to set up WhatsApp for them. Help by: ${ASSIST_METHODS[method]}. Best time: ${BEST_TIMES[bestTime]}. Their details come by support email or WhatsApp.`,
+  });
 
   const text = assistMessage({ businessName: business.name, ownerName: business.ownerName, number, bestTime, method });
 

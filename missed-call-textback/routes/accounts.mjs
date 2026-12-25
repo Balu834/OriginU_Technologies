@@ -19,6 +19,7 @@ import {
   signupPage, onboardingPage, whatsappSettingsPage, teamSettingsPage,
 } from "../lib/settingsViews.mjs";
 import { log, logError } from "../lib/logger.mjs";
+import { notifyFounder, shortLabel } from "../lib/founderAlert.mjs";
 import { toE164 } from "../lib/phone.mjs";
 import { referralCookieFor, referralFromRequest, clearedReferralCookie, withCookie } from "../lib/referrals.mjs";
 import { qrOfferedTo, actorEmail, QR_FAILURE_MESSAGES } from "../lib/qrGateway.mjs";
@@ -143,6 +144,11 @@ export async function handleOnboardingPost(ctx, deps) {
   // Re-issue the session now bound to the business the user just created.
   const sessionId = await createSession(store, business.id, { userId: user.id });
   log("business_created", { businessId: business.id, referralCode: business.referralCode || null });
+  const trade = shortLabel(business.industry);
+  await notifyFounder(deps, {
+    id: `business_created:${business.id}`,
+    text: `MissedCall: a new business signed up${trade ? ` (${trade})` : ""}. Their next step is to connect WhatsApp.`,
+  });
 
   const done = { status: 302, headers: { Location: "/settings/whatsapp", "Set-Cookie": sessionCookie(sessionId) }, body: {} };
   // The code has been used; drop it so it can't land on a second business.
