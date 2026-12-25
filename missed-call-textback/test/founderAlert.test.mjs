@@ -17,7 +17,10 @@ import { handleOnboardingPost } from "../routes/accounts.mjs";
 import { handleWhatsappAssistPost } from "../routes/whatsappAssist.mjs";
 import { handleRazorpayWebhook } from "../routes/razorpayWebhook.mjs";
 import { handleHeartbeat } from "../routes/heartbeat.mjs";
-import { TEST_CONFIG } from "./helpers.mjs";
+import { processInboundMessage } from "../lib/inbound.mjs";
+import { DEMO_MESSAGE } from "../routes/demo.mjs";
+import templates from "../templates.json" with { type: "json" };
+import { TEST_CONFIG, createFakeWa } from "./helpers.mjs";
 
 const TELEGRAM = { TELEGRAM_BOT_TOKEN: "FAKE-BOT-TOKEN", TELEGRAM_CHAT_ID: "12345" };
 const form = (f) => Buffer.from(new URLSearchParams(f).toString());
@@ -192,6 +195,44 @@ test("a sign-up still works when Telegram is down", async () => {
 
   assert.equal(res.status, 302);
   assert.equal((await d.accounts.membershipsOf(user.id)).length, 1);
+});
+
+/** Plays one visitor's whole chat; returns the last result. */
+async function finishChat({ business, config, founderAlert, resendLast = false }) {
+  const deps = { store: createStore(null), config, founderAlert, templates };
+  const texts = [DEMO_MESSAGE, "Kothapet", "Ravi", "today"];
+  const send = (text, i) => processInboundMessage(
+    { id: `wamid.${i}`, type: "text", from: "+919000000009", text },
+    { business, tenantStore: deps.store, tenantWa: createFakeWa(), tenantConfig: config, deps }
+  );
+  let last;
+  for (const [i, text] of texts.entries()) last = await send(text, i);
+  if (resendLast) await send(texts.at(-1), texts.length - 1);
+  return last;
+}
+const DEMO_CONFIG = { ...TEST_CONFIG, DEMO_WHATSAPP_NUMBER: "+91 90000 00002" };
+const DEMO_BUSINESS = { id: "default", name: "Demo", ownerName: "Asha", ownerWhatsApp: "+919000000001" };
+
+test("a finished demo chat buzzes once and says nothing about the visitor", async () => {
+  const alert = fakeAlert();
+  const last = await finishChat({ business: DEMO_BUSINESS, config: DEMO_CONFIG, founderAlert: alert, resendLast: true });
+  assert.equal(last.leadCompleted, true);
+  assert.equal(alert.texts.length, 1);
+  assert.match(alert.texts[0], /finished the demo chat/);
+  assert.doesNotMatch(alert.texts[0], /Ravi|Kothapet|tooth|\d{5}/i);
+});
+
+test("a customer's own lead never buzzes, nor does the default business without a demo line", async () => {
+  const alert = fakeAlert();
+  await finishChat({ business: { ...DEMO_BUSINESS, id: "b2" }, config: DEMO_CONFIG, founderAlert: alert });
+  await finishChat({ business: DEMO_BUSINESS, config: TEST_CONFIG, founderAlert: alert });
+  assert.deepEqual(alert.texts, []);
+});
+
+test("a demo chat still finishes when Telegram cannot be reached", async () => {
+  const founderAlert = createFounderAlert(TELEGRAM, fakeFetch({ fail: true }).fetchImpl);
+  const last = await finishChat({ business: DEMO_BUSINESS, config: DEMO_CONFIG, founderAlert });
+  assert.equal(last.leadCompleted, true);
 });
 
 // ------------------------------------------------------------ the heartbeat
