@@ -12,6 +12,7 @@ import { businessContext } from "./businesses.mjs";
 import { log } from "./logger.mjs";
 import { toE164 } from "./phone.mjs";
 import { mainNumberFor } from "./mainNumber.mjs";
+import { notifyFounder } from "./founderAlert.mjs";
 
 /**
  * `msg` is { id, type, from, text, timestamp }, `from` in E.164.
@@ -75,6 +76,15 @@ export async function processInboundMessage(msg, { business, tenantStore, tenant
     // would strand a customer who has already answered our questions, and
     // discard a lead the business has effectively already earned.
     if (business && deps.usage) await deps.usage.record(business.id, "leads", 1);
+    // On the public demo line the "customer" is someone trying MissedCall,
+    // so the operator hears about it. Only the env-configured business has
+    // that line; no customer's lead is ever announced.
+    if (business?.id === "default" && deps.config?.DEMO_WHATSAPP_NUMBER) {
+      await notifyFounder(deps, {
+        id: `demo_finished:${result.lead?.id}`,
+        text: "MissedCall: someone just finished the demo chat. Open the OriginU Demo dashboard to see the lead.",
+      });
+    }
   }
   return result;
 }
