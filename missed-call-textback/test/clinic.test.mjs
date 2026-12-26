@@ -201,3 +201,83 @@ test("medical emergency words are caught and everyday complaints are not", () =>
     assert.equal(isEmergency(text, MEDICAL_EMERGENCY_PATTERN), false, text);
   }
 });
+
+const caught = (text) => isEmergency(text, MEDICAL_EMERGENCY_PATTERN);
+
+const EMERGENCIES_ENGLISH = [
+  "face is drooping and he cannot speak", "one side of body not moving", "left arm and leg not working suddenly", "paralysis",
+  "my son swallowed a coin", "child swallowed a battery", "baby swallowed medicine", "he took too many tablets", "drank phenyl",
+  "snake bit my brother", "dog bite", "head injury", "fell from stairs and vomiting", "blood vomiting", "vomiting blood",
+  "blood in vomit", "water broke", "delivery pains started", "drowned", "severe allergy face swelling", "throat swelling",
+  "high fever fits baby", "baby not moving", "baby turned blue", "sugar level very low he is sweating", "severe stomach pain",
+  "need ambulance", "acid fell in eye", "cut finger deep", "fracture",
+];
+const EMERGENCIES_TELUGU_HINDI = [
+  "gunde noppi", "chest lo noppi", "gunde lo noppi vastundi", "oopiri aadatledu", "swasa raavatledu", "spruha ledu",
+  "paamu karichindi", "raktam aagatledu", "seene mein dard", "chaathi mein dard", "saans nahi aa rahi", "behosh ho gaya",
+  "saanp ne kata", "khoon band nahi ho raha", "గుండె నొప్పి", "ఊపిరి ఆడటం లేదు", "స్పృహ లేదు", "పాము కరిచింది",
+  "सीने में दर्द", "सांस नहीं आ रही", "बेहोश", "सांप ने काटा",
+];
+const EVERYDAY = [
+  "tooth pain", "burning in my eyes", "knee pain", "fever since 2 days", "checkup", "skin rash", "back pain", "root canal cost",
+  "blood test", "blood report", "sugar test", "ear pain", "chest x-ray report", "heart checkup", "vaccination for baby",
+  "cough and cold", "breast feeding advice", "pregnancy checkup", "hair fall", "is doctor available today",
+];
+
+test("emergencies written in English are caught", () => {
+  assert.deepEqual(EMERGENCIES_ENGLISH.filter((t) => !caught(t)), []);
+});
+
+test("emergencies in Telugu and Hindi are caught, in English letters and in their own script", () => {
+  assert.deepEqual(EMERGENCIES_TELUGU_HINDI.filter((t) => !caught(t)), []);
+});
+
+test("everyday messages stay a normal chat", () => {
+  assert.deepEqual(EVERYDAY.filter(caught), []);
+});
+
+test("other spellings and wordings of the same emergencies are caught", () => {
+  const texts = [
+    "sir my father is sweating a lot and has pain in chest", "heart attak", "he cannot breath", "fell unconcious", "took full strip of tablets",
+    "9 months pregnant severe stomach pain", "bp 200", "i want to die", "seizure", "my son hit by a car", "slipped in bathroom and hit head",
+    "gundello nopi", "upiri andatledu", "spruha tappi padipoyadu", "pamu kuttindi", "raktham vastundi", "purugula mandu thagadu",
+    "sine me dard", "sans nahin aa rahi", "behoosh ho gayi", "samp ne kaata", "khun nikal raha hai", "zeher kha liya",
+    "గుండెలో నొప్పిగా ఉంది", "ఊపిరాడటం లేదు", "రక్తం ఆగడం లేదు", "फिट्स", "साँस लेने में तकलीफ", "साँप ने डस लिया", "ज़हर खा लिया",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+});
+
+test("everyday words that look like an emergency stay a normal chat", () => {
+  const texts = [
+    // teeth, eyes, hair, skin
+    "severe tooth pain", "sir my tooth is broken", "my crown fell off", "bad breath problem", "food stuck in teeth", "wisdom tooth emerging",
+    "watering eyes", "eye swelling", "hair fell a lot", "baal gir rahe hain", "juttu raalipotundi", "daant toot gaya", "salicylic acid face wash",
+    // tests, reports, prices, vaccines, appointments
+    "blood test report when will it come", "raktha pariksha entha", "khoon ki jaanch", "రక్త పరీక్ష రిపోర్ట్ ఎప్పుడు వస్తుంది", "खून की जांच",
+    "gunde checkup entha", "dil ka checkup", "bp checkup", "uric acid test", "chest ct scan price", "dog bite vaccine price",
+    "fracture follow up appointment", "physiotherapy for stroke patient", "delivery charges", "faint line on pregnancy test",
+    // pains and answers that are not emergencies
+    "stomach pain", "kadupu noppi", "body weakness", "slipped disc treatment", "Monday fits me", "tomorrow evening fits my schedule",
+    "she is not working on Monday can she come", "save my number", "kharcha entha avutundi",
+    // names
+    "Kalindi", "Zahara", "Sanskruthi", "Neelam", "Srinivas", "Swathi", "Sampath", "Fatima",
+  ];
+  assert.deepEqual(texts.filter(caught), []);
+});
+
+test("a gunde noppi message gets the approved line and an instant alert, like chest pain", async () => {
+  const w = world("Clinic");
+  await w.say("nanna ki gunde noppi vastundi");
+  assert.deepEqual(w.toPatient(), [CLINIC.emergency_safety, CLINIC.ask_name]);
+  assert.equal(w.toOwner().length, 1);
+  assert.match(w.toOwner()[0].body, /URGENT/);
+});
+
+test("a very long message cannot hold up the chat", () => {
+  for (const part of ["chest blood head face he baby stomach sudden ", "not ", "my crown ", "severe stomach ", "రక్తం గుండె ", "a"]) {
+    const text = part.repeat(Math.ceil(4096 / part.length));
+    const started = performance.now();
+    caught(text);
+    assert.ok(performance.now() - started < 1000, part);
+  }
+});
