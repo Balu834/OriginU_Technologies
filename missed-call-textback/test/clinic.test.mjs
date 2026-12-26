@@ -335,6 +335,31 @@ test("long, mixed and misspelt messages are caught", () => {
   assert.deepEqual(texts.filter((t) => !caught(t)), []);
 });
 
+test("a newborn who does not feed, or is cold, limp, dull or hot, is an emergency", () => {
+  const texts = [
+    "new born not taking milk and body is cold", "puttina babu palu tagatle ollu challaga aipoindi", "15 din ka bacha tez bukhar doodh nahi pi raha sust pada hai",
+    "10 दिन का बच्चा है पसली चल रही दूध भी नही पी रहा", "infant loose motions 15 times no urine eyes gone inside very dull", "baby born 5 days back not taking feed since night",
+    "1 month baby 102 fever crying nonstop", "premature baby not sucking properly", "4 rojula paapa ollu vedi ga undi", "bachchi 5 din ki hai dudh nahi pi rahi",
+    "పసిబిడ్డకి జ్వరం బాగా ఉంది", "5 రోజుల పాప పాలు తాగట్లేదు", "नवजात बच्चा दूध नहीं पी रहा",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+  const everyday = [
+    "newborn hearing test cost", "new born baby checkup appointment monday", "15 days baby vaccination", "1 month baby weight check", "baby fever since 3 days",
+    "7 months baby first tooth", "my baby is 10 months, not eating rice", "child dull in class", "శిశువు టీకా", "शिशु का टीका",
+  ];
+  assert.deepEqual(everyday.filter(caught), []);
+});
+
+test("more kinds of emergency: allergy, pregnancy, poison, self-harm, words typed together", () => {
+  const texts = [
+    "allergy came after tablet, lips fat, he is falling down", "she wrote a goodbye letter i am scared she will do something to herself", "ladka chuhe marne ki dawa khaliya",
+    "chacha ko naag dasa khet me kuch dikh nahi raha unko", "biwi pet se hai bohot blood jaara", "9va mahina hai aankh ke samne andhera aur jhatka aya abhi",
+    "after delivery fits came", "farmer sprayed pesticide now vomiting and saliva", "he is on the terrace saying he will jump", "well lo paddadu babu",
+    "heartattack vachindi anukunta", "gundenoppi vastundi", "oopiriaadatledu", "paamukatesindi", "saansnahi aa rahi", "she took 15 crocin tablets",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+});
+
 test("Hindi typed without its dots is caught too, and a mother-in-law is not a breath", () => {
   const texts = ["सीने मे दर्द", "सास नही ले पा रहे पापा", "होश नही है माँ को", "मुह टेढा हो गया", "आख नही खोल रहा बच्चा", "साप ने काटा खेत मे", "गले मे कुछ फस गया", "बोल नही पा रहे दादाजी"];
   assert.deepEqual(texts.filter((t) => !caught(t)), []);
@@ -347,7 +372,8 @@ test("bills, old injuries, 'not an emergency' and local names stay a normal chat
     "pls change emergency contact number in my file", "brother fits tablets refill, no fits since 2 yrs. new slip needed", "gums bleed little when brushing, cleaning required?",
     "icu bill copy needed for insurance, discharged in nov", "haath ka purana fracture thand me dard karta, dikhana tha", "ఎమర్జెన్సీ కాదు మామూలు చెకప్ ఫీజు ఎంత",
     "not an emergency, just want cleaning", "emergency nahi hai, sirf checkup", "इमरजेंसी नही है, चेकअप कराना है", "had snake bite 5 years back, allergy test needed?",
-    "ooper wala daant dard", "I am Damu garu", "Nipun", "Pamuru", "Pamulapadu", "Kukatpally", "Dilsukhnagar", "Dammaiguda",
+    "heart attack was in 2021, want yearly review appt", "no emergency just want to show reports to dr", "saans wali exercise sikhate ho kya",
+    "2 साल पुराने एक्सीडेंट का पैर दर्द, हड्डी वाले डॉक्टर हैं?", "pregnant want eye checkup", "can't see anything without glasses", "ooper wala daant dard", "I am Damu garu", "Nipun", "Pamuru", "Pamulapadu", "Kukatpally", "Dilsukhnagar", "Dammaiguda",
   ];
   assert.deepEqual(texts.filter(caught), []);
 });
@@ -369,10 +395,14 @@ test("a gunde noppi message gets the approved line and an instant alert, like ch
 });
 
 test("a very long message cannot hold up the chat", () => {
-  for (const part of ["chest blood head face he baby stomach sudden ", "not ", "my crown ", "severe stomach ", "రక్తం గుండె ", "a"]) {
+  for (const part of ["chest blood head face he baby stomach sudden ", "not ", "my crown ", "severe stomach ", "రక్తం గుండె ", "a", "a ", "दर्द aaaaaaaa", "appointment now ", "since 2 years bleeding "]) {
     const text = part.repeat(Math.ceil(4096 / part.length));
-    const started = performance.now();
-    caught(text);
-    assert.ok(performance.now() - started < 1000, part);
+    // The fastest of three, so that a busy computer does not fail the test.
+    const times = [1, 2, 3].map(() => {
+      const started = performance.now();
+      caught(text);
+      return performance.now() - started;
+    });
+    assert.ok(Math.min(...times) < 200, `${part}: ${Math.min(...times)} ms`);
   }
 });
