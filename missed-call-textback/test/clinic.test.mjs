@@ -360,6 +360,33 @@ test("more kinds of emergency: allergy, pregnancy, poison, self-harm, words type
   assert.deepEqual(texts.filter((t) => !caught(t)), []);
 });
 
+test("plain root words of an emergency are caught, in three languages", () => {
+  const texts = [
+    // Not conscious, fits
+    "दादी बेहोस है", "uncle not answering when we call his name", "bhai lying on floor", "తాతయ్య కూలిపోయారు", "papa nahi uth ra", "dada jawab nai dera", "amma kallu telvatle",
+    "kallu tela vesadu", "his eyes went up", "aankhen upar chad gayi", "बच्चे को झटके आ रहे हैं", "bachcha akad gaya",
+    // Swallowed, bitten, cut
+    "pilladu kerosin bottle notlo pettukunnadu", "beti ne tejab pi liya", "उसने तेजाब पी लिया", "chuhe marne wali dawa khaliya", "khet me naag tha pair pe dasa hai",
+    "kisi ne chaku maar diya", "पेट में चाकू लगा है", "usne nas kaat li", "usne kalai kaat li", "నరం కోసుకుంది", "finger came off in machine", "వేళ్లు తెగిన రక్తం",
+    // Falls, blood, burns
+    "second floor nunchi paddadu", "deewar ke neeche dab gaya", "rod inside his leg", "haddi bahar dikh rahi", "raktham kakkindu", "kapde khoon se bheeg gaye", "2 hours lo 5 pads over", "बडे थक्के आ रहे",
+    "మరిగే నీళ్లు పడ్డాయి", "మరిగే నూనె ఒలికింది", "boiling water padindi cheyyi meeda", "skin coming off after hot water", "తోలు ఊడిపోయింది",
+    // Birth and babies
+    "baby head seen", "bachche ka sar dikhne laga", "bachcha paida hogaya ghar pe rora nai", "baby not feeding and looks yellow", "baby doodh nahi pi raha bukhar hai",
+    "baby motions eyes went inside", "baby crying no tears motions since morning", "aankh dhas gayi hai bachche ki", "babu netthi gunta padindi",
+    // Breathing, sudden, sugar
+    "finger machine 81", "oxygen 88 percent", "nails are blue", "puff vesina taggatle, no use", "worst headache of my life", "aisa sar dard kabhi nahi hua", "suddenly eye dark",
+    "ek aankh andhera ho gaya", "urine not coming since last night", "peshab nai utra kal se", "शुगर लो",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+  const everyday = [
+    "gave blood, report is ready or not", "ambulance number for our notice board", "stitches mark on forehead from last month", "burn healed but black mark", "gardan akad gayi", "nas dab gayi hai",
+    "peshab nahi rukta", "dry eyes no tears in my eyes", "doctor not answering phone", "mera message ka jawab nahi diya", "naaku telvatle enti problem", "baby head shape doubt",
+    "finger nail came off", "dead skin coming off feet", "rod inside leg since 2 years, xray needed", "dark circles suddenly increased", "शुगर की जांच करा लो", "జుట్టు కత్తిరించాలి", "Nag Das", "Nagesh Dasari",
+  ];
+  assert.deepEqual(everyday.filter(caught), []);
+});
+
 test("Hindi typed without its dots is caught too, and a mother-in-law is not a breath", () => {
   const texts = ["सीने मे दर्द", "सास नही ले पा रहे पापा", "होश नही है माँ को", "मुह टेढा हो गया", "आख नही खोल रहा बच्चा", "साप ने काटा खेत मे", "गले मे कुछ फस गया", "बोल नही पा रहे दादाजी"];
   assert.deepEqual(texts.filter((t) => !caught(t)), []);
