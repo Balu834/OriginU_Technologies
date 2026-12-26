@@ -265,6 +265,63 @@ test("everyday words that look like an emergency stay a normal chat", () => {
   assert.deepEqual(texts.filter(caught), []);
 });
 
+// One group at a time, so a failure names what is no longer caught.
+const EMERGENCIES_BY_GROUP = {
+  heart: ["dad says his chest feels like a stone is kept on it", "left shoulder and jaw paining since one hour, sweating a lot", "gunde daggara baruvu ga undi", "dil ki dhadkan bahut tez hai", "గుండె చాలా వేగంగా కొట్టుకుంటోంది", "दिल का दौरा पड़ा है"],
+  breathing: ["not getting air, please help", "short of breath while lying", "oxygen level 82", "gaali aadatledu naaku", "saans phool rahi hai baithe baithe", "గాలి ఆడటం లేదు", "दम घुट रहा है"],
+  stroke: ["mother's mouth has gone to one side", "dad suddenly not able to lift his right hand", "dad fell and is not talking", "nanna ki kudi cheyi kaalu paniche yatledu", "muh tedha ho gaya hai papa ka", "మాట సరిగా రావడం లేదు", "एक तरफ का हाथ पैर काम नहीं कर रहा"],
+  fits: ["my daughter is shaking and her eyes rolled up", "foam from mouth", "child had a fit now", "kallu paiki tirigayi, body bigusuku poyindi", "bachche ko daura pad raha hai", "నోట్లో నుంచి నురగ వస్తుంది", "आंखें ऊपर चढ़ गई हैं"],
+  "not waking up": ["my father is not waking up", "she is not opening her eyes", "amma kallu teravatledu", "papa uth nahi rahe hain", "పిలిచినా పలకడం లేదు", "आंख नहीं खोल रहा"],
+  bleeding: ["the wound won't stop bleeding", "she vomited blood", "small baby bleeding from nose", "raktam vaanthi chesukundi", "naak se khoon band nahi ho raha", "ముక్కు నుంచి రక్తం ఆగడం లేదు", "मुंह से खून आ रहा है"],
+  swallowed: ["my 2 year old swallowed a battery", "kid ate my bp tablets", "daughter had floor cleaner by mistake", "babu phenyl tagesadu", "bete ne dawai ki puri strip kha li", "పాప మాత్రలు మింగేసింది", "बच्चे ने फिनाइल पी लिया", "peanut went in windpipe"],
+  "bites and stings": ["brother bitten by snake", "thelu kuttindi", "saap ne kata hai", "పాము కాటేసింది", "साँप ने डसा", "bee sting face swelling"],
+  burns: ["hot water fell on my daughter's legs", "pressure cooker burst on her face", "vedi neellu padindi paapa meeda", "garam paani gir gaya bacche par", "చేయి కాలింది", "आग लग गई"],
+  "electric shock": ["got current shock from the motor", "husband touched live wire and fell", "shock kottindi annayya ki", "bijli ka jhatka laga", "కరెంట్ షాక్ కొట్టింది", "करंट लग गया"],
+  "falls and accidents": ["son fell from terrace", "car hit my brother", "little boy fell in accident", "bandi meeda nunchi paddanu", "lorry guddindi", "gaadi ne takkar maar di", "మేడ మీద నుంచి పడ్డాడు", "छत से गिर गया"],
+  pregnancy: ["wife is 8 months and bleeding", "my water bag burst", "no baby movement today", "baby kicks stopped", "noppulu start ayyayi 9 months", "pet me baccha hil nahi raha", "ఉమ్మనీరు పోయింది", "पानी की थैली फट गई"],
+  "baby turning blue": ["newborn lips are blue", "babu neeli ga aipoyadu", "baby neela pad gaya", "పాప నీలంగా మారింది", "बच्चा नीला पड़ गया"],
+  "swelling and allergy": ["lips swollen after injection", "throat is closing", "moham vaachipoyindi tablet vesukunnaka", "chehra sooj gaya hai dawai khane ke baad", "ముఖం వాచిపోయింది", "गला सूज गया है"],
+  "low sugar": ["sugar is 40 what to do", "sugar 52 undi, chematalu", "sugar thaggipoyindi", "షుగర్ పడిపోయింది", "शुगर कम हो गई है"],
+  "wanting to die": ["I don't want to live anymore", "thinking of killing myself", "naaku bathakalani ledu", "mujhe jeena nahi hai", "చనిపోవాలని ఉంది", "मरने का मन करता है"],
+  "asking for help": ["please come fast my father is serious", "tondaraga randi amma ki baledu", "jaldi aao papa ki halat kharab hai"],
+};
+
+for (const [group, texts] of Object.entries(EMERGENCIES_BY_GROUP)) {
+  test(`emergencies are caught: ${group}`, () => {
+    assert.deepEqual(texts.filter((t) => !caught(t)), []);
+  });
+}
+
+test("old, mild, report and price messages with an emergency word stay a normal chat", () => {
+  const texts = [
+    "bleeding gums since 1 month", "gums bleed when I brush", "piles bleeding sometimes", "nose bleeding sometimes in summer",
+    "masudo se khoon aata hai brush karte time", "చిగుళ్ళ నుంచి రక్తం వస్తుంది బ్రష్ చేసేటప్పుడు", "मसूड़ों से खून आता है",
+    "stroke follow up", "stroke patient monthly review", "my father had a stroke last year, need review appointment",
+    "accident 2 years back, knee pain now", "minor accident last month, need dressing change", "fits stopped 2 years ago, tablet dose change",
+    "breathing exercises class timings", "breathing test price", "labour ward charges?", "do you do painless delivery",
+    "leg fracture plaster removal date", "burn scar treatment", "child speech delay", "mouth ulcer on one side", "eye power gone up",
+    "acid in stomach", "sugar 110 fasting is it ok", "sugar since 20 years", "phone nahi uth raha", "kallu pain undi", "pannu padipoyindi",
+  ];
+  assert.deepEqual(texts.filter(caught), []);
+});
+
+test("an old or mild word does not hide that it is bad or back again", () => {
+  const texts = [
+    "had a stroke last year, now again stroke", "my son has epilepsy since 3 years, he is having fits", "tooth removed, gums bleeding not stopping",
+    "piles since 2 years, heavy bleeding today", "light bleeding, 7 months pregnant", "fits since 2 years, fits vastunnayi",
+    "bleeding from head after small fall", "accident, how much time will doctor take", "dog bit my baby, need appointment", "he has paralysis attack now, need appointment",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+});
+
+test("the 'which day' question names 108, for emergencies the word list misses", async () => {
+  assert.equal(CLINIC.ask_day, "Okay, noted. Which day suits you for a visit? If it is an emergency, please call 108 now.");
+  const w = world("Clinic");
+  await w.say("knee pain");
+  assert.deepEqual(w.toPatient(), [CLINIC.ask_day]);
+  for (const other of [CLINIC.ask_problem, CLINIC.ask_name, CLINIC.lead_confirmation]) assert.doesNotMatch(other, /108/);
+});
+
 test("a gunde noppi message gets the approved line and an instant alert, like chest pain", async () => {
   const w = world("Clinic");
   await w.say("nanna ki gunde noppi vastundi");
