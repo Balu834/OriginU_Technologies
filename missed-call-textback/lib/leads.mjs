@@ -68,7 +68,7 @@ export function canTransition(from, to) {
   return allowedTransitions(from).includes(to);
 }
 
-export function createLead({ callerNumber, fields, emergency }) {
+export function createLead({ callerNumber, fields, emergency, patient = false }) {
   const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
@@ -80,7 +80,7 @@ export function createLead({ callerNumber, fields, emergency }) {
     // The event date as the customer wrote it ("14th Feb", "next month").
     // Only events businesses ask for it; empty for everyone else.
     eventDate: fields.date ?? "",
-    summary: buildSummary(fields),
+    summary: patient ? buildPatientSummary(fields) : buildSummary(fields),
     status: "new",
     priority: emergency ? "URGENT" : "NORMAL",
     source: "missed_call_whatsapp",
@@ -107,6 +107,12 @@ export function buildSummary({ problem, area, urgency, date }) {
         ? `customer needs a technician (${urgency}).`
         : "customer needs a technician.";
   return `${problemPart}${areaPart}; ${urgencyPart}`;
+}
+
+/** A clinic's lead: the patient's own words, with no "technician" in it. */
+function buildPatientSummary({ problem, urgency }) {
+  const wrote = problem ? `Patient wrote: "${problem}".` : "Patient enquiry.";
+  return urgency ? `${wrote} Day: ${urgency}.` : wrote;
 }
 
 export function formatOwnerNotification(lead) {

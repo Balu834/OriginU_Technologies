@@ -61,5 +61,17 @@
     "main_number_card": "You can also chat with us on our main WhatsApp number, {{1}}. Tap Message on the contact below.",
 
     "emergency_safety": ""
+  },
+
+  "_conversation_clinic": {
+    "_note": "Used instead of _conversation for clinics, dentists, hospitals, physiotherapists and labs (lib/verticals.mjs). No medical advice, no diagnosis and no promise of an appointment: the clinic calls back. emergency_safety is sent when a message contains a medical emergency word; it must not judge what the patient wrote. main_number_card comes from _conversation.",
+
+    "ask_problem": "Thanks for your message. What do you need help with?",
+    "ask_day": "Okay, noted. Which day suits you for a visit?",
+    "ask_name": "Thanks. May I have your name?",
+
+    "lead_confirmation": "Thanks {{1}}! We have your message and will call you back. Your visit is confirmed only after that call.",
+
+    "emergency_safety": "This chat is automatic. If this is an emergency, please call 108 or go to the nearest hospital now. Do not wait for our call."
   }
 }

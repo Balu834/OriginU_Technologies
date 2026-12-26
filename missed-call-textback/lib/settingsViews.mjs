@@ -186,8 +186,9 @@ export function onboardingPage({ error, values = {} } = {}) {
         <option value="Electrical"><option value="Plumbing"><option value="AC repair">
         <option value="Wedding and events"><option value="Makeup artist"><option value="Photography">
         <option value="Catering"><option value="Decor">
+        <option value="Clinic"><option value="Dental clinic">
       </datalist>
-      <p class="hint">Sets the questions customers are asked. Wedding, events, makeup, photography, catering and decor businesses are asked for the occasion and date.</p>
+      <p class="hint">Sets the questions customers are asked. Wedding, events, makeup, photography, catering and decor businesses are asked for the occasion and date. Clinics are asked which day suits the patient.</p>
 
       <label for="businessPhone">Business phone</label>
       <input id="businessPhone" name="businessPhone" placeholder="+91…" value="${v("businessPhone")}">

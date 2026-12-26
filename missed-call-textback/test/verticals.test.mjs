@@ -27,7 +27,7 @@ test("wedding, makeup, photography and catering businesses are the events type",
   for (const industry of ["Makeup artist", "Wedding and events", "Bridal makeup", "Photography", "Caterers", "Decor", "Event planner"]) {
     assert.equal(verticalFor({ industry }), "events", industry);
   }
-  for (const industry of ["Electrical", "Plumbing", "AC repair", "", "Clinic"]) {
+  for (const industry of ["Electrical", "Plumbing", "AC repair", ""]) {
     assert.equal(verticalFor({ industry }), "services", industry);
   }
 });

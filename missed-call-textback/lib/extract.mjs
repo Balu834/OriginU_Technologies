@@ -98,7 +98,7 @@ const MAX_ANSWER_WORDS = { problem: 15, date: 6, area: 4, name: 4, urgency: 4 };
  * land in the right slot instead of triggering a re-ask.
  */
 // A greeting is a hello, not an answer to "what do you need?".
-const GREETING_RE = /^\s*(?:hi+|hello+|hey+|hii+|helo|hlo|namaste|namaskar|good\s+(?:morning|afternoon|evening)|yes|yeah|ok(?:ay)?|sir|madam|anna|bhai)(?:[\s!.,]+(?:hi+|hello+|there|sir|madam|anna|bhai|ji))*[\s!.?]*$/i;
+const GREETING_RE = /^\s*(?:hi+|hello+|hey+|hii+|helo|hlo|namaste|namaskar|good\s+(?:morning|afternoon|evening)|yes|yeah|ok(?:ay)?|sir|madam|anna|bhai|doctor)(?:[\s!.,]+(?:hi+|hello+|there|sir|madam|anna|bhai|ji|doctor|dr|garu))*[\s!.?]*$/i;
 
 export function applyAwaitingFallback(text, awaitingField, found) {
   if (!awaitingField || typeof text !== "string") return found;
@@ -127,6 +127,42 @@ export function applyAwaitingFallback(text, awaitingField, found) {
       out.area = capitalize(second);
     }
   }
+  return out;
+}
+
+// "appointment tomorrow", "can I come on Monday evening", but not "appointment
+// for pain since Monday".
+const DAY_REQUEST_RE = new RegExp(
+  `\\b(?:appointment|come|visit|book|slot|available|open)\\b(?:(?!\\b(?:since|from|last)\\b)[^.,;\\n])*?` +
+    `(\\b(?:day after tomorrow|today|tomorrow|(?:(?:this|next|coming)\\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\\b(?:\\s+(?:morning|afternoon|evening|night)\\b)?|${DATE_RE.source})`,
+  "i"
+);
+const STATED_NAME_RE = /\bmy name is\s+([A-Za-z]{2,20})\b/i;
+const MAX_WRITTEN = 300;
+
+/**
+ * extractFields + applyAwaitingFallback, for a clinic's patients.
+ *
+ * Patients answer in sentences the patterns above misread: "I am having
+ * tooth pain" gave the name "Having", "pain in knee" the area "Knee" and
+ * "fever, cough" the area "Cough". So the need and the day are kept as the
+ * patient wrote them, and only what is said plainly is picked out of them.
+ */
+export function extractClinicFields(text, awaitingField) {
+  if (typeof text !== "string" || !/[\p{L}\p{N}]/u.test(text) || GREETING_RE.test(text)) return {};
+  if (awaitingField === "name") {
+    const { name } = applyAwaitingFallback(text, "name", extractFields(text));
+    return name ? { name } : {};
+  }
+
+  const out = {};
+  if (awaitingField === "problem" || awaitingField === "urgency") {
+    out[awaitingField] = text.replace(/\s+/g, " ").trim().slice(0, MAX_WRITTEN);
+  }
+  const day = awaitingField === "problem" && text.match(DAY_REQUEST_RE);
+  if (day) out.urgency = day[1].replace(/\s+/g, " ");
+  const name = text.match(STATED_NAME_RE);
+  if (name) out.name = capitalize(name[1]);
   return out;
 }
 
