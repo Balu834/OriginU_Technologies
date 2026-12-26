@@ -314,6 +314,44 @@ test("an old or mild word does not hide that it is bad or back again", () => {
   assert.deepEqual(texts.filter((t) => !caught(t)), []);
 });
 
+test("a routine word does not hide something that has just happened", () => {
+  const texts = [
+    "accident just now, how much is the fee", "accident ayyindi, fee entha", "accident ayyindi, he has sugar since 5 years", "stroke vachindi, charges entha avutundi",
+    "ambulance needed, insurance papers with us", "he drank poison, he has old fracture", "chest pain, need appointment tomorrow", "snake bite, diabetes since 5 years",
+    "bleeding from head, he has bp since 5 years", "leg broken, x-ray price", "emergency, my father has pain since 2 months", "पापा को लकवा हो गया फीस कितनी", "యాక్సిడెంట్ అయింది ఫీజు ఎంత",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+});
+
+test("long, mixed and misspelt messages are caught", () => {
+  const texts = [
+    "dad mouth went one side suddenly", "daughter ate grandpa bp tablets dont know how many", "new born not taking milk and body is cold",
+    "sugar 42 showing on machine he is shivering and confused", "gas cylinder pelindi vadina ki mantalu antukunnay", "kadupulo baby kadalika ledu poddunnunchi bayam ga undi",
+    "seedi se giri nani kamar tut gayi shayad uth nahi pa rahi", "తాత స్ప్రుహ లేదు లేపితే లేవట్లేదు", "నిద్ర మాత్రలు చాలా వేసుకుంది అక్క మత్తుగా పడుంది",
+    "पेट मे बच्चा सुबह से घूम नही रहा 9वा महीना", "दमा का अटैक आया पंप से आराम नही होठ नीले",
+    "9 month pregnant pain coming every 5 min", "insulin taken without food and now shivering", "ate prawns now neck and eyes swollen", "van hit my father on road",
+    "didi seedhi se fisal gayi sar se khoon", "chelli nidra tablets motham vesukundi", "కడుపులో బిడ్డ కదలికలు తగ్గాయి",
+  ];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+});
+
+test("Hindi typed without its dots is caught too, and a mother-in-law is not a breath", () => {
+  const texts = ["सीने मे दर्द", "सास नही ले पा रहे पापा", "होश नही है माँ को", "मुह टेढा हो गया", "आख नही खोल रहा बच्चा", "साप ने काटा खेत मे", "गले मे कुछ फस गया", "बोल नही पा रहे दादाजी"];
+  assert.deepEqual(texts.filter((t) => !caught(t)), []);
+  assert.deepEqual(["सास को घुटने में दर्द है", "सास का चेकअप कराना है"].filter(caught), []);
+});
+
+test("bills, old injuries, 'not an emergency' and local names stay a normal chat", () => {
+  const texts = [
+    "old fracture left hand, plaster removed last month. need review", "food poisoning admission last month, need bill copy for claim",
+    "pls change emergency contact number in my file", "brother fits tablets refill, no fits since 2 yrs. new slip needed", "gums bleed little when brushing, cleaning required?",
+    "icu bill copy needed for insurance, discharged in nov", "haath ka purana fracture thand me dard karta, dikhana tha", "ఎమర్జెన్సీ కాదు మామూలు చెకప్ ఫీజు ఎంత",
+    "not an emergency, just want cleaning", "emergency nahi hai, sirf checkup", "इमरजेंसी नही है, चेकअप कराना है", "had snake bite 5 years back, allergy test needed?",
+    "ooper wala daant dard", "I am Damu garu", "Nipun", "Pamuru", "Pamulapadu", "Kukatpally", "Dilsukhnagar", "Dammaiguda",
+  ];
+  assert.deepEqual(texts.filter(caught), []);
+});
+
 test("the 'which day' question names 108, for emergencies the word list misses", async () => {
   assert.equal(CLINIC.ask_day, "Okay, noted. Which day suits you for a visit? If it is an emergency, please call 108 now.");
   const w = world("Clinic");
