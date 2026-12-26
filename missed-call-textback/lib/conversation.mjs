@@ -7,7 +7,7 @@
  */
 import crypto from "node:crypto";
 import { isEmergency } from "./emergency.mjs";
-import { extractFields, applyAwaitingFallback, nextMissingField } from "./extract.mjs";
+import { extractFields, extractClinicFields, applyAwaitingFallback, nextMissingField } from "./extract.mjs";
 import { createLead, formatOwnerNotification } from "./leads.mjs";
 import { logError } from "./logger.mjs";
 import { createMessage, providerMessageId } from "./messages.mjs";
@@ -194,14 +194,16 @@ export async function handleInboundMessage(
 
   // Extract before the emergency check so a message like "the socket is
   // sparking" still contributes "socket" to the lead, not just the alert.
-  const found = applyAwaitingFallback(text, conversation.awaiting, extractFields(text));
+  const found = vertical.patients
+    ? extractClinicFields(text, conversation.awaiting)
+    : applyAwaitingFallback(text, conversation.awaiting, extractFields(text));
   conversation.fields = { ...found, ...conversation.fields }; // never overwrite an already-known field
 
   // The business's own name for the owner, falling back to the
   // deployment-wide value when no business context was routed in.
   const ownerName = ownerNameFor(context, config.OWNER_NAME);
 
-  if (vertical.emergencyChecks && isEmergency(text) && !conversation.emergency) {
+  if (vertical.emergencyChecks && isEmergency(text, vertical.emergencyPattern) && !conversation.emergency) {
     conversation.emergency = true;
     result.emergency = true;
     // No greeting on a safety message. Someone reporting sparking does
@@ -216,7 +218,7 @@ export async function handleInboundMessage(
       // stored. Stamping its id on the message would point at a lead that
       // does not exist and can never be deleted, so this stays unassigned
       // and is claimed by the backfill below if the lead completes.
-      const partialLead = createLead({ callerNumber: from, fields: conversation.fields, emergency: true });
+      const partialLead = createLead({ callerNumber: from, fields: conversation.fields, emergency: true, patient: vertical.patients });
       await sendAndRecord(config.MOHAMED_WHATSAPP_NUMBER, formatOwnerNotification(partialLead), "owner", null, partialLead);
     }
     // Fall through into the normal ask/complete flow below — the customer
@@ -228,7 +230,8 @@ export async function handleInboundMessage(
     // in and get misread as an answer to a later question instead.
   }
 
-  const missing = nextMissingField(conversation.fields, vertical.fieldOrder);
+  const fieldOrder = (conversation.emergency && vertical.emergencyFieldOrder) || vertical.fieldOrder;
+  const missing = nextMissingField(conversation.fields, fieldOrder);
 
   // Decide the whole next state, then persist it BEFORE any outbound send.
   // The webhook marks a message id processed before calling us, so Meta's
@@ -237,7 +240,7 @@ export async function handleInboundMessage(
   // customer just told us and no retry would ever recover it.
   let lead = null;
   if (!missing) {
-    lead = createLead({ callerNumber: from, fields: conversation.fields, emergency: conversation.emergency });
+    lead = createLead({ callerNumber: from, fields: conversation.fields, emergency: conversation.emergency, patient: vertical.patients });
     conversation.completed = true;
     conversation.awaiting = null;
     result.leadCompleted = true;
