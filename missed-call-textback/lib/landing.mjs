@@ -863,11 +863,12 @@ function proofBlock(proof) {
  *               lib/billing.mjs by being retyped here.
  * @param chat   True when a support WhatsApp number is configured: the page
  *               then offers "Chat with us on WhatsApp" (GET /chat).
+ * @param chatFrom The source those chat links carry (homeChatSource in routes/chat.mjs).
  * @param tryDemo True when a demo WhatsApp line is configured: the demo
  *               section then offers "Try it on WhatsApp" (GET /demo).
  * @param proof  A real customer quote or screenshot; see proofBlock. None by default.
  */
-export function landingPage({ businessName = "", plans = null, chat = false, tryDemo = false, proof = null } = {}) {
+export function landingPage({ businessName = "", plans = null, chat = false, chatFrom = "site", tryDemo = false, proof = null } = {}) {
   const free = plans?.FREE ?? { price: "Free", leads: 25, messages: 250, trialDays: 30 };
   // "your first month" when the trial is the usual 30 days, the exact days otherwise.
   const firstPeriod = !free.trialDays || free.trialDays === 30 ? "your first month" : `your first ${free.trialDays} days`;
@@ -902,7 +903,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, try
   ];
 
   // Visitors start the chat themselves, which WhatsApp's rules allow.
-  const chatUrl = "/chat?from=site";
+  const chatUrl = `/chat?from=${chatFrom}`;
 
   const navLinks = [
     ["#how", "How It Works"],

@@ -16,7 +16,7 @@ function captureLogs(fn) {
 }
 
 test("/chat opens a WhatsApp chat with the support number and a typed greeting", () => {
-  const { result } = captureLogs(() => handleChat(ctxFor("from=instagram"), { config: CONFIG }));
+  const { result } = captureLogs(() => handleChat(ctxFor("from=site"), { config: CONFIG }));
   assert.equal(result.status, 302);
   assert.equal(result.headers.Location, `https://wa.me/919000000001?text=${encodeURIComponent(CHAT_GREETING)}`);
   assert.equal(result.headers["Cache-Control"], "no-store");
@@ -29,10 +29,33 @@ test("/chat?from=voice types a greeting about the AI lead caller, other links ke
   assert.notEqual(VOICE_GREETING, CHAT_GREETING);
 });
 
+test("/chat says in the greeting where the visitor saw us, for the six sources it can name", () => {
+  const greeting = (from) => {
+    const { result } = captureLogs(() => handleChat(ctxFor(`from=${from}`), { config: CONFIG }));
+    return new URL(result.headers.Location).searchParams.get("text");
+  };
+  const rest = "I'd like to know about MissedCall for my business.";
+  assert.equal(greeting("instagram"), `Hi, I saw you on Instagram. ${rest}`);
+  assert.equal(greeting("facebook"), `Hi, I saw you on Facebook. ${rest}`);
+  assert.equal(greeting("youtube"), `Hi, I saw you on YouTube. ${rest}`);
+  assert.equal(greeting("linkedin"), `Hi, I saw you on LinkedIn. ${rest}`);
+  assert.equal(greeting("status"), `Hi, I saw your WhatsApp Status. ${rest}`);
+  assert.equal(greeting("google"), `Hi, I found you on Google. ${rest}`);
+  assert.equal(greeting("Instagram"), greeting("instagram"));
+  // Every other source, known or not, keeps the plain greeting.
+  for (const from of ["site", "email", "x", "qr", "search", "", "tiktok", "constructor", "<script>"]) {
+    assert.equal(greeting(from), CHAT_GREETING, from);
+  }
+});
+
 test("/chat logs where the link was shared, and anything unknown as other", () => {
   const known = captureLogs(() => handleChat(ctxFor("from=Instagram"), { config: CONFIG }));
   assert.equal(JSON.parse(known.lines[0]).event, "chat_link_opened");
   assert.equal(JSON.parse(known.lines[0]).from, "instagram");
+  for (const from of ["status", "google"]) {
+    const { lines } = captureLogs(() => handleChat(ctxFor(`from=${from}`), { config: CONFIG }));
+    assert.equal(JSON.parse(lines[0]).from, from);
+  }
 
   const unknown = captureLogs(() => handleChat(ctxFor("from=<script>"), { config: CONFIG }));
   assert.equal(JSON.parse(unknown.lines[0]).from, "other");
@@ -70,4 +93,27 @@ test("the homepage offers the WhatsApp chat only when a support number is set", 
   assert.doesNotMatch(withoutChat, /\/chat/);
   assert.doesNotMatch(withoutChat, /wa-float"/);
   assert.equal(landingPage().includes("/chat"), false);
+});
+
+test("the homepage keeps the source a visitor came from in every chat link", () => {
+  const home = (query) => handleLanding({ query: new URLSearchParams(query), headers: {} }, { config: CONFIG });
+  const chatLinks = (html) => html.match(/\/chat\?from=[^"]*/g) ?? [];
+  const plain = home("").html;
+  const count = chatLinks(plain).length;
+  assert.ok(count >= 3);
+
+  for (const from of ["instagram", "facebook", "youtube", "linkedin", "status", "google"]) {
+    const res = home(`from=${from}`);
+    assert.deepEqual(chatLinks(res.html), Array(count).fill(`/chat?from=${from}`));
+    // Nothing else on the page changes, and it is kept by the CDN like the plain page.
+    assert.equal(res.html.replaceAll(`/chat?from=${from}`, "/chat?from=site"), plain);
+    assert.equal(res.headers["Cache-Control"], home("").headers["Cache-Control"]);
+  }
+  assert.match(home("from=Instagram&fbclid=abc").html, /href="\/chat\?from=instagram"/);
+  assert.match(home("ref=ravi&from=instagram").html, /href="\/chat\?from=instagram"/);
+
+  // Anything else gives exactly the plain page: the value never reaches the HTML.
+  for (const from of ["voice", "email", "tiktok", "constructor", '"><script>alert(1)</script>', "instagram\"x"]) {
+    assert.equal(home(new URLSearchParams({ from }).toString()).html, plain, from);
+  }
 });
