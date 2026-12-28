@@ -371,6 +371,21 @@ test("an unmapped or unhandled event changes nothing", async () => {
   assert.equal((await w.billing.forBusiness(w.bizA.id)).plan, "FREE");
 });
 
+test("a charge leaves the real amount that was paid, and only a charge does", async () => {
+  const w = await buildWorld();
+  await w.store.saveProviderSubscription(SUB_A, w.bizA.id);
+  await w.billing.beginCheckout({ businessId: w.bizA.id, plan: "PRO", providerSubscriptionId: SUB_A });
+  const withPayment = (event, payment) => {
+    const e = subscriptionEvent({ event, status: "active", eventId: `evt_${event}_${payment.id}` });
+    e.payload.payment = { entity: payment };
+    return webhookCtx(e);
+  };
+  await handleRazorpayWebhook(withPayment("subscription.activated", { id: "pay_0", amount: 100, created_at: NOW }), w);
+  assert.equal((await w.billing.forBusiness(w.bizA.id)).lastPayment, null);
+  await handleRazorpayWebhook(withPayment("subscription.charged", { id: "pay_1", amount: 29900, created_at: NOW }), w);
+  assert.deepEqual((await w.billing.forBusiness(w.bizA.id)).lastPayment, { id: "pay_1", amountPaise: 29900, at: new Date(NOW * 1000).toISOString() });
+});
+
 test("only subscription.charged advances the billing period", () => {
   const advancing = Object.entries(HANDLED_EVENTS).filter(([, v]) => v.advancesPeriod).map(([k]) => k);
   assert.deepEqual(advancing, ["subscription.charged"]);

@@ -40,6 +40,13 @@ const FOUNDER_ALERTS = {
 /** Razorpay retries for up to 24h; a day of margin beyond that is plenty. */
 const EVENT_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+/** The payment that came with an event, for our own books (lib/centreNews.mjs), or null. */
+function paymentOf(payload) {
+  const payment = payload?.payload?.payment?.entity;
+  if (payload?.event !== "subscription.charged" || !payment?.id || !(Number.isInteger(payment.amount) && payment.amount > 0)) return null;
+  return { id: String(payment.id), amountPaise: payment.amount, at: isoFromUnix(payment.created_at) ?? new Date().toISOString() };
+}
+
 export async function handleRazorpayWebhook(ctx, deps) {
   const { store, billing, razorpay } = deps;
 
@@ -140,6 +147,7 @@ export async function handleRazorpayWebhook(ctx, deps) {
       currentPeriodEnd: advancesPeriod
         ? isoFromUnix(subscription.current_end)
         : (existing?.currentPeriodEnd ?? null),
+      lastPayment: paymentOf(payload),
       reason: `razorpay:${event}`,
     });
   } catch (err) {
