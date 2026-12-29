@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { landingPage } from "../lib/landing.mjs";
+import templates from "../templates.json" with { type: "json" };
 
 const PRIMARY = /<a class="btn btn-primary btn-lg" href="\/signup">Get MissedCall Free for 1 Month<\/a>/g;
 const CHAT = /<a class="btn btn-ghost btn-lg" href="\/chat\?from=site">Chat with us on WhatsApp<\/a>/g;
@@ -152,4 +153,25 @@ test("the scene's size rules leave no gap between two breakpoints", () => {
   assert.match(html, /\n  \.mock \{ --sc:\.86; margin-right:76px; \}/);
   assert.match(html, /@media \(min-width: 1280px\) \{ \.mock \{ --sc:1;/);
   assert.match(html, /@media \(max-width: 1000px\) \{ \.mock \{ --sc:1; margin-right:0; \}/);
+});
+
+test("the example is a clinic, and its chat says what the product really says", () => {
+  const html = landingPage();
+  assert.doesNotMatch(html, /City Electricals|AC not cooling/);
+  assert.ok(html.includes("<b>Sample Dental Clinic</b>"));
+  const opening = templates.missed_call_immediate.body.split(", and {{owner_name}}")[0].replace("{{business_name}}", "Sample Dental Clinic");
+  assert.ok(html.includes(`<div class="bub out">${opening}.<`), "the first message drifted from templates.json");
+  assert.ok(html.includes(`<div class="bub out">${templates._conversation_clinic.ask_day}<`), "the question drifted from templates.json");
+});
+
+test("the page says plainly that Meta bills the owner, and never that no Meta step or card is needed at all", () => {
+  const html = landingPage();
+  const pricing = html.slice(html.indexOf('<section id="pricing"'), html.indexOf("</main>"));
+  assert.match(pricing, /Meta bills it to you, so you add your own payment method at Meta, such as a card\. Without it, your callers get no message\./);
+  assert.doesNotMatch(html, /No Facebook or Meta steps|No credit card/i);
+  assert.doesNotMatch(html, /no card needed(?! to sign up)/i);
+});
+
+test("the questions say why the free WhatsApp Business app is not enough", () => {
+  assert.match(landingPage(), /<summary>Isn&#39;t the free WhatsApp Business app enough\?<\/summary>\s*<p>Not for missed calls\./);
 });
