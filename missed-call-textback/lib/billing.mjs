@@ -206,6 +206,7 @@ export function subscriptionRecord({
   currentPeriodStart = null,
   currentPeriodEnd = null,
   pendingPlan = null,
+  lastPayment = null,
   createdAt = null,
   updatedAt = null,
 } = {}) {
@@ -228,6 +229,8 @@ export function subscriptionRecord({
     // customer pays, so the webhook can learn which plan a payment is for
     // without the payload telling it.
     pendingPlan,
+    // The last payment Razorpay told us about: { id, amountPaise, at }.
+    lastPayment,
     createdAt: createdAt ?? now,
     updatedAt: updatedAt ?? now,
     implicit: false,
@@ -322,6 +325,7 @@ export function createBillingService(store, { clock = () => new Date(), trial = 
         currentPeriodStart: rest.currentPeriodStart ?? null,
         currentPeriodEnd: rest.currentPeriodEnd ?? null,
         pendingPlan: rest.pendingPlan ?? existing?.pendingPlan ?? null,
+        lastPayment: rest.lastPayment ?? existing?.lastPayment ?? null,
         createdAt: existing?.createdAt ?? null,
         updatedAt: new Date().toISOString(),
       });

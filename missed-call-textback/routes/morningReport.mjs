@@ -80,7 +80,7 @@ export async function readAccounts(store) {
       store.getIntegrationByBusiness(business.id),
       store.getSubscription(business.id),
     ]);
-    return { business, subscription, connected: integrationState(integration) === "CONNECTED" };
+    return { business, subscription, connected: integrationState(integration) === "CONNECTED", connectedAt: integration?.lastVerifiedAt ?? null };
   }));
 }
 

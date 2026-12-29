@@ -99,6 +99,10 @@ export function loadConfig(env = process.env, dir = here) {
     // The Healthchecks.io address /api/heartbeat calls every five minutes.
     // Unset, the heartbeat still answers but tells nobody.
     HEALTHCHECK_PING_URL: merged.HEALTHCHECK_PING_URL ?? "",
+    // The operator's own command centre and the key that signs what we tell it
+    // once an hour (lib/centreNews.mjs). Unset, nothing is told.
+    CENTRE_URL: merged.CENTRE_URL ?? "",
+    CENTRE_NEWS_KEY: merged.CENTRE_NEWS_KEY ?? "",
     MISSED_CALL_API_KEY: merged.MISSED_CALL_API_KEY ?? "",
     WHATSAPP_MISSED_CALL_TEMPLATE: merged.WHATSAPP_MISSED_CALL_TEMPLATE ?? "missed_call_immediate",
     WHATSAPP_TEMPLATE_LANGUAGE: merged.WHATSAPP_TEMPLATE_LANGUAGE ?? "en",
