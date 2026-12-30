@@ -879,6 +879,8 @@ export function landingPage({ businessName = "", plans = null, chat = false, cha
   const freeCta = `Get MissedCall Free for ${freeDays === 30 ? "1 Month" : `${freeDays} Days`}`;
   const freeAmount = /^free$/i.test(String(free.price).trim()) ? "₹0" : free.price;
   const count = (n) => Number(n).toLocaleString("en-IN");
+  // Without a payment method at Meta every send fails (error 131042, routes/whatsappConnect.mjs).
+  const metaFee = `WhatsApp's own message fee is extra, also in ${firstPeriod}. Meta bills it to you, so you add your own payment method at Meta, such as a card. Without it, your callers get no message.`;
 
 
   // One list feeds both the answers on the page and the FAQ structured data,
@@ -886,6 +888,8 @@ export function landingPage({ businessName = "", plans = null, chat = false, cha
   const faqs = [
     ["How does it work?",
       "When a call to your business goes unanswered, we send that caller a WhatsApp message. They reply with what they need, the conversation collects their problem, area, name and timing, and the result appears in your dashboard as a lead."],
+    ["Isn't the free WhatsApp Business app enough?",
+      "Not for missed calls. Its greeting and away messages go only to people who write to you first. A missed call is not a message, so that caller gets nothing. MissedCall sends them a WhatsApp message from your number."],
     ["When does the WhatsApp message get sent?",
       "Right after the missed call is reported to us. Repeat calls from the same number within a short window don't trigger a second message, so nobody gets spammed."],
     ["Will it message people who haven't called me?",
@@ -897,7 +901,7 @@ export function landingPage({ businessName = "", plans = null, chat = false, cha
     ["Can I manage leads from my phone?",
       "Yes. The dashboard works on a phone, and each lead has call and WhatsApp buttons so you can reach the customer in one tap."],
     ["How much does it cost?",
-      `It's free for ${firstPeriod}, for up to ${free.leads} leads. After that, Pro is ${pro.price} and covers up to ${pro.leads} leads a month. If you don't upgrade, new missed calls simply stop getting a WhatsApp reply; your leads and dashboard stay.`],
+      `It's free for ${firstPeriod}, for up to ${free.leads} leads. After that, Pro is ${pro.price} and covers up to ${pro.leads} leads a month. If you don't upgrade, new missed calls simply stop getting a WhatsApp reply; your leads and dashboard stay. ${metaFee}`],
     ...(chat ? [["Can I ask questions before signing up?",
       "Yes. Tap “Chat with us on WhatsApp” and send your question. Someone from our team replies in that chat."]] : []),
   ];
@@ -913,14 +917,14 @@ export function landingPage({ businessName = "", plans = null, chat = false, cha
     ["#faq", "FAQ"],
   ];
 
-  const description = `When you miss a call, MissedCall WhatsApps the caller from your own number in seconds, collects what they need and alerts you. Free for ${firstPeriod}.`;
+  const description = `For clinics and shops: when you miss a call, MissedCall WhatsApps the caller from your number, asks what they need and alerts you. Free for ${firstPeriod}.`;
 
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Missed Call WhatsApp Auto Reply for Business | MissedCall</title>
+<title>Missed Call WhatsApp Reply for Clinics &amp; Shops | MissedCall</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${SITE_URL}/">
 <meta property="og:title" content="MissedCall — turn missed calls into WhatsApp leads">
@@ -978,7 +982,7 @@ ${FONT_LINKS}
             : `<a class="btn btn-ghost btn-lg" href="#demo">Watch the demo</a>`}
         </div>
         <p class="reassure">
-          <span>${tick} No credit card required</span>
+          <span>${tick} No card needed to sign up</span>
           <span>${tick} Up to ${escapeHtml(String(free.leads))} leads in ${escapeHtml(firstPeriod)}</span>
           <span>${tick} We set it up for you</span>
         </p>
@@ -987,7 +991,7 @@ ${FONT_LINKS}
 
       <div class="stage">
         <div class="mock" role="img"
-             aria-label="Product walkthrough: a missed call triggers a WhatsApp message, the customer replies that their AC is not cooling and gives their area, and a new lead is created.">
+             aria-label="Product walkthrough: a missed call to a dental clinic triggers a WhatsApp message, the patient replies that they need a teeth cleaning and which day suits them, and a new lead is created.">
           <div class="float f-call" aria-hidden="true">
             <span class="fi">${icon.missed}</span>
             <span><b>Missed call</b><small>+91 95051 41818 · just now</small></span>
@@ -998,15 +1002,15 @@ ${FONT_LINKS}
               <div class="status" aria-hidden="true"><span>10:42</span><span class="sig"><i style="height:5px"></i><i style="height:7px"></i><i style="height:9px"></i><i style="height:11px"></i></span></div>
               <div class="wa-top">
                 <span class="back" aria-hidden="true">‹</span>
-                <span class="ava" aria-hidden="true">CE</span>
-                <span><b>City Electricals</b><small>Business account</small></span>
+                <span class="ava" aria-hidden="true">SD</span>
+                <span><b>Sample Dental Clinic</b><small>Business account</small></span>
               </div>
               <div class="wa-body chat">
                 <div class="bub sys">Missed call · +91 95051 41818</div>
-                <div class="bub out">Sorry we missed your call — this is City Electricals. Reply here with what you need and your area.<span class="t">10:42</span></div>
-                <div class="bub in">AC not cooling<span class="t">10:43 <span class="seen">✓✓</span></span></div>
-                <div class="bub out">Sure. What area are you located in?<span class="t">10:43</span></div>
-                <div class="bub in">Kukatpally<span class="t">10:43 <span class="seen">✓✓</span></span></div>
+                <div class="bub out">Sorry we missed your call — this is Sample Dental Clinic. Reply here with what you need and your area.<span class="t">10:42</span></div>
+                <div class="bub in">Teeth cleaning<span class="t">10:43 <span class="seen">✓✓</span></span></div>
+                <div class="bub out">Okay, noted. Which day suits you for a visit? If it is an emergency, please call 108 now.<span class="t">10:43</span></div>
+                <div class="bub in">Saturday<span class="t">10:43 <span class="seen">✓✓</span></span></div>
                 <div class="bub sys">Lead created</div>
               </div>
               <div class="wa-input" aria-hidden="true"><span>Message</span><i>${icon.mic}</i></div>
@@ -1020,9 +1024,8 @@ ${FONT_LINKS}
             <div class="top"><strong>New lead</strong><span class="pill">New</span></div>
             <dl>
               <dt>Name</dt><dd>Balu</dd>
-              <dt>Problem</dt><dd>AC not cooling</dd>
-              <dt>Area</dt><dd>Kukatpally</dd>
-              <dt>Timing</dt><dd>Today</dd>
+              <dt>Problem</dt><dd>Teeth cleaning</dd>
+              <dt>Timing</dt><dd>Saturday</dd>
             </dl>
             <div class="acts" aria-hidden="true"><span class="a1">Call</span><span class="a2">WhatsApp</span></div>
           </div>
@@ -1036,7 +1039,7 @@ ${FONT_LINKS}
     <div class="wrap">
       <div class="fact"><b>Seconds</b><span>from a missed call to a WhatsApp reply</span></div>
       <div class="fact"><b>Your number</b><span>replies go out from your own business WhatsApp</span></div>
-      <div class="fact"><b>₹0</b><span>for ${escapeHtml(firstPeriod)}, no card needed</span></div>
+      <div class="fact"><b>₹0</b><span>for ${escapeHtml(firstPeriod)}, no card needed to sign up</span></div>
       <div class="fact"><b>One tap</b><span>to call or WhatsApp every lead back</span></div>
     </div>
   </div>
@@ -1088,7 +1091,7 @@ ${FONT_LINKS}
         ${card(icon.list, "Mobile dashboard", "See and manage every lead on your phone or a laptop.")}
         ${card(icon.phone, "One-tap call and WhatsApp", "Each lead has buttons to call or WhatsApp the customer straight away.")}
         ${card(icon.bolt, "Lead statuses", "Mark leads New, Contacted, In progress, Completed or Lost.")}
-        ${card(icon.gear, "Done-for-you setup", "We connect your WhatsApp number for you. No Facebook or Meta steps on your side.", "wide")}
+        ${card(icon.gear, "Done-for-you setup", "We connect your WhatsApp number for you. Meta bills WhatsApp messages to you, so you add your own payment method at Meta, such as a card.", "wide")}
       </div>
 
       <div class="browser" role="img" aria-label="The MissedCall lead dashboard with sample leads, filters and call buttons">
@@ -1117,15 +1120,15 @@ ${FONT_LINKS}
             </div>
             <div class="rows">
               <div class="row">
-                <div class="l"><span class="av" style="background:#0c7f57">B</span><div><div class="who">Balu</div><div class="what">AC not cooling · Kukatpally</div></div></div>
-                <div class="meta"><span class="pill">New</span><span>Today</span><span class="rbtn">${icon.phone}</span></div>
+                <div class="l"><span class="av" style="background:#0c7f57">B</span><div><div class="who">Balu</div><div class="what">Teeth cleaning</div></div></div>
+                <div class="meta"><span class="pill">New</span><span>Saturday</span><span class="rbtn">${icon.phone}</span></div>
               </div>
               <div class="row">
-                <div class="l"><span class="av" style="background:#2b6cb0">R</span><div><div class="who">Ravi</div><div class="what">Electrical issue · Miyapur</div></div></div>
+                <div class="l"><span class="av" style="background:#2b6cb0">R</span><div><div class="who">Ravi</div><div class="what">Dental check-up</div></div></div>
                 <div class="meta"><span class="pill amber">Contacted</span><span class="rbtn">${icon.phone}</span></div>
               </div>
               <div class="row">
-                <div class="l"><span class="av" style="background:#8a5cf6">S</span><div><div class="who">Suresh</div><div class="what">AC servicing · KPHB</div></div></div>
+                <div class="l"><span class="av" style="background:#8a5cf6">S</span><div><div class="who">Suresh</div><div class="what">Braces enquiry</div></div></div>
                 <div class="meta"><span class="pill grey">Completed</span><span class="rbtn">${icon.phone}</span></div>
               </div>
             </div>
@@ -1194,13 +1197,13 @@ ${FONT_LINKS}
       <div class="head">
         <span class="eyebrow">Pricing</span>
         <h2>Try MissedCall free for ${escapeHtml(freeSpan)}</h2>
-        <p class="lede">No credit card. If it brings you leads, move to Pro to keep replying to every missed call.</p>
+        <p class="lede">No card needed to sign up. If it brings you leads, move to Pro to keep replying to every missed call.</p>
       </div>
       <div class="price-grid">
         <div class="plan">
           <h3>Free</h3>
           <div class="amount">${escapeHtml(freeAmount)}</div>
-          <div class="per">For ${escapeHtml(firstPeriod)} · no card needed</div>
+          <div class="per">For ${escapeHtml(firstPeriod)} · no card needed to sign up</div>
           <ul>
             <li>${tick} Missed-call WhatsApp reply</li>
             <li>${tick} Lead collection</li>
@@ -1222,11 +1225,12 @@ ${FONT_LINKS}
           </ul>
         </div>
       </div>
+      <p class="note" style="max-width:700px;margin-left:auto;margin-right:auto">${escapeHtml(metaFee)}</p>
       <div class="cta-row">
         <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">${escapeHtml(freeCta)}</a>
         ${chat ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat with us on WhatsApp</a>` : ""}
       </div>
-      <p class="assure"><span>${tick} No credit card</span><span>${tick} Your leads stay if you don't upgrade</span><span>${tick} Prices in rupees</span></p>
+      <p class="assure"><span>${tick} No card needed to sign up</span><span>${tick} Your leads stay if you don't upgrade</span><span>${tick} Prices in rupees</span></p>
       <p class="note">Already using MissedCall? <a href="${LOGIN_URL}">Log in to your dashboard</a></p>
     </div>
   </section>

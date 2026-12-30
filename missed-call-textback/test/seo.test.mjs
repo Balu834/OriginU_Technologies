@@ -68,6 +68,12 @@ test("the homepage has a canonical link and valid structured data with the real 
     PRO: { price: "₹299 / month", leads: 500, messages: 5000 },
   } });
   assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}/">`));
+  const title = html.match(/<title>(.*?)<\/title>/)[1].replaceAll("&amp;", "&");
+  assert.equal(title, "Missed Call WhatsApp Reply for Clinics & Shops | MissedCall");
+  assert.ok(title.length <= 60, `title is ${title.length} characters`);
+  const desc = html.match(/<meta name="description" content="([^"]*)">/)[1];
+  assert.match(desc, /clinics and shops/);
+  assert.ok(desc.length <= 160, `description is ${desc.length} characters`);
   const [ld] = ldBlocks(html);
   const app = ld["@graph"].find((n) => n["@type"] === "SoftwareApplication");
   assert.deepEqual(app.offers.map((o) => o.price), ["0", "299"]);
