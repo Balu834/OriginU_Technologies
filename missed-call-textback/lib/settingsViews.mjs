@@ -262,8 +262,9 @@ const ASSIST_NOTICES = {
 /**
  * "We'll set it up for you." The first and recommended way to connect: the
  * owner gives the number, how they want help (WhatsApp chat or in person,
- * never a phone call) and a good time; we do the Facebook part and they only
- * share the code WhatsApp texts them. Shows the request once it has been made.
+ * never a phone call) and a good time; we do the Facebook part, they share the
+ * code WhatsApp texts them and add their own payment method at Meta (without
+ * one every send fails, error 131042). Shows the request once it has been made.
  */
 function assistCard({ assist, business }) {
   const request = assist?.request ?? null;
@@ -288,16 +289,19 @@ function assistCard({ assist, business }) {
       <span class="badge">Easiest · free</span>
       <p class="choice-label">We'll set it up for you</p>
       <p class="hint" style="margin:0 0 12px">
-        No Facebook or Meta steps for you. Enter your WhatsApp number and we do the setup, guiding
-        you on WhatsApp chat, or in person if you're in Hyderabad. All you do is share the 6-digit
-        code WhatsApp sends to your phone, and we explain anything that changes on your phone before
-        we switch it on.
+        Enter your WhatsApp number and we do the setup, guiding you on WhatsApp chat, or in person
+        if you're in Hyderabad. We explain anything that changes on your phone before we switch it on.
+      </p>
+      <p class="hint" style="margin:0 0 12px">
+        Two things stay with you. Share the 6-digit code WhatsApp sends to your phone. Meta bills
+        WhatsApp messages to you, so also add your own payment method at Meta, such as a card.
+        Without it, your callers get no message.
       </p>
       ${notice ? `<p class="hint assist-note${notice.ok ? "" : " bad"}" role="status">${notice.ok ? "✓ " : "✕ "}${escapeHtml(notice.text)}</p>` : ""}
       ${request && !notice
         ? `<p class="hint assist-note" role="status">✓ Requested on ${escapeHtml(when)} for ${escapeHtml(request.number)}.
              ${method === "visit" ? "We'll message you on WhatsApp to fix a visit" : "We'll message you on WhatsApp"}: ${escapeHtml((ASSIST_TIMES[request.bestTime] ?? ASSIST_TIMES.anytime).toLowerCase())}.
-             Nothing else to do${chat}.</p>`
+             Nothing else to do for now${chat}.</p>`
         : ""}
       <form method="POST" action="/settings/whatsapp/assist">
         <label for="assist-number">WhatsApp number to connect</label>
@@ -373,7 +377,7 @@ export function whatsappSettingsPage({
     ? `<div class="card" style="margin-bottom:12px;border-color:var(--urgent)">
          <h2 style="font-family:var(--display);font-size:18px;margin:0 0 4px">WhatsApp connection wasn't completed.</h2>
          <p class="hint" style="margin:0 0 12px">${escapeHtml(failure)}</p>
-         <p class="hint" style="margin:0 0 12px">Easiest fix: let us set it up for you. It's free and needs no Facebook steps.</p>
+         <p class="hint" style="margin:0 0 12px">Easiest fix: let us set it up for you. Our help is free.</p>
          <div class="actions">
            <a class="btn-link" href="#assist">Set it up for me</a>
            <a class="btn-link ghost" href="/settings/whatsapp">Try again</a>

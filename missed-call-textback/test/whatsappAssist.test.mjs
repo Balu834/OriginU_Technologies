@@ -11,6 +11,7 @@ import { loadBusinessRegistry, businessRecord } from "../lib/businesses.mjs";
 import { createSession, COOKIE_NAME, hashPassword } from "../lib/auth.mjs";
 import { handleWhatsappAssistPost, supportWhatsAppDigits, assistMessage } from "../routes/whatsappAssist.mjs";
 import { handleWhatsappSettingsGet } from "../routes/accounts.mjs";
+import { whatsappSettingsPage } from "../lib/settingsViews.mjs";
 import { TEST_CONFIG } from "./helpers.mjs";
 
 async function buildWorld(configExtra = {}) {
@@ -52,6 +53,16 @@ test("the WhatsApp page offers both ways to connect", async () => {
   assert.ok(res.html.indexOf('id="assist"') < res.html.indexOf('id="diy"'), "set-it-up-for-you comes before do-it-yourself");
   assert.match(res.html, /action="\/settings\/whatsapp\/assist"/);
   assert.match(res.html, /value="\+919111111111"/, "the business phone is filled in");
+});
+
+test("the page says the owner adds a payment method at Meta, and never that no Meta step is needed", async () => {
+  const w = await buildWorld();
+  const res = await handleWhatsappSettingsGet(await ctxFor(w, w.owner), w);
+  const text = res.html.replace(/\s+/g, " ");
+  assert.match(text, /Meta bills WhatsApp messages to you, so also add your own payment method at Meta, such as a card\. Without it, your callers get no message\./);
+  const failed = whatsappSettingsPage({ canManage: true, failure: "It was closed." });
+  assert.match(failed, /let us set it up for you\. Our help is free\./);
+  for (const html of [text, failed]) assert.doesNotMatch(html, /No Facebook or Meta steps|no Facebook steps|All you do is/i);
 });
 
 test("a request is saved, emailed to support, and opens a WhatsApp chat with the details", async () => {
