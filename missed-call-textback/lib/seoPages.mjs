@@ -6,13 +6,14 @@
  * lands on something that looks like the rest of the site.
  */
 import { escapeHtml } from "./views.mjs";
-import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, icon, jsonLd, faqData } from "./landing.mjs";
+import { STYLES, FONT_LINKS, OG_IMAGE_TAGS, ICON_LINK, SUPPORT_HOURS, icon, jsonLd, faqData } from "./landing.mjs";
 import { SEO_PAGES, SITE_URL } from "./seoContent.mjs";
 
 const EXTRA_STYLES = `
   .seo-hero { padding-top:64px; padding-bottom:40px; }
   .seo-hero h1 { font-size:clamp(30px,4vw,44px); max-width:22ch; }
   .seo-hero .lede { margin-top:18px; max-width:60ch; }
+  .seo-hero .person { margin-top:18px; color:var(--muted); font-size:15px; line-height:1.6; }
   .prose { max-width:760px; }
   .prose section { padding:28px 0; border-top:1px solid var(--line); }
   .prose h2 { font-size:clamp(22px,2.4vw,28px); margin-bottom:12px; }
@@ -102,6 +103,7 @@ ${FONT_LINKS}
         ? `<a class="btn btn-ghost btn-lg" href="/chat?from=search">Chat with us on WhatsApp</a>`
         : `<a class="btn btn-ghost btn-lg" href="/#demo">Watch the demo</a>`}
     </div>
+    ${chat ? `<p class="person"><strong>A real person answers you on WhatsApp, also after you pay.</strong><br>${SUPPORT_HOURS}</p>` : ""}
   </div>
   <div class="wrap prose">
     ${page.sections.map((sec) => sectionHtml(sec, f)).join("\n")}

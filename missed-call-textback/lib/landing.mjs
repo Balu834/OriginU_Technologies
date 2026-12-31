@@ -40,6 +40,9 @@ const SIGNUP_URL = "/signup";
 const COMPANY_URL = "https://originutech.in/";
 const SUPPORT_EMAIL = "support@originutech.in";
 
+/** When a person answers on WhatsApp. Balu keeps these hours, so change them only on his word. */
+export const SUPPORT_HOURS = "Monday to Saturday, 10 AM to 6 PM";
+
 /** The short public demo (about 49 seconds) and the full walkthrough, both on the OriginU YouTube channel. */
 const DEMO_EMBED_URL = "https://www.youtube-nocookie.com/embed/VM2UVuFrCTw?rel=0";
 const FULL_DEMO_URL = "https://youtu.be/NzNNUUhT8ls";
@@ -1183,7 +1186,7 @@ ${FONT_LINKS}
         </div>
         <div class="help">
           <b>Still deciding?</b>
-          <p>Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>${chat ? ` or <a href="${chatUrl}">message us on WhatsApp</a>` : ""}. A real person replies.</p>
+          <p>Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>${chat ? ` or <a href="${chatUrl}">message us on WhatsApp</a>` : ""}. A real person replies, ${SUPPORT_HOURS}.</p>
         </div>
       </div>
       <div>
@@ -1230,6 +1233,7 @@ ${FONT_LINKS}
         <a class="btn btn-primary btn-lg" href="${SIGNUP_URL}">${escapeHtml(freeCta)}</a>
         ${chat ? `<a class="btn btn-ghost btn-lg" href="${chatUrl}">Chat with us on WhatsApp</a>` : ""}
       </div>
+      ${chat ? `<p class="note"><strong>A real person answers you on WhatsApp, also after you pay.</strong><br>${SUPPORT_HOURS}</p>` : ""}
       <p class="assure"><span>${tick} No card needed to sign up</span><span>${tick} Your leads stay if you don't upgrade</span><span>${tick} Prices in rupees</span></p>
       <p class="note">Already using MissedCall? <a href="${LOGIN_URL}">Log in to your dashboard</a></p>
     </div>
