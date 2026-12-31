@@ -5,7 +5,7 @@
  * Every statement here has to stay true of the product. The sources:
  * the homepage (lib/landing.mjs), the conversation wording
  * (templates.json), the business types (lib/verticals.mjs), the safety
- * check (lib/emergency.mjs) and the phone setup page (lib/settingsViews.mjs,
+ * checks (lib/emergency.mjs, lib/medicalEmergency.mjs) and the phone setup page (lib/settingsViews.mjs,
  * which is where "iPhones cannot do this" comes from). Change one of those
  * and this file changes in the same commit.
  *
@@ -46,6 +46,16 @@ const FAQ_PHONE = [
 const FAQ_REPEAT = [
   "What if the same person calls three times?",
   "They get one WhatsApp message, not three. Repeat calls from the same number within a short window don't trigger another message, so nobody gets spammed.",
+];
+
+const FAQ_CLINIC_BOOKING = [
+  "Does MissedCall book the visit?",
+  "No. It asks which day suits the patient and passes that to you. The patient is told that the visit is confirmed only after your call, so your own diary stays in charge.",
+];
+
+const FAQ_CLINIC_MESSAGES = [
+  "Will my patients get advertising messages?",
+  "No. MissedCall writes only to people who just called you. It never sends cold or bulk messages, and callers' messages are not sold or used for advertising. You can delete a lead and its conversation from your dashboard at any time.",
 ];
 
 export const SEO_PAGES = [
@@ -122,6 +132,56 @@ export const SEO_PAGES = [
       },
     ],
     faqs: [FAQ_REPEAT, FAQ_OWN_NUMBER, FAQ_PHONE, FAQ_WHATSAPP_FEE, FAQ_COST],
+  },
+  {
+    path: "/for/clinics",
+    nav: "For clinics and dentists",
+    title: "WhatsApp Reply for Missed Calls at Clinics | MissedCall",
+    description: "For dentists, doctors and labs: a patient whose call you miss gets a WhatsApp from your clinic's number, asking the need and the day. Free for {FIRST_PERIOD}.",
+    h1: "Missed call WhatsApp reply for clinics and dentists",
+    lede: "The front desk is with a patient and the phone rings out. Within seconds MissedCall sends that caller a WhatsApp from your clinic's own number, asks what they need and which day suits them, and alerts you.",
+    sections: [
+      {
+        h2: "What the patient is asked",
+        chat: [
+          ["sys", "Missed call"],
+          ["out", "Sorry we missed your call — this is Sample Dental Clinic. Reply here with what you need and your area, and Anitha will call you straight back."],
+          ["in", "Teeth cleaning"],
+          ["out", "Okay, noted. Which day suits you for a visit? If it is an emergency, please call 108 now."],
+          ["in", "Saturday"],
+          ["out", "Thanks. May I have your name?"],
+          ["in", "Ravi"],
+          ["out", "Thanks Ravi! We have your message and will call you back. Your visit is confirmed only after that call."],
+        ],
+        paras: [
+          "That is the whole chat. You get the need, the day, the name and the number in one WhatsApp alert, so the front desk can call back and fix the visit.",
+        ],
+      },
+      {
+        h2: "It asks. Your clinic decides",
+        paras: [
+          "MissedCall gives no medical advice, names no illness and quotes no fee. It never confirms a visit. That stays with you, on the call.",
+        ],
+      },
+      {
+        h2: "If it could be an emergency",
+        paras: [
+          "If a message has words that can mean a medical emergency, in English, Telugu or Hindi, the patient is told to call 108 or go to the nearest hospital now, and your clinic is alerted at once.",
+          "This is a simple check of words. It can miss a message, so it never replaces your own emergency number.",
+        ],
+      },
+      {
+        h2: "We set it up with you",
+        paras: [
+          "You don't have to do it alone. We go through it with you on a WhatsApp chat, and you try it with a missed call of your own. The same chat stays open for your questions.",
+        ],
+      },
+      {
+        h2: "Built for",
+        list: ["Dental clinics", "Doctors and polyclinics", "Skin clinics", "Eye clinics", "Physiotherapists", "Labs and diagnostic centres"],
+      },
+    ],
+    faqs: [FAQ_CLINIC_BOOKING, FAQ_CLINIC_MESSAGES, FAQ_OWN_NUMBER, FAQ_PHONE, FAQ_REPEAT, FAQ_WHATSAPP_FEE, FAQ_COST],
   },
   {
     path: "/for/home-services",
