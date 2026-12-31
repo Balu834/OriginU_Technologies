@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { dispatch } from "../routes/router.mjs";
 import { landingPage } from "../lib/landing.mjs";
 import { SEO_PAGES, SITE_URL } from "../lib/seoContent.mjs";
+import { verticalFor } from "../lib/verticals.mjs";
 
 const get = (pathname, deps = {}) =>
   dispatch({ method: "GET", pathname, headers: {}, query: new URLSearchParams() }, deps);
@@ -49,6 +50,25 @@ test("every page's FAQ is also valid FAQPage structured data", async () => {
     assert.equal(ld["@type"], "FAQPage", page.path);
     assert.equal(ld.mainEntity.length, page.faqs.length, page.path);
   }
+});
+
+test("the clinic page shows the real clinic chat, and only for businesses that get it", () => {
+  const clinics = SEO_PAGES.find((p) => p.path === "/for/clinics");
+  const t = JSON.parse(fs.readFileSync(new URL("../templates.json", import.meta.url), "utf8"));
+  const real = t._conversation_clinic;
+  const first = t.missed_call_immediate.body
+    .replace("{{business_name}}", "Sample Dental Clinic").replace("{{owner_name}}", "Anitha");
+  const said = clinics.sections.find((s) => s.chat).chat.filter(([who]) => who === "out").map(([, text]) => text);
+  assert.deepEqual(said, [first, real.ask_day, real.ask_name, real.lead_confirmation.replace("{{1}}", "Ravi")]);
+  for (const trade of clinics.sections.find((s) => s.h2 === "Built for").list) {
+    assert.equal(verticalFor({ industry: trade }), "clinic", trade);
+  }
+});
+
+test("every search page has its address in vercel.json, or the live site would not find it", () => {
+  const vercel = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const known = new Set((vercel.rewrites ?? []).map((r) => r.source));
+  for (const page of SEO_PAGES) assert.ok(known.has(page.path), page.path);
 });
 
 test("the homepage links every search page, and each search page links the others", async () => {
