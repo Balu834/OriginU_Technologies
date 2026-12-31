@@ -6,7 +6,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { dispatch } from "../routes/router.mjs";
-import { landingPage } from "../lib/landing.mjs";
+import { landingPage, SUPPORT_HOURS } from "../lib/landing.mjs";
+import { seoPage } from "../lib/seoPages.mjs";
 import { SEO_PAGES, SITE_URL } from "../lib/seoContent.mjs";
 import { verticalFor } from "../lib/verticals.mjs";
 
@@ -33,6 +34,17 @@ test("every search page loads for anyone, with its own title, description and ca
     assert.doesNotMatch(html, /\{[A-Z_]+\}/, `${page.path} has an unfilled price token`);
   }
   assert.equal(titles.size, SEO_PAGES.length, "two pages share a title");
+});
+
+test("the home page and every search page say when a person answers, in the same words", () => {
+  const promise = `<strong>A real person answers you on WhatsApp, also after you pay.</strong><br>${SUPPORT_HOURS}</p>`;
+  for (const [name, html] of [["/", landingPage({ chat: true })], ...SEO_PAGES.map((p) => [p.path, seoPage(p, { chat: true })])]) {
+    assert.equal(String(html).split(promise).length, 2, `${name} says it once`);
+  }
+  // Without a support number there is no WhatsApp chat, so nothing may promise one.
+  for (const html of [landingPage({ chat: false }), ...SEO_PAGES.map((p) => seoPage(p, { chat: false }))]) {
+    assert.ok(!String(html).includes("answers you on WhatsApp"));
+  }
 });
 
 test("search pages take prices and limits from billing, not from their own text", async () => {
