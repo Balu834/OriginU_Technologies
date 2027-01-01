@@ -6,7 +6,7 @@
  * checked, because the only safe way to handle client-supplied authority
  * is not to read it.
  */
-import { currentSession, createSession, sessionCookie, loginRateLimited, COOKIE_NAME, parseCookies } from "../lib/auth.mjs";
+import { signInFirst, currentSession, createSession, sessionCookie, loginRateLimited, COOKIE_NAME, parseCookies } from "../lib/auth.mjs";
 import { resolveActor, can, isValidRole, isValidEmail, isAcceptablePassword, normaliseEmail } from "../lib/users.mjs";
 import { businessRecord, onboardingStatus } from "../lib/businesses.mjs";
 import { publicView, integrationState, PHONE_NUMBER_CLAIMED } from "../lib/integrations.mjs";
@@ -159,7 +159,7 @@ export async function handleOnboardingPost(ctx, deps) {
 
 export async function handleWhatsappSettingsGet(ctx, deps) {
   const actor = await actorFor(ctx, deps);
-  if (!actor) return redirect(SIGN_IN);
+  if (!actor) return signInFirst("whatsapp");
   return { status: 200, html: await whatsappSettingsHtml(ctx, deps, actor) };
 }
 
@@ -245,7 +245,7 @@ const TEST_MESSAGE_OUTCOMES = {
   allowlist: { ok: false, message: "This is Meta's free test number, which can only message up to 5 numbers you add first. In Meta for Developers, open your app, then WhatsApp > API Setup > To > Manage phone number list, add the number and verify it. Or connect your real business number, which can message anyone." },
   notwa: { ok: false, message: "That number isn't on WhatsApp, or can't receive messages right now. Try a number that uses WhatsApp." },
   template: { ok: false, message: "Your missed-call message isn't approved by Meta yet. Press Create message templates, then try again once Meta approves it (usually within minutes, sometimes up to a day)." },
-  payment: { ok: false, message: "Meta needs a payment method on your WhatsApp account before it sends this message. Add one in WhatsApp Manager under Payment settings, then try again." },
+  payment: { ok: false, message: "Meta needs a payment method on your WhatsApp account before it sends this message. Open business.facebook.com/wa/manage/home and press Add payment method, then try again." },
   unregistered: { ok: false, message: "Your WhatsApp number isn't fully registered with Meta yet. Press Test Connection, or connect WhatsApp again." },
   token: { ok: false, message: "Your WhatsApp connection has expired. Connect WhatsApp again to renew it." },
   access: { ok: false, message: "MissedCall has lost permission to send from your WhatsApp number, so missed callers are not getting messages. Press Test Connection, then Connect WhatsApp and log in with the Facebook account that owns your WhatsApp Business account. Choose your existing number from the list. Your leads and settings are kept." },

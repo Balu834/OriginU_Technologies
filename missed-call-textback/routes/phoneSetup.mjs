@@ -13,7 +13,7 @@
  * a `businessId` in the form is never read.
  */
 import crypto from "node:crypto";
-import { currentSession } from "../lib/auth.mjs";
+import { currentSession, signInFirst } from "../lib/auth.mjs";
 import { resolveActor, can } from "../lib/users.mjs";
 import { publicBusiness } from "../lib/businesses.mjs";
 import { phoneSetupPage } from "../lib/settingsViews.mjs";
@@ -55,7 +55,7 @@ function view(business, deps, actor, extra = {}) {
 
 export async function handlePhoneSetupGet(ctx, deps) {
   const { session, actor } = await actorFor(ctx, deps);
-  if (!session) return redirect("/leads");
+  if (!session) return signInFirst("phone");
   if (!actor?.businessId) return redirect(session.userId ? "/onboarding" : "/leads");
 
   const business = deps.businesses?.byId(actor.businessId) ?? null;

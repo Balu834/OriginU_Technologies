@@ -30,7 +30,7 @@ const goodClaims = (nonce, extra = {}) => ({
 });
 
 /** Runs start, then the callback the way Google would send it back. */
-async function signIn(d, { tamperState = false, code = "auth-code", cookieState } = {}) {
+async function signIn(d, { tamperState = false, code = "auth-code", cookieState, moreCookies = "" } = {}) {
   const start = await handleGoogleStart({ headers: { "x-forwarded-for": "9.9.9.9" } }, d);
   const location = new URL(start.headers.Location);
   const state = location.searchParams.get("state");
@@ -38,7 +38,7 @@ async function signIn(d, { tamperState = false, code = "auth-code", cookieState 
   const sentState = tamperState ? "f".repeat(64) : state;
   const query = new URLSearchParams({ state: sentState, code });
   return handleGoogleCallback(
-    { query, headers: { cookie: `${STATE_COOKIE}=${cookieState ?? state}` } },
+    { query, headers: { cookie: `${STATE_COOKIE}=${cookieState ?? state}${moreCookies}` } },
     d
   );
 }
@@ -103,6 +103,17 @@ test("an existing owner with a business lands on their leads", async () => {
   assert.equal(session.businessId, "biz-1");
   // Linking doesn't touch the password: it still works.
   assert.ok(await d.accounts.authenticate({ email: "owner@example.com", password: "a-long-enough-password" }));
+});
+
+test("with the setup link open, Google's sign-in leads to that page; a new user still gives the details first", async () => {
+  const d = setup({ claims: () => goodClaims(d.lastNonce) });
+  const fresh = await signIn(d, { moreCookies: "; mct_setup_page=phone" });
+  assert.match(fresh.html, /url=\/onboarding/);
+  const user = await d.accounts.findByEmail("owner@example.com");
+  await d.store.saveMembership(createMembership({ userId: user.id, businessId: "biz-1", role: "OWNER" }));
+  const res = await signIn(d, { moreCookies: "; mct_setup_page=phone" });
+  assert.match(res.html, /url=\/settings\/phone/);
+  assert.equal(res.headers["Set-Cookie"].length, 3);
 });
 
 test("once linked, a different Google account can't take over the email", async () => {

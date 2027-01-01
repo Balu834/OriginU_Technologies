@@ -1,4 +1,4 @@
-import { currentSession, createSession, verifyPassword, sessionCookie, clearedCookie, parseCookies, loginRateLimited, COOKIE_NAME } from "../lib/auth.mjs";
+import { currentSession, createSession, verifyPassword, afterSignIn, clearedCookie, parseCookies, loginRateLimited, COOKIE_NAME } from "../lib/auth.mjs";
 import { referralCookieFor, withCookie } from "../lib/referrals.mjs";
 import { loginPage, dashboardPage, leadDetailPage } from "../lib/views.mjs";
 import { googleSignInAvailable } from "../lib/googleAuth.mjs";
@@ -427,11 +427,8 @@ export async function handleLogin(ctx, { store, config, businesses, accounts }) 
     const first = memberships[0] ?? null;
     const id = await createSession(store, first?.businessId ?? null, { userId: user.id });
     log("dashboard_login_succeeded", { hasBusiness: Boolean(first) });
-    return {
-      status: 302,
-      headers: { Location: first ? "/leads" : "/onboarding", "Set-Cookie": sessionCookie(id) },
-      body: {},
-    };
+    const next = afterSignIn(ctx, id, first ? "/leads" : "/onboarding");
+    return { status: 302, headers: { Location: next.page, "Set-Cookie": next.cookies }, body: {} };
   }
 
   // TODO(remove): legacy per-business credential, kept so the existing
@@ -459,11 +456,8 @@ export async function handleLogin(ctx, { store, config, businesses, accounts }) 
 
   const id = await createSession(store, business?.id ?? "default");
   log("dashboard_login_succeeded", { businessId: business?.id ?? "default" });
-  return {
-    status: 302,
-    headers: { Location: "/leads", "Set-Cookie": sessionCookie(id) },
-    body: {},
-  };
+  const next = afterSignIn(ctx, id, "/leads");
+  return { status: 302, headers: { Location: next.page, "Set-Cookie": next.cookies }, body: {} };
 }
 
 /** POST /logout — destroys the session server-side, not just the cookie. */
