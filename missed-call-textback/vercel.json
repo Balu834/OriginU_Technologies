@@ -263,6 +263,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/for/clinics/setup",
+      "destination": "/api/app"
+    },
+    {
       "source": "/for/home-services",
       "destination": "/api/app"
     },

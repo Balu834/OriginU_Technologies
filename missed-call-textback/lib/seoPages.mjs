@@ -22,6 +22,25 @@ const EXTRA_STYLES = `
   .prose li { margin:6px 0; }
   .prose ol li strong { color:var(--ink, inherit); }
   .prose .chat { max-width:420px; margin-top:14px; }
+  .prose .safe { background:var(--accent-soft); color:var(--ink); border-radius:14px; padding:14px 18px; }
+  .prose .step { display:grid; grid-template-columns:44px 1fr; gap:16px; margin-top:34px; }
+  .prose .step .n { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:var(--accent-ink); font:700 18px/1 var(--display); }
+  .prose .step h3 { font-size:20px; line-height:1.3; padding-top:7px; }
+  .prose .step h3 span { font:500 14px/1.3 var(--sans); letter-spacing:0; color:var(--muted); white-space:nowrap; margin-left:6px; }
+  .prose .step p, .prose td { color:var(--muted); line-height:1.65; }
+  .prose .step p { margin-top:8px; }
+  .prose p strong, .prose td strong { color:var(--ink); }
+  .prose figure { margin:16px 0 0; max-width:420px; }
+  .prose figure img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
+  .prose figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+  .prose table { width:100%; border-collapse:collapse; margin-top:14px; }
+  .prose th, .prose td { text-align:left; vertical-align:top; padding:12px 14px 12px 0; border-top:1px solid var(--line); font-size:15.5px; }
+  .prose td:nth-child(2) { white-space:nowrap; }
+  @media (max-width:600px) {
+    .prose .step { grid-template-columns:1fr; gap:8px; }
+    .prose tr { display:block; border-top:1px solid var(--line); padding:12px 0; }
+    .prose th, .prose td { display:block; border:0; padding:2px 0; }
+  }
   .related { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
 `;
 
@@ -37,6 +56,21 @@ function fill(text, plans) {
     .replaceAll("{PRO_LEADS}", String(pro.leads));
 }
 
+/** One piece of a section whose parts have their own order (the setup guide). Pictures are in /guide. */
+function blockHtml([kind, ...v], f) {
+  const t = (s) => escapeHtml(f(s));
+  switch (kind) {
+    case "p": return `<p>${v[1] ? `<strong>${t(v[1])}</strong> ` : ""}${t(v[0])}</p>`;
+    case "note": return `<p class="safe"><strong>${t(v[0])}</strong> ${t(v[1])}</p>`;
+    case "list": return `<ol>${v[0].map(([a, b]) => `<li><strong>${t(a)}</strong> ${t(b)}</li>`).join("")}</ol>`;
+    case "link": return `<p><a href="${escapeHtml(v[0])}">${t(v[1])}</a></p>`;
+    case "image": return `<figure><img src="/guide/${escapeHtml(v[0])}" width="${v[1]}" height="${v[2]}" alt="${t(v[3])}" loading="lazy"><figcaption>${t(v[4])}</figcaption></figure>`;
+    case "table": return `<table><tbody>${v[0].map(([a, b, c]) => `<tr><th scope="row">${t(a)}</th><td><strong>${t(b)}</strong></td><td>${t(c)}</td></tr>`).join("")}</tbody></table>`;
+    case "step": return `<div class="step"><div class="n" aria-hidden="true">${t(v[0])}</div><div><h3>${t(v[1])} <span>${t(v[2])}</span></h3>${v[3].map((b) => blockHtml(b, f)).join("")}</div></div>`;
+    default: throw new Error(`seoContent: unknown block ${kind}`);
+  }
+}
+
 function sectionHtml(sec, f) {
   const parts = [`<h2>${escapeHtml(f(sec.h2))}</h2>`];
   if (sec.steps) {
@@ -46,6 +80,7 @@ function sectionHtml(sec, f) {
     parts.push(`<div class="chat" role="img" aria-label="Example WhatsApp conversation">${sec.chat
       .map(([who, text]) => `<div class="bub ${who}">${escapeHtml(f(text))}</div>`).join("")}</div>`);
   }
+  for (const b of sec.blocks ?? []) parts.push(blockHtml(b, f));
   for (const p of sec.paras ?? []) parts.push(`<p>${escapeHtml(f(p))}</p>`);
   if (sec.list) parts.push(`<ul>${sec.list.map((li) => `<li>${escapeHtml(f(li))}</li>`).join("")}</ul>`);
   return `<section>${parts.join("\n")}</section>`;
@@ -98,10 +133,13 @@ ${FONT_LINKS}
     <h1>${escapeHtml(f(page.h1))}</h1>
     <p class="lede">${escapeHtml(f(page.lede))}</p>
     <div class="cta-row">
-      <a class="btn btn-primary btn-lg" href="/signup">${escapeHtml(freeCta)}</a>
+      ${chat && page.chatFirst
+        ? `<a class="btn btn-primary btn-lg" href="/chat?from=search">${escapeHtml(page.chatFirst)}</a>
+      <a class="btn btn-ghost btn-lg" href="/signup">Start on your own</a>`
+        : `<a class="btn btn-primary btn-lg" href="/signup">${escapeHtml(freeCta)}</a>
       ${chat
         ? `<a class="btn btn-ghost btn-lg" href="/chat?from=search">Chat with us on WhatsApp</a>`
-        : `<a class="btn btn-ghost btn-lg" href="/#demo">Watch the demo</a>`}
+        : `<a class="btn btn-ghost btn-lg" href="/#demo">Watch the demo</a>`}`}
     </div>
     ${chat ? `<p class="person"><strong>A real person answers you on WhatsApp, also after you pay.</strong><br>${SUPPORT_HOURS}</p>` : ""}
   </div>

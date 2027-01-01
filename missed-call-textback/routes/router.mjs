@@ -63,6 +63,7 @@ const ROUTES = [
   ["GET", "/missed-call-whatsapp-auto-reply", handleSeoPage],
   ["GET", "/missed-call-text-back", handleSeoPage],
   ["GET", "/for/clinics", handleSeoPage],
+  ["GET", "/for/clinics/setup", handleSeoPage],
   ["GET", "/for/home-services", handleSeoPage],
   ["GET", "/for/makeup-and-events", handleSeoPage],
   ["GET", "/dashboard", handleOverview],

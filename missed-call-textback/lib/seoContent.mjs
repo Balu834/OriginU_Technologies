@@ -184,6 +184,99 @@ export const SEO_PAGES = [
     faqs: [FAQ_CLINIC_BOOKING, FAQ_CLINIC_MESSAGES, FAQ_OWN_NUMBER, FAQ_PHONE, FAQ_REPEAT, FAQ_WHATSAPP_FEE, FAQ_COST],
   },
   {
+    path: "/for/clinics/setup",
+    nav: "Setup for clinics, step by step",
+    title: "MissedCall Setup for Clinics: Steps, Time and Cost",
+    description: "What happens after your clinic says yes: what to keep ready, the four setup steps with real screens, the cost, and what MissedCall does not do.",
+    h1: "What happens after your clinic says\u00a0yes",
+    lede: "You pick a time. We set up MissedCall with you on a WhatsApp chat in 15 to 20 minutes, one step at a time. Then you test it with a missed call of your own.",
+    chatFirst: "Ask for a setup time on WhatsApp",
+    sections: [
+      {
+        h2: "Keep these five things ready",
+        steps: [
+          ["The Android phone that gets your clinic's calls", "It has to stay switched on, with internet. An iPhone cannot report missed calls."],
+          ["WhatsApp Business on your clinic's number", "You keep the app, your chats and your number. Update the app first. The normal WhatsApp app cannot be connected this way."],
+          ["A second WhatsApp number for the alerts", "Yours, or your manager's. Each new enquiry arrives there. It must be a different number from the one patients call."],
+          ["Your Facebook login", "Meta owns WhatsApp and asks for it. Type the password only on Meta's own page. No Facebook? Tell us first. We explain what is possible and what changes on your phone."],
+          ["A payment method for Meta, such as a card", "WhatsApp charges a small fee for each message. You pay it to Meta, not to us. Type the card number only on Meta's own page."],
+        ],
+      },
+      {
+        h2: "The setup, step by step",
+        blocks: [
+          ["p", "These are the real screens, filled in for a sample clinic. We write to you on the chat and you do one step at a time. If a screen looks different, send us a screenshot."],
+          ["note", "Your passwords and your card number stay with you.", "We never ask for them on the chat. Please do not send them to us."],
+          ["step", "1", "Your clinic's details", "about 2 minutes", [
+            ["p", "Sign in and fill in the clinic's name, the phone that patients call and the number for the alerts. Write “Dental clinic”, “Skin clinic” or what you are under Industry. Then patients are asked which day suits them."],
+            ["image", "step-1-your-clinic.png", 780, 1329, "MissedCall screen Your business, filled in for a sample dental clinic", "A sample clinic. The numbers are hidden."],
+          ]],
+          ["step", "2", "Your WhatsApp", "about 5 minutes", [
+            ["p", "Log in with Facebook, then scan the QR code with your WhatsApp Business app. Or press “Set it up for me” and we connect the number for you. Before that, we tell you what changes on your phone."],
+            ["p", "add your payment method at Meta. Without it, your callers get no message.", "Do not skip this:"],
+            ["image", "step-2-whatsapp.png", 690, 644, "MissedCall screen for connecting WhatsApp, with the button Set it up for me", "You choose how and when we help."],
+          ]],
+          ["step", "3", "Your Android phone", "about 10 minutes", [
+            ["p", "A small app, MacroDroid, tells MissedCall that a call was missed. First you create a key on this page. Then you install the app from the Play Store and paste a few lines into it. Use the Copy buttons, do not type. At the end, switch off battery optimisation for the app. This is a phone setting that puts apps to sleep."],
+            ["image", "step-3-phone.png", 720, 994, "MissedCall screen Phone setup, with the button Create key and the steps for the Android phone", "This is the longest step. We stay in the chat."],
+          ]],
+          ["step", "4", "Your own test call", "at the end", [
+            ["p", "Call the clinic from another phone and let it ring until it stops. The WhatsApp should come within a few seconds. Do not test with the phone that gets the alerts: calls from your own number are ignored."],
+            ["p", "Meta first checks the text of your message. Usually this takes minutes, sometimes up to a day. The test works after that.", "This can take longer:"],
+          ]],
+        ],
+      },
+      {
+        h2: "What you get after a missed call",
+        blocks: [
+          ["p", "The caller gets a WhatsApp from your clinic's number and answers a few short questions. You get the need, the day, the name and the number. Then you call back."],
+          ["image", "your-first-enquiry.png", 740, 916, "An enquiry in MissedCall: Ravi, teeth cleaning, Saturday, with the buttons Call and WhatsApp", "A sample enquiry. We do not ask patients again for their area, so it can say “Not given”."],
+          ["link", "/for/clinics", "See the questions that patients get, word for word"],
+        ],
+      },
+      {
+        h2: "What it costs",
+        blocks: [
+          ["table", [
+            ["First month", "Free", "Up to {FREE_LEADS} leads. No card needed for MissedCall. A lead is a caller who has answered the questions."],
+            ["After that", "{PRO_PRICE}", "Up to {PRO_LEADS} leads a month. Only if you want to go on."],
+            ["Help with the setup", "Free", "On WhatsApp chat."],
+            ["WhatsApp's own fee", "Small, per message", "You pay it to Meta, also in the first month."],
+          ]],
+          ["p", "After {FREE_LEADS} leads, or when the free month ends, new missed calls get no WhatsApp until you take the paid plan. MissedCall charges nothing by itself. Your enquiries stay in your account."],
+        ],
+      },
+      {
+        h2: "What MissedCall does not do",
+        list: [
+          "It does not book the visit. The patient is told that the visit is confirmed only after your call.",
+          "It gives no medical advice and names no fee.",
+          "It does not pick up the call. It writes to the person after the call was missed.",
+          "It does not see calls that ring only on an iPhone or a landline.",
+          "It does not write to people who did not call you. The same caller gets no second message within 10 minutes.",
+        ],
+      },
+      {
+        h2: "If the test call brings no WhatsApp",
+        blocks: [
+          ["p", "Check these four things first. We go through them with you on the same chat."],
+          ["list", [
+            ["Payment method.", "Is one added at Meta?"],
+            ["Meta's check.", "Is the message text approved yet?"],
+            ["The phone.", "Is it on, with internet, and is battery optimisation off for MacroDroid?"],
+            ["The test phone.", "Did you call from a phone that is not your alert number, and not twice within 10 minutes?"],
+          ]],
+        ],
+      },
+    ],
+    faqs: [
+      ["Will I lose my WhatsApp chats?", "Not if you scan the QR code with your WhatsApp Business app. Your chats, your contacts and your number stay as they are. If we connect the number for you in another way, we first tell you what changes on your phone."],
+      ["Why does a 6-digit code come to my phone?", "Only if we connect the number for you: WhatsApp then sends a code to check that the number is yours. Share it only in our setup chat, at the moment we ask for it. Never give it to anyone who calls you."],
+      ["What does the small app on the phone see?", "It is called MacroDroid and comes from the Play Store. Android asks you to allow call logs and phone state, so that it can notice a missed call. It sends MissedCall the number of the person whose call you missed."],
+      ["How do I start?", "Write to us on WhatsApp and say which time suits you, today or tomorrow. A real person answers. The hours are at the top of this page."],
+    ],
+  },
+  {
     path: "/for/home-services",
     nav: "For plumbers, electricians and AC technicians",
     title: "Missed Call WhatsApp Reply for Home Services | MissedCall",
