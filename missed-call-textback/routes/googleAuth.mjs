@@ -8,7 +8,7 @@
  * counts as cross-site, so the browser would leave the cookie off the next
  * request and the owner would land back on the sign-in page.
  */
-import { createSession, sessionCookie, loginRateLimited, parseCookies } from "../lib/auth.mjs";
+import { createSession, afterSignIn, loginRateLimited, parseCookies } from "../lib/auth.mjs";
 import {
   googleAuthConfig, beginGoogleSignIn, consumeGoogleState, googleAuthUrl, stateCookie, clearedStateCookie,
   exchangeGoogleCode, STATE_COOKIE,
@@ -92,9 +92,10 @@ export async function handleGoogleCallback(ctx, deps) {
   const sessionId = await createSession(store, first?.businessId ?? null, { userId: result.user.id });
   log("google_signin_succeeded", { created: result.created, hasBusiness: Boolean(first) });
 
+  const next = afterSignIn(ctx, sessionId, first ? "/leads" : "/onboarding");
   return {
     status: 200,
-    headers: { "Set-Cookie": [sessionCookie(sessionId), clearedStateCookie()] },
-    html: continuePage(first ? "/leads" : "/onboarding"),
+    headers: { "Set-Cookie": [].concat(next.cookies, clearedStateCookie()) },
+    html: continuePage(next.page),
   };
 }

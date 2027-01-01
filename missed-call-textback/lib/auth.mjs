@@ -63,6 +63,37 @@ export function clearedCookie() {
   return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
+/**
+ * The two setup pages we send customers a link to. Signed out, they have to
+ * sign in first, and then they should land on the page from the link.
+ *
+ * The cookie holds one of these names, never an address, so it cannot be
+ * used to send anybody to another site.
+ */
+const SETUP_PAGES = { whatsapp: "/settings/whatsapp", phone: "/settings/phone" };
+const SETUP_PAGE_COOKIE = "mct_setup_page";
+
+/** Sends a signed-out visitor to the sign-in page and remembers the setup page for 10 minutes. */
+export function signInFirst(name) {
+  return {
+    status: 302,
+    // Lax, not Strict: coming back from Google counts as cross-site.
+    headers: { Location: "/leads", "Set-Cookie": `${SETUP_PAGE_COOKIE}=${name}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600` },
+    body: {},
+  };
+}
+
+/** After a sign-in: the page to open, and the cookies to set. */
+export function afterSignIn(ctx, sessionId, page) {
+  const name = parseCookies(ctx.headers?.cookie)[SETUP_PAGE_COOKIE] ?? "";
+  if (!Object.hasOwn(SETUP_PAGES, name)) return { page, cookies: sessionCookie(sessionId) };
+  return {
+    // No business yet: the details come first, and they lead to the WhatsApp page.
+    page: page === "/onboarding" ? page : SETUP_PAGES[name],
+    cookies: [sessionCookie(sessionId), `${SETUP_PAGE_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`],
+  };
+}
+
 /** Resolves the session for a request, or null when there isn't a valid one. */
 export async function currentSession(ctx, store) {
   const id = parseCookies(ctx.headers?.cookie)[COOKIE_NAME];

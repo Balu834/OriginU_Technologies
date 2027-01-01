@@ -11,6 +11,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 import { createStore } from "../lib/store.mjs";
 import { createAccountService } from "../lib/users.mjs";
@@ -20,6 +21,8 @@ import { loadBusinessRegistry, businessRecord } from "../lib/businesses.mjs";
 import { createSession, COOKIE_NAME, hashPassword } from "../lib/auth.mjs";
 import { handlePhoneSetupGet, handlePhoneKeyPost, generateMissedCallKey } from "../routes/phoneSetup.mjs";
 import { handleMissedCall } from "../routes/missedCall.mjs";
+import { handleLogin } from "../routes/dashboard.mjs";
+import { handleWhatsappSettingsGet } from "../routes/accounts.mjs";
 import { TEST_CONFIG, createFakeWa, jsonCtx } from "./helpers.mjs";
 import templates from "../templates.json" with { type: "json" };
 
@@ -184,4 +187,46 @@ test("the env-configured business's key cannot be replaced from the page", async
   assert.notEqual(res.status, 200);
   await reload(w);
   assert.equal(w.businesses.byId("default").missedCallApiKey, TEST_CONFIG.MISSED_CALL_API_KEY);
+});
+
+// ------------------------------------------- the link from the setup chat
+
+const cookiesOf = (res) => [].concat(res.headers["Set-Cookie"]);
+const jar = (res) => cookiesOf(res).map((c) => c.split(";")[0]).join("; ");
+const login = (w, cookie) => handleLogin({
+  method: "POST", pathname: "/login", query: new URLSearchParams(), headers: cookie ? { cookie } : {},
+  rawBody: Buffer.from("email=ph-a%40example.test&password=ph-a-password"),
+}, w);
+
+for (const [page, open] of [["/settings/phone", handlePhoneSetupGet], ["/settings/whatsapp", handleWhatsappSettingsGet]]) {
+  test(`signed out, the link to ${page} leads there after the sign-in`, async () => {
+    const w = await buildWorld();
+    const first = await open(ctx("GET", page), w);
+    assert.equal(first.headers.Location, "/leads");
+    assert.match(first.headers["Set-Cookie"], /HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=600$/);
+
+    const res = await login(w, jar(first));
+    assert.equal(res.headers.Location, page);
+    assert.equal(cookiesOf(res).length, 2);
+    assert.match(cookiesOf(res)[1], /^mct_setup_page=;.*Max-Age=0$/, "the page is forgotten after one sign-in");
+  });
+}
+
+test("a sign-in without such a link goes to the leads, with one cookie, as before", async () => {
+  const res = await login(await buildWorld());
+  assert.equal(res.headers.Location, "/leads");
+  assert.equal(typeof res.headers["Set-Cookie"], "string");
+});
+
+test("a made-up page name in the cookie is ignored", async () => {
+  const w = await buildWorld();
+  for (const name of ["https://evil.example", "//evil.example", "/settings/team", "toString", "__proto__", ""]) {
+    const res = await login(w, `mct_setup_page=${encodeURIComponent(name)}`);
+    assert.equal(res.headers.Location, "/leads", name);
+  }
+});
+
+test("the payment notice names the button that Meta's page has", async () => {
+  const code = await readFile(new URL("../routes/accounts.mjs", import.meta.url), "utf8");
+  assert.match(code, /payment: \{[^}]*business\.facebook\.com\/wa\/manage\/home and press Add payment method/);
 });
