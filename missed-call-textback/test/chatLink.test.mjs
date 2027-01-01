@@ -20,6 +20,7 @@ test("/chat opens a WhatsApp chat with the support number and a typed greeting",
   assert.equal(result.status, 302);
   assert.equal(result.headers.Location, `https://wa.me/919000000001?text=${encodeURIComponent(CHAT_GREETING)}`);
   assert.equal(result.headers["Cache-Control"], "no-store");
+  assert.equal(CHAT_GREETING, "Hi, I'd like to know about MissedCall. My business is: ");
 });
 
 test("/chat?from=voice types a greeting about the AI lead caller, other links keep theirs", () => {
@@ -34,7 +35,7 @@ test("/chat says in the greeting where the visitor saw us, for the six sources i
     const { result } = captureLogs(() => handleChat(ctxFor(`from=${from}`), { config: CONFIG }));
     return new URL(result.headers.Location).searchParams.get("text");
   };
-  const rest = "I'd like to know about MissedCall for my business.";
+  const rest = "I'd like to know about MissedCall. My business is: ";
   assert.equal(greeting("instagram"), `Hi, I saw you on Instagram. ${rest}`);
   assert.equal(greeting("facebook"), `Hi, I saw you on Facebook. ${rest}`);
   assert.equal(greeting("youtube"), `Hi, I saw you on YouTube. ${rest}`);
