@@ -35,7 +35,10 @@ const SEEN_ON = new Map([
   ["google", "I found you on Google"],
 ]);
 
-export const CHAT_GREETING = "Hi, I'd like to know about MissedCall for my business.";
+/** Ends open, so the visitor types their business before sending. The space keeps their word apart from the colon. */
+const ASK = "I'd like to know about MissedCall. My business is: ";
+
+export const CHAT_GREETING = `Hi, ${ASK}`;
 
 /** The greeting for ?from=voice. */
 export const VOICE_GREETING = "Hi, I'd like to know about the AI lead caller for my business.";
@@ -51,7 +54,7 @@ const fromParam = (ctx) => String(ctx?.query?.get("from") ?? "").trim().toLowerC
 function greetingFor(from) {
   if (from === "voice") return VOICE_GREETING;
   const seen = SEEN_ON.get(from);
-  return seen ? `Hi, ${seen}. I'd like to know about MissedCall for my business.` : CHAT_GREETING;
+  return seen ? `Hi, ${seen}. ${ASK}` : CHAT_GREETING;
 }
 
 /**
