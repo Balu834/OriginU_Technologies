@@ -77,6 +77,20 @@ test("the clinic page shows the real clinic chat, and only for businesses that g
   }
 });
 
+test("the setup guide shows its pictures in their real size, and asks for a chat time first", async () => {
+  const html = String(seoPage(SEO_PAGES.find((p) => p.path === "/for/clinics/setup"), { chat: true }));
+  const pics = [...html.matchAll(/<img src="\/guide\/([^"]+)" width="(\d+)" height="(\d+)" alt="([^"]+)"/g)];
+  assert.equal(pics.length, 4);
+  for (const [, file, width, height] of pics) {
+    const png = fs.readFileSync(new URL(`../guide/${file}`, import.meta.url));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [Number(width), Number(height)], file);
+  }
+  assert.ok(html.indexOf('href="/chat?from=search"') < html.indexOf(">Start on your own<"), "the chat is the first button");
+  assert.match(html, /We never ask for them on the chat/, "it warns before anyone sends a password or a card number");
+  // Without a support number there is no chat to ask in, so the usual button stands there.
+  assert.ok(!seoPage(SEO_PAGES.find((p) => p.path === "/for/clinics/setup"), { chat: false }).includes('href="/chat'));
+});
+
 test("every search page has its address in vercel.json, or the live site would not find it", () => {
   const vercel = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
   const known = new Set((vercel.rewrites ?? []).map((r) => r.source));
