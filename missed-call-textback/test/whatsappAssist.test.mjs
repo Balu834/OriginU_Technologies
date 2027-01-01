@@ -11,7 +11,8 @@ import { loadBusinessRegistry, businessRecord } from "../lib/businesses.mjs";
 import { createSession, COOKIE_NAME, hashPassword } from "../lib/auth.mjs";
 import { handleWhatsappAssistPost, supportWhatsAppDigits, assistMessage } from "../routes/whatsappAssist.mjs";
 import { handleWhatsappSettingsGet } from "../routes/accounts.mjs";
-import { whatsappSettingsPage } from "../lib/settingsViews.mjs";
+import { whatsappSettingsPage, ASSIST_TIMES } from "../lib/settingsViews.mjs";
+import { SUPPORT_HOURS } from "../lib/landing.mjs";
 import { TEST_CONFIG } from "./helpers.mjs";
 
 async function buildWorld(configExtra = {}) {
@@ -128,28 +129,36 @@ test("staff can't request setup and signed-out visitors are sent to sign in", as
   assert.equal(anon.headers.Location, "/leads");
 });
 
-test("help is offered by WhatsApp chat or in person, never by phone call", async () => {
+test("help is offered on WhatsApp chat only, never as a visit or a phone call", async () => {
   const w = await buildWorld({ SUPPORT_WHATSAPP_NUMBER: "+91 90000 00001" });
+  const noVisit = (html) => assert.doesNotMatch(html, /in person|visit|when to call|time to call|call you/i);
   const page = await handleWhatsappSettingsGet(await ctxFor(w, w.owner), w);
-  assert.ok(page.html.includes("How would you like help?"));
-  assert.ok(page.html.includes('<option value="whatsapp" selected>WhatsApp chat</option>'));
-  assert.ok(page.html.includes("In person (Hyderabad)"));
-  assert.doesNotMatch(page.html, /when to call|time to call|call you/i);
+  assert.match(page.html, /guiding you on WhatsApp chat/);
+  noVisit(page.html);
 
+  // An old form that still sends "visit" gets WhatsApp chat like everyone else.
   const res = await handleWhatsappAssistPost(await ctxFor(w, w.owner, { number: "+919876543210", bestTime: "evening", method: "visit" }), w);
-  assert.ok(new URL(res.headers.Location).searchParams.get("text").includes("Help by: In person (Hyderabad)"));
+  noVisit(new URL(res.headers.Location).searchParams.get("text"));
   await reload(w);
-  assert.equal(w.businesses.byId("biz-a").setupRequest.method, "visit");
+  const business = w.businesses.byId("biz-a");
+  assert.equal(business.setupRequest.method, undefined);
+
+  // A request saved before this change, with a visit in it.
+  await w.store.saveBusiness({ ...business, setupRequest: { ...business.setupRequest, method: "visit" } });
+  await reload(w);
   const after = await handleWhatsappSettingsGet(await ctxFor(w, w.owner), w);
-  assert.match(after.html, /message you on WhatsApp to fix a visit/);
-  assert.match(after.html, /<option value="visit" selected>/);
+  assert.match(after.html, /We'll message you on WhatsApp: evening \(4 pm to 6 pm\)/);
+  noVisit(after.html);
 });
 
-test("an unknown help method is stored as WhatsApp chat", async () => {
-  const w = await buildWorld();
-  await handleWhatsappAssistPost(await ctxFor(w, w.owner, { number: "+919876543210", method: "phone" }), w);
-  await reload(w);
-  assert.equal(w.businesses.byId("biz-a").setupRequest.method, "whatsapp");
+test("the times on offer stay inside the support hours the site promises", () => {
+  assert.match(SUPPORT_HOURS, /10 AM to 6 PM/);
+  const hour = (h, half) => (Number(h) % 12) + (half === "PM" ? 12 : 0);
+  for (const label of Object.values(ASSIST_TIMES)) {
+    const m = label.match(/\((\d+) (AM|PM) to (\d+) (AM|PM)\)/);
+    if (!m) continue;
+    assert.ok(hour(m[1], m[2]) >= 10 && hour(m[3], m[4]) <= 18, label);
+  }
 });
 
 test("support number and message helpers", () => {
@@ -157,6 +166,5 @@ test("support number and message helpers", () => {
   assert.equal(supportWhatsAppDigits({ SUPPORT_WHATSAPP_NUMBER: "nonsense" }), "");
   assert.equal(supportWhatsAppDigits({ SUPPORT_WHATSAPP_NUMBER: "9000000001" }), "919000000001");
   assert.match(assistMessage({ businessName: "X", number: "+919", bestTime: "nope" }), /Any time/);
-  assert.match(assistMessage({ businessName: "X", number: "+919", bestTime: "nope" }), /Help by: WhatsApp chat/);
   assert.doesNotMatch(assistMessage({ businessName: "X", number: "+919" }), /\bcall\b/i);
 });
