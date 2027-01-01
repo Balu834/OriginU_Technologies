@@ -240,17 +240,12 @@ export function onboardingPage({ error, values = {} } = {}) {
  * 2. Invent a status. Everything shown comes from the persisted
  *    integration record handed in by the route.
  */
+/** Inside the support hours the site promises (SUPPORT_HOURS in lib/landing.mjs). */
 export const ASSIST_TIMES = {
-  morning: "Morning (9 AM to 12 PM)",
+  morning: "Morning (10 AM to 12 PM)",
   afternoon: "Afternoon (12 PM to 4 PM)",
-  evening: "Evening (4 PM to 8 PM)",
+  evening: "Evening (4 PM to 6 PM)",
   anytime: "Any time",
-};
-
-/** How the owner wants setup help. Never a phone call: WhatsApp chat, or a visit in Hyderabad. */
-export const ASSIST_METHODS = {
-  whatsapp: "WhatsApp chat",
-  visit: "In person (Hyderabad)",
 };
 
 const ASSIST_NOTICES = {
@@ -261,9 +256,9 @@ const ASSIST_NOTICES = {
 
 /**
  * "We'll set it up for you." The first and recommended way to connect: the
- * owner gives the number, how they want help (WhatsApp chat or in person,
- * never a phone call) and a good time; we do the Facebook part, they share the
- * code WhatsApp texts them and add their own payment method at Meta (without
+ * owner gives the number and a good time; we help on WhatsApp chat (never a
+ * phone call or a visit) and do the Facebook part, they share the code
+ * WhatsApp texts them and add their own payment method at Meta (without
  * one every send fails, error 131042). Shows the request once it has been made.
  */
 function assistCard({ assist, business }) {
@@ -276,10 +271,6 @@ function assistCard({ assist, business }) {
   const options = Object.entries(ASSIST_TIMES)
     .map(([value, label]) => `<option value="${value}"${request?.bestTime === value ? " selected" : ""}>${label}</option>`)
     .join("");
-  const method = ASSIST_METHODS[request?.method] ? request.method : "whatsapp";
-  const methodOptions = Object.entries(ASSIST_METHODS)
-    .map(([value, label]) => `<option value="${value}"${method === value ? " selected" : ""}>${label}</option>`)
-    .join("");
   const chat = assist?.supportDigits
     ? ` or <a href="https://wa.me/${escapeHtml(assist.supportDigits)}">message us on WhatsApp</a>`
     : "";
@@ -289,8 +280,8 @@ function assistCard({ assist, business }) {
       <span class="badge">Easiest · free</span>
       <p class="choice-label">We'll set it up for you</p>
       <p class="hint" style="margin:0 0 12px">
-        Enter your WhatsApp number and we do the setup, guiding you on WhatsApp chat, or in person
-        if you're in Hyderabad. We explain anything that changes on your phone before we switch it on.
+        Enter your WhatsApp number and we do the setup, guiding you on WhatsApp chat.
+        We explain anything that changes on your phone before we switch it on.
       </p>
       <p class="hint" style="margin:0 0 12px">
         Two things stay with you. Share the 6-digit code WhatsApp sends to your phone. Meta bills
@@ -300,14 +291,12 @@ function assistCard({ assist, business }) {
       ${notice ? `<p class="hint assist-note${notice.ok ? "" : " bad"}" role="status">${notice.ok ? "✓ " : "✕ "}${escapeHtml(notice.text)}</p>` : ""}
       ${request && !notice
         ? `<p class="hint assist-note" role="status">✓ Requested on ${escapeHtml(when)} for ${escapeHtml(request.number)}.
-             ${method === "visit" ? "We'll message you on WhatsApp to fix a visit" : "We'll message you on WhatsApp"}: ${escapeHtml((ASSIST_TIMES[request.bestTime] ?? ASSIST_TIMES.anytime).toLowerCase())}.
+             We'll message you on WhatsApp: ${escapeHtml((ASSIST_TIMES[request.bestTime] ?? ASSIST_TIMES.anytime).toLowerCase())}.
              Nothing else to do for now${chat}.</p>`
         : ""}
       <form method="POST" action="/settings/whatsapp/assist">
         <label for="assist-number">WhatsApp number to connect</label>
         <input type="tel" id="assist-number" name="number" value="${escapeHtml(number)}" placeholder="+91 98765 43210" autocomplete="tel" required>
-        <label for="assist-method">How would you like help?</label>
-        <select id="assist-method" name="method">${methodOptions}</select>
         <label for="assist-time">Best time to reach you</label>
         <select id="assist-time" name="bestTime">${options}</select>
         <button type="submit" class="full assist-btn">${request ? "Update my request" : "Set it up for me"}</button>
